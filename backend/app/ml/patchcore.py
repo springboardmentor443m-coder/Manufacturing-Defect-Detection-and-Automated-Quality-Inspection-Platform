@@ -135,12 +135,23 @@ class PatchCore:
                 "fit_seconds": round(time.perf_counter() - t0, 2)}
 
     # ----- scoring -----
-    def anomaly_maps(self, images: list[np.ndarray]) -> tuple[np.ndarray, list[np.ndarray]]:
-        """Image scores and full-resolution anomaly maps for a list of images."""
+    def score_patches(self, images: list[np.ndarray]) -> tuple[torch.Tensor, torch.Tensor]:
+        """One backbone pass → (patch features [N,P,C], nearest-neighbour distances [N,P]).
+
+        Exposed so the defect-type classifier can reuse the same features instead of
+        running the backbone a second time (Milestone 4 optimisation).
+        """
         assert self.memory_bank is not None, "model is not trained"
         feats = self._patches(images)
+        dists = torch.cdist(feats, self.memory_bank).min(dim=1).values
+        n = len(images)
+        return feats.reshape(n, -1, feats.shape[-1]), dists.reshape(n, -1)
+
+    def anomaly_maps(self, images: list[np.ndarray], scored=None) -> tuple[np.ndarray, list[np.ndarray]]:
+        """Image scores and full-resolution anomaly maps for a list of images."""
+        _, dists = scored if scored is not None else self.score_patches(images)
         h, w = self.feature_hw
-        dists = torch.cdist(feats, self.memory_bank).min(dim=1).values.reshape(len(images), h, w)
+        dists = dists.reshape(len(images), h, w)
         scores, maps = [], []
         s = self.image_size
         for img, d in zip(images, dists.numpy()):
@@ -173,7 +184,14 @@ class PatchCore:
         return float(np.clip(score / self.image_threshold * 50.0, 0, 100))
 
     def localize(self, anomaly_map: np.ndarray, min_area: float = 0.001) -> list[dict]:
-        """Turn the anomaly map into bounding boxes of connected anomalous regions."""
+        """Turn the anomaly map into bounding boxes of connected anomalous regions.
+
+        Runs at ≤256 px: box coordinates and areas are relative, and the map is already
+        smooth (σ=4 at 224 px), so full resolution adds cost but no information.
+        """
+        scale = 256 / max(anomaly_map.shape)
+        if scale < 1:
+            anomaly_map = cv2.resize(anomaly_map, None, fx=scale, fy=scale, interpolation=cv2.INTER_LINEAR)
         h, w = anomaly_map.shape
         binary = (anomaly_map > self.pixel_threshold).astype(np.uint8)
         k = max(3, int(round(min(h, w) / 100)) | 1)
@@ -192,13 +210,28 @@ class PatchCore:
         return sorted(regions, key=lambda r: -r["peak"])[:10]
 
     def predict(self, img: np.ndarray) -> Prediction:
+        return self.predict_many([img])[0]
+
+    def predict_many(self, images: list[np.ndarray]) -> list[Prediction]:
+        """Batched inference: one backbone forward pass for the whole chunk.
+
+        Each Prediction also carries `scored` = (features, distances) for that image so the
+        classifier can build its descriptor without another forward pass.
+        """
         t0 = time.perf_counter()
-        scores, maps = self.anomaly_maps([img])
-        score, amap = float(scores[0]), maps[0]
-        defective = score >= self.image_threshold
-        regions = self.localize(amap) if defective else []
-        return Prediction(score, self.normalize(score), defective, amap, regions,
-                          round((time.perf_counter() - t0) * 1000, 1))
+        feats, dists = self.score_patches(images)
+        scores, maps = self.anomaly_maps(images, scored=(feats, dists))
+        per_image_ms = (time.perf_counter() - t0) * 1000 / max(len(images), 1)
+        out = []
+        for k, (score, amap) in enumerate(zip(scores, maps)):
+            t1 = time.perf_counter()
+            defective = float(score) >= self.image_threshold
+            regions = self.localize(amap) if defective else []
+            p = Prediction(float(score), self.normalize(float(score)), defective, amap, regions,
+                           round(per_image_ms + (time.perf_counter() - t1) * 1000, 1))
+            p.scored = (feats[k : k + 1], dists[k : k + 1])
+            out.append(p)
+        return out
 
     # ----- persistence -----
     def state(self) -> dict:

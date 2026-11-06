@@ -1,12 +1,12 @@
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 from fastapi.responses import FileResponse
-from sqlalchemy import select
+from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.core.config import get_settings
 from app.core.deps import can_inspect, can_view
 from app.db import get_db
-from app.models import Batch, BatchStatus, ImageSource, InspectionImage, User, ValidationStatus
+from app.models import Batch, BatchStatus, DefectPrediction, ImageSource, InspectionImage, QualityAssessment, User, ValidationStatus
 from app.schemas import BatchDetail, BatchOut, ImageOut, UploadResult
 from app.services import inspection, quality
 from app.services.ingest import ingest_image
@@ -42,6 +42,47 @@ def batch_out(batch: Batch) -> BatchOut:
         inspecting=inspection.is_running(batch.id),
         disposition=quality.lot_disposition([i.assessment for i in batch.images if i.assessment is not None]),
     )
+
+
+def batch_summaries(db: Session, batches: list[Batch]) -> list[BatchOut]:
+    """BatchOut for many batches using 3 aggregate queries instead of loading every image row.
+
+    Milestone 4 optimisation: the batch list and dashboard went from O(images) ORM objects
+    to O(batches) aggregate rows (see docs/PERFORMANCE.md).
+    """
+    ids = [b.id for b in batches]
+    if not ids:
+        return []
+    agg = {i: {"n": 0, ValidationStatus.valid: 0, ValidationStatus.warning: 0, ValidationStatus.rejected: 0,
+               "inspected": 0, "defects": 0, "pass": 0, "fail": 0, "pending": 0, "critical": 0} for i in ids}
+    for bid, vs, n in db.execute(select(InspectionImage.batch_id, InspectionImage.validation_status, func.count())
+                                 .where(InspectionImage.batch_id.in_(ids)).group_by(InspectionImage.batch_id, InspectionImage.validation_status)):
+        agg[bid][vs] += n
+        agg[bid]["n"] += n
+    for bid, n, d in db.execute(select(InspectionImage.batch_id, func.count(DefectPrediction.id),
+                                       func.sum(case((DefectPrediction.is_defective, 1), else_=0)))
+                                .join(DefectPrediction, DefectPrediction.image_id == InspectionImage.id)
+                                .where(InspectionImage.batch_id.in_(ids)).group_by(InspectionImage.batch_id)):
+        agg[bid]["inspected"], agg[bid]["defects"] = n, int(d or 0)
+    decision = func.coalesce(QualityAssessment.final_decision, QualityAssessment.decision)
+    for bid, dec, level, n in db.execute(select(InspectionImage.batch_id, decision, QualityAssessment.severity_level, func.count())
+                                         .join(QualityAssessment, QualityAssessment.image_id == InspectionImage.id)
+                                         .where(InspectionImage.batch_id.in_(ids))
+                                         .group_by(InspectionImage.batch_id, decision, QualityAssessment.severity_level)):
+        agg[bid]["pass" if dec in quality.PASSING else "fail" if dec in quality.FAILING else "pending"] += n
+        agg[bid]["critical"] += n if level == "critical" else 0
+    out = []
+    for b in batches:
+        a = agg[b.id]
+        out.append(BatchOut(
+            id=b.id, name=b.name, product_category=b.product_category, source=b.source, status=b.status,
+            created_at=b.created_at, created_by_name=b.created_by.full_name, image_count=a["n"],
+            valid_count=a[ValidationStatus.valid], warning_count=a[ValidationStatus.warning],
+            rejected_count=a[ValidationStatus.rejected], inspected_count=a["inspected"], defect_count=a["defects"],
+            inspecting=inspection.is_running(b.id),
+            disposition=quality.disposition_from_counts(a["pass"], a["fail"], a["pending"], a["critical"]),
+        ))
+    return out
 
 
 BATCH_LOAD = (
@@ -112,13 +153,13 @@ def list_batches(
     db: Session = Depends(get_db),
     _: User = Depends(can_view),
 ):
-    q = select(Batch).options(*BATCH_LOAD)
+    q = select(Batch).options(selectinload(Batch.created_by))
     if category:
         q = q.where(Batch.product_category == category.lower())
     if source:
         q = q.where(Batch.source == source)
     batches = db.scalars(q.order_by(Batch.created_at.desc()).limit(min(limit, 200))).all()
-    return [batch_out(b) for b in batches]
+    return batch_summaries(db, list(batches))
 
 
 @router.get("/batches/{batch_id}", response_model=BatchDetail)

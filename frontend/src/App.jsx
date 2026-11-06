@@ -1,31 +1,40 @@
+import { Suspense, lazy } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { can, useAuth } from './auth.jsx'
 import AppShell from './components/AppShell.jsx'
 import Logo from './components/Logo.jsx'
+import { Skeleton } from './components/ui.jsx'
 import Landing from './pages/Landing.jsx'
 import Login from './pages/Login.jsx'
-import Dashboard from './pages/Dashboard.jsx'
-import Upload from './pages/Upload.jsx'
-import Batches from './pages/Batches.jsx'
-import BatchDetail from './pages/BatchDetail.jsx'
-import Dataset from './pages/Dataset.jsx'
-import CameraPage from './pages/Camera.jsx'
-import Users from './pages/Users.jsx'
-import Monitor from './pages/Monitor.jsx'
-import Models from './pages/Models.jsx'
-import ProcessingLab from './pages/ProcessingLab.jsx'
-import Reports from './pages/Reports.jsx'
-import Analytics from './pages/Analytics.jsx'
-import ReviewQueue from './pages/ReviewQueue.jsx'
-import ProductionReport from './pages/ProductionReport.jsx'
-import InspectionReport from './pages/InspectionReport.jsx'
+
+// Milestone 4: route-level code splitting — each console page (and recharts) loads on demand,
+// so the landing/login pages no longer download the whole app.
+const Dashboard = lazy(() => import('./pages/Dashboard.jsx'))
+const Upload = lazy(() => import('./pages/Upload.jsx'))
+const Batches = lazy(() => import('./pages/Batches.jsx'))
+const BatchDetail = lazy(() => import('./pages/BatchDetail.jsx'))
+const Dataset = lazy(() => import('./pages/Dataset.jsx'))
+const CameraPage = lazy(() => import('./pages/Camera.jsx'))
+const Users = lazy(() => import('./pages/Users.jsx'))
+const Monitor = lazy(() => import('./pages/Monitor.jsx'))
+const Models = lazy(() => import('./pages/Models.jsx'))
+const ProcessingLab = lazy(() => import('./pages/ProcessingLab.jsx'))
+const Reports = lazy(() => import('./pages/Reports.jsx'))
+const Analytics = lazy(() => import('./pages/Analytics.jsx'))
+const ReviewQueue = lazy(() => import('./pages/ReviewQueue.jsx'))
+const ProductionReport = lazy(() => import('./pages/ProductionReport.jsx'))
+const InspectionReport = lazy(() => import('./pages/InspectionReport.jsx'))
+
+const PageFallback = () => (
+  <div className="space-y-4"><Skeleton className="h-10 w-72" /><div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-28 rounded-2xl" />)}</div><Skeleton className="h-80 rounded-2xl" /></div>
+)
 
 function Protected({ allow = () => true, children }) {
   const { user } = useAuth()
   const location = useLocation()
   if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />
   if (!allow(user)) return <Navigate to="/app" replace />
-  return <AppShell>{children}</AppShell>
+  return <AppShell><Suspense fallback={<PageFallback />}>{children}</Suspense></AppShell>
 }
 
 export default function App() {

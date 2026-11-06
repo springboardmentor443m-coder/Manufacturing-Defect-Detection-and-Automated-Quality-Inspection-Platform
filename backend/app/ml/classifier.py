@@ -26,10 +26,12 @@ TOP_K = 16
 
 @torch.inference_mode()
 def describe(model, images: list[np.ndarray]) -> np.ndarray:
-    feats = model._patches(images)  # [N*P, C]
-    n = len(images)
-    feats = feats.reshape(n, -1, feats.shape[-1])  # [N, P, C]
-    dists = torch.cdist(feats.reshape(-1, feats.shape[-1]), model.memory_bank).min(dim=1).values.reshape(n, -1)
+    return describe_scored(model, *model.score_patches(images))
+
+
+@torch.inference_mode()
+def describe_scored(model, feats: torch.Tensor, dists: torch.Tensor) -> np.ndarray:
+    """Descriptor from already-computed PatchCore features [N,P,C] and distances [N,P]."""
     k = min(TOP_K, dists.shape[1])
     top_d, top_i = dists.topk(k, dim=1)
     top_feats = torch.gather(feats, 1, top_i.unsqueeze(-1).expand(-1, -1, feats.shape[-1])).mean(dim=1)
