@@ -7,7 +7,7 @@ BACKEND_DIR = Path(__file__).resolve().parents[2]
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=BACKEND_DIR / ".env", extra="ignore")
+    model_config = SettingsConfigDict(env_file=BACKEND_DIR / ".env", extra="ignore", protected_namespaces=("settings_",))
 
     app_name: str = "VisionInspect AI"
     api_prefix: str = "/api"
@@ -33,6 +33,15 @@ class Settings(BaseSettings):
     # Calibrated on MVTec AD: sharp test images score 11–1100 (1st percentile ≈ 21),
     # while a 1px Gaussian defocus already drops a bottle image to ≈ 10 and 2px to ≈ 3.
     blur_threshold: float = 8.0
+
+    # --- Milestone 2: defect detection (PatchCore) ---
+    models_dir: Path = BACKEND_DIR / "models"
+    backbone_pretrained: bool = True  # ImageNet ResNet-18; tests switch this off to stay offline
+    model_image_size: int = 224
+    coreset_ratio: float = 0.02  # fraction of training patches kept in the memory bank
+    max_train_patches: int = 80_000  # random cap before coreset selection (keeps RAM low)
+    heldout_fraction: float = 0.1  # share of train/good kept aside to calibrate thresholds
+    max_cached_models: int = 3
 
     cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
 

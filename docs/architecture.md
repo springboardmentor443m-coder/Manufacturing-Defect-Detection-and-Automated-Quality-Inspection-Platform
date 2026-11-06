@@ -12,10 +12,10 @@
 │  2 Image Acquisition    batches.py (upload), dataset.py (MVTec import, camera sim)    [M1 ✅]    │
 │                         services/image_validation.py, services/ingest.py                         │
 │  3 Image Processing     preprocessing, noise removal, enhancement, features           [M2]       │
-│  4 Defect Detection     anomaly detection / YOLO localisation                         [M2]       │
+│  4 Defect Detection     ml/patchcore.py, ml/service.py, services/inspection.py         [M2 ✅]    │
 │  5 Defect Classification + Severity scoring (size 30 · location 25 · type 25 · conf 20) [M3]     │
 │  6 Quality Control      pass/fail decision, inspection reports                        [M3]       │
-│  7 Analytics Dashboard  dashboard.py (M1: acquisition stats; M3: defect trends)       [M1→M3]    │
+│  7 Analytics Dashboard  dashboard.py, detection.py (monitoring stats)                 [M1,M2→M3] │
 └───────────────┬───────────────────────────────────────────────┬──────────────────────────────────┘
                 │ SQLAlchemy                                    │ files
      ┌──────────▼──────────┐                         ┌──────────▼───────────┐     ┌──────────────────┐
@@ -30,7 +30,7 @@
 2. `services/ingest.py` computes the SHA-256 hash. If the same file is already stored, it is skipped.
 3. `services/image_validation.py` checks the file type, size, whether it decodes, its resolution and whether it is blank (all **reject** conditions), then sharpness and brightness (**warning** conditions). It also records the quality metrics.
 4. The file is saved under `storage/images/<batch_id>/`. An `InspectionImage` row is written with `inspection_status = pending`, or `skipped` if the image was rejected.
-5. In Milestone 2, the defect detection worker will pick up the `pending` images.
+5. A detection worker, started by **Run inspection** or automatically after a camera capture, loads the category's PatchCore model. It writes a `defect_predictions` row with the score, verdict, defect regions and a heatmap PNG, then marks the image `inspected`.
 
 ## Database schema (Milestone 1)
 
@@ -40,7 +40,11 @@
 | `batches` | id, name, product_category, source (`upload` / `camera` / `dataset`), status (`open` / `processing` / `completed`), created_by_id → users |
 | `inspection_images` | id, batch_id → batches, original_filename, stored_path, product_category, source, sha256, width, height, channels, file_size, blur_score, brightness, contrast, validation_status, validation_messages (JSON), ground_truth_label, ground_truth_mask_path, inspection_status, uploaded_by_id → users |
 
-Planned for later milestones: `defect_predictions` (bounding box or mask, defect type, confidence, model version), `severity_assessments` (the four sub-scores, total and level) and `quality_decisions` (pass/fail and the action taken). MongoDB is listed in the brief. It is reserved for raw model outputs and inspection logs in Milestone 2.
+| `defect_predictions` (M2) | id, image_id → inspection_images (unique), model_version, anomaly_score, normalized_score (0–100, 50 = threshold), threshold, is_defective, regions (JSON boxes), heatmap_path, inference_ms, created_at |
+
+Milestone 2 also added `inspection_images.features` (JSON). New columns are added to existing databases automatically at startup (`db.add_missing_columns`).
+
+Planned for Milestone 3: `severity_assessments` (the four sub-scores, total and level) and `quality_decisions` (pass/fail and the action taken). MongoDB is listed in the brief. It is reserved for raw model outputs and inspection logs in Milestone 2.
 
 ## Role permissions
 

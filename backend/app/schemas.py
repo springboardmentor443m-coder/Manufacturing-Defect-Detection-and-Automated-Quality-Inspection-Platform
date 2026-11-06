@@ -34,8 +34,22 @@ class UserOut(UserBase):
     created_at: datetime
 
 
+class PredictionOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    model_version: str
+    anomaly_score: float
+    normalized_score: float
+    threshold: float
+    is_defective: bool
+    regions: list[dict]
+    inference_ms: float
+    created_at: datetime
+
+
 class ImageOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
+    prediction: PredictionOut | None = None
+    features: dict | None = None
     id: int
     batch_id: int
     original_filename: str
@@ -68,6 +82,9 @@ class BatchOut(BaseModel):
     valid_count: int
     warning_count: int
     rejected_count: int
+    inspected_count: int = 0
+    defect_count: int = 0
+    inspecting: bool = False
 
 
 class BatchDetail(BatchOut):
@@ -86,6 +103,7 @@ class CameraCaptureRequest(BaseModel):
     count: int = Field(default=5, ge=1, le=50)
     defect_ratio: float = Field(default=0.3, ge=0, le=1)
     station: str = "Line-1 / Cam-A"
+    auto_inspect: bool = True  # run defect detection right after capture if a model exists
 
 
 class DatasetCategory(BaseModel):

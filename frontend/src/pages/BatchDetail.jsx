@@ -1,17 +1,18 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
-  ArrowLeft, ChevronLeft, ChevronRight, Grid2x2, Grid3x3, Layers2, Maximize2, Trash2, X, ZoomIn, ZoomOut,
+  ArrowLeft, ChevronLeft, ChevronRight, Grid2x2, Grid3x3, Layers2, Loader2, Maximize2, RotateCcw, ScanSearch, SlidersHorizontal, Trash2, X, ZoomIn, ZoomOut,
 } from 'lucide-react'
 import { api } from '../api'
 import { can, useAuth } from '../auth.jsx'
 import { useToast } from '../components/Toast.jsx'
 import {
-  AuthImage, EmptyState, ErrorNote, LabelBadge, PageHeader, Skeleton, SourceBadge, ValidationBadge, fmtBytes, fmtDate,
+  AuthImage, EmptyState, ErrorNote, LabelBadge, PageHeader, ScoreGauge, Skeleton, SourceBadge, ValidationBadge, VerdictBadge, fmtBytes, fmtDate,
 } from '../components/ui.jsx'
 
 export default function BatchDetail() {
   const { id } = useParams()
+  const [search] = useSearchParams()
   const { user } = useAuth()
   const toast = useToast()
   const navigate = useNavigate()
@@ -19,14 +20,40 @@ export default function BatchDetail() {
   const [error, setError] = useState('')
   const [filter, setFilter] = useState('all')
   const [label, setLabel] = useState('all')
+  const [verdict, setVerdict] = useState('all')
   const [dense, setDense] = useState(false)
   const [open, setOpen] = useState(null) // index into `images`
   const [confirmDelete, setConfirmDelete] = useState(false)
 
-  useEffect(() => { api.batch(id).then(setBatch).catch((e) => setError(e.message)) }, [id])
+  const load = useCallback(() => api.batch(id).then(setBatch).catch((e) => setError(e.message)), [id])
+  useEffect(() => { load() }, [load])
+  // Poll while the detection model works through the batch
+  useEffect(() => {
+    if (!batch?.inspecting) return
+    const t = setInterval(load, 1200)
+    return () => clearInterval(t)
+  }, [batch?.inspecting, load])
+
+  const runInspection = async (rerun = false) => {
+    try {
+      await api.inspectBatch(id, rerun)
+      toast('Inspection started', { desc: `PatchCore · ${batch.product_category}`, type: 'info' })
+      setBatch((b) => ({ ...b, inspecting: true }))
+    } catch (e) { toast('Cannot run inspection', { type: 'error', desc: e.message }) }
+  }
 
   const images = useMemo(() => (batch?.images || []).filter((i) =>
-    (filter === 'all' || i.validation_status === filter) && (label === 'all' || i.ground_truth_label === label)), [batch, filter, label])
+    (filter === 'all' || i.validation_status === filter) && (label === 'all' || i.ground_truth_label === label) &&
+    (verdict === 'all' || (verdict === 'defect' ? i.prediction?.is_defective : verdict === 'pass' ? i.prediction && !i.prediction.is_defective : !i.prediction))), [batch, filter, label, verdict])
+
+  // Deep link: /app/batches/7?image=123 opens that image
+  useEffect(() => {
+    const want = search.get('image')
+    if (want && batch && open === null) {
+      const idx = images.findIndex((i) => String(i.id) === want)
+      if (idx >= 0) setOpen(idx)
+    }
+  }, [batch]) // eslint-disable-line react-hooks/exhaustive-deps
   const labels = useMemo(() => [...new Set((batch?.images || []).map((i) => i.ground_truth_label).filter(Boolean))].sort(), [batch])
 
   const remove = async () => {
@@ -46,13 +73,26 @@ export default function BatchDetail() {
         desc={<span className="flex flex-wrap items-center gap-2"><SourceBadge source={batch.source} /><span className="font-mono text-xs">{batch.product_category}</span><span>·</span>{fmtDate(batch.created_at)} by {batch.created_by_name}</span>}
         actions={can.inspect(user) && (confirmDelete
           ? <div className="flex items-center gap-2 animate-fadeUp"><span className="text-sm text-slate-400">Delete {batch.image_count} images?</span><button className="btn-ghost" onClick={() => setConfirmDelete(false)}>Cancel</button><button className="btn bg-fail text-white hover:bg-rose-500" onClick={remove}>Delete</button></div>
-          : <button className="btn-danger" onClick={() => setConfirmDelete(true)}><Trash2 size={15} />Delete batch</button>)} />
+          : <>
+            {batch.inspecting ? <button className="btn-ghost" disabled><Loader2 size={15} className="animate-spin" />Inspecting…</button>
+              : batch.inspected_count < batch.image_count - batch.rejected_count
+                ? <button className="btn-primary" onClick={() => runInspection(false)}><ScanSearch size={15} />Run inspection</button>
+                : <button className="btn-ghost" onClick={() => runInspection(true)}><RotateCcw size={15} />Re-run inspection</button>}
+            <button className="btn-danger" onClick={() => setConfirmDelete(true)} disabled={batch.inspecting} aria-label="Delete batch"><Trash2 size={15} /></button>
+          </>)} />
 
-      <div className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-4">
-        {[['Images', batch.image_count, 'text-slate-50'], ['Valid', batch.valid_count, 'text-pass'], ['Warnings', batch.warning_count, 'text-warn'], ['Rejected', batch.rejected_count, 'text-fail']].map(([k, v, c]) => (
+      <div className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+        {[['Images', batch.image_count, 'text-slate-50'], ['Valid', batch.valid_count, 'text-pass'], ['Warnings', batch.warning_count, 'text-warn'], ['Rejected', batch.rejected_count, 'text-fail'],
+          ['Inspected', `${batch.inspected_count}/${batch.image_count - batch.rejected_count}`, 'text-signal'], ['Defects found', batch.defect_count, 'text-fail']].map(([k, v, c]) => (
           <div key={k} className="panel px-4 py-3"><div className="text-[11px] uppercase tracking-wider text-slate-500">{k}</div><div className={`text-2xl font-semibold tabular-nums ${c}`}>{v}</div></div>
         ))}
       </div>
+      {batch.inspecting && (
+        <div className="mb-5 panel px-4 py-3 animate-fadeUp">
+          <div className="flex justify-between text-xs text-slate-400"><span className="flex items-center gap-2"><Loader2 size={13} className="animate-spin text-signal" />Running defect detection…</span><span className="font-mono">{batch.inspected_count}/{batch.image_count - batch.rejected_count}</span></div>
+          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-ink-700"><div className="h-full rounded-full bg-signal transition-all duration-500" style={{ width: `${(batch.inspected_count / Math.max(1, batch.image_count - batch.rejected_count)) * 100}%` }} /></div>
+        </div>
+      )}
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
         {Object.keys(counts).map((f) => (
@@ -61,6 +101,11 @@ export default function BatchDetail() {
             {f} <span className="opacity-60">{counts[f]}</span>
           </button>
         ))}
+        {batch.inspected_count > 0 && (
+          <select value={verdict} onChange={(e) => setVerdict(e.target.value)} className="input w-auto py-1.5 text-xs">
+            <option value="all">All verdicts</option><option value="defect">Predicted defect</option><option value="pass">Predicted pass</option><option value="none">Not inspected</option>
+          </select>
+        )}
         {labels.length > 0 && (
           <select value={label} onChange={(e) => setLabel(e.target.value)} className="input w-auto py-1.5 text-xs">
             <option value="all">All labels</option>{labels.map((l) => <option key={l} value={l}>{l.replaceAll('_', ' ')}</option>)}
@@ -76,18 +121,20 @@ export default function BatchDetail() {
         <div className={`grid gap-3 ${dense ? 'grid-cols-3 sm:grid-cols-5 lg:grid-cols-8' : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-5'}`}>
           {images.map((img, i) => (
             <button key={img.id} onClick={() => setOpen(i)}
-              className="group relative overflow-hidden rounded-2xl border border-ink-700 bg-ink-900 text-left transition hover:border-signal/50 hover:shadow-glow animate-fadeUp"
+              className={`group relative overflow-hidden rounded-2xl border bg-ink-900 text-left transition hover:border-signal/50 hover:shadow-glow animate-fadeUp ${img.prediction?.is_defective ? 'border-fail/50' : 'border-ink-700'}`}
               style={{ animationDelay: `${Math.min(i, 20) * 25}ms` }}>
               <div className="relative aspect-square overflow-hidden">
                 <AuthImage path={`/images/${img.id}/thumb`} className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" alt={img.original_filename} />
                 <div className="absolute inset-0 bg-gradient-to-t from-ink-950/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
                 <Maximize2 size={15} className="absolute right-2.5 top-2.5 text-white opacity-0 group-hover:opacity-100 transition-opacity" />
                 <span className={`absolute left-2.5 top-2.5 h-2 w-2 rounded-full ring-2 ring-ink-950 ${img.validation_status === 'valid' ? 'bg-pass' : img.validation_status === 'warning' ? 'bg-warn' : 'bg-fail'}`} />
+                {img.prediction?.is_defective && <BoxOverlay regions={img.prediction.regions} thin />}
+                {dense && img.prediction && <span className={`absolute bottom-1.5 left-1.5 rounded px-1 font-mono text-[9px] font-semibold ${img.prediction.is_defective ? 'bg-fail text-white' : 'bg-pass/90 text-ink-950'}`}>{Math.round(img.prediction.normalized_score)}</span>}
               </div>
               {!dense && (
                 <div className="p-2.5">
                   <div className="truncate text-xs text-slate-300">{img.original_filename}</div>
-                  <div className="mt-1.5 flex flex-wrap gap-1"><LabelBadge label={img.ground_truth_label} /></div>
+                  <div className="mt-1.5 flex flex-wrap gap-1"><VerdictBadge prediction={img.prediction} /><LabelBadge label={img.ground_truth_label} /></div>
                 </div>
               )}
             </button>
@@ -106,8 +153,10 @@ function Lightbox({ images, index, onIndex, onClose }) {
   const img = images[index]
   const hasMask = img.ground_truth_label && img.ground_truth_label !== 'good'
   const [maskOpacity, setMaskOpacity] = useState(0.55)
-  const [showMask, setShowMask] = useState(true)
+  const [showMask, setShowMask] = useState(false)
+  const [showHeat, setShowHeat] = useState(true)
   const [zoom, setZoom] = useState(1)
+  const pred = img.prediction
 
   const go = useCallback((d) => { onIndex((index + d + images.length) % images.length); setZoom(1) }, [index, images.length, onIndex])
 
@@ -117,6 +166,7 @@ function Lightbox({ images, index, onIndex, onClose }) {
       else if (e.key === 'ArrowRight') go(1)
       else if (e.key === 'ArrowLeft') go(-1)
       else if (e.key.toLowerCase() === 'm') setShowMask((s) => !s)
+      else if (e.key.toLowerCase() === 'h') setShowHeat((s) => !s)
       else if (e.key === '+' || e.key === '=') setZoom((z) => Math.min(4, z + 0.5))
       else if (e.key === '-') setZoom((z) => Math.max(1, z - 0.5))
     }
@@ -132,7 +182,7 @@ function Lightbox({ images, index, onIndex, onClose }) {
           <div className="truncate text-sm font-medium text-slate-100">{img.original_filename}</div>
           <div className="text-xs text-slate-500">{index + 1} / {images.length}</div>
         </div>
-        <div className="hidden sm:flex items-center gap-1 text-[10px] text-slate-500 mr-2"><span className="kbd">←</span><span className="kbd">→</span> navigate <span className="kbd ml-2">M</span> mask <span className="kbd ml-2">Esc</span> close</div>
+        <div className="hidden sm:flex items-center gap-1 text-[10px] text-slate-500 mr-2"><span className="kbd">←</span><span className="kbd">→</span> navigate <span className="kbd ml-2">H</span> heatmap <span className="kbd ml-2">M</span> mask <span className="kbd ml-2">Esc</span> close</div>
         <button onClick={() => setZoom((z) => Math.max(1, z - 0.5))} className="rounded-lg p-2 text-slate-400 hover:bg-ink-800" aria-label="Zoom out"><ZoomOut size={17} /></button>
         <span className="w-10 text-center font-mono text-xs text-slate-400">{zoom}×</span>
         <button onClick={() => setZoom((z) => Math.min(4, z + 0.5))} className="rounded-lg p-2 text-slate-400 hover:bg-ink-800" aria-label="Zoom in"><ZoomIn size={17} /></button>
@@ -144,6 +194,8 @@ function Lightbox({ images, index, onIndex, onClose }) {
           <button onClick={() => go(-1)} className="absolute left-3 z-10 rounded-full border border-ink-600 bg-ink-900/80 p-2.5 text-slate-300 hover:text-white hover:border-signal/50" aria-label="Previous"><ChevronLeft size={20} /></button>
           <div className="relative transition-transform duration-200" style={{ transform: `scale(${zoom})` }}>
             <AuthImage key={img.id} path={`/images/${img.id}/file`} className="max-h-[70vh] max-w-full rounded-xl" alt={img.original_filename} />
+            {pred && showHeat && <AuthImage key={`h${img.id}`} path={`/images/${img.id}/heatmap`} className="pointer-events-none absolute inset-0 h-full w-full rounded-xl" />}
+            {pred && showHeat && pred.is_defective && <BoxOverlay regions={pred.regions} labels />}
             {hasMask && showMask && <MaskOverlay key={`m${img.id}`} imageId={img.id} opacity={maskOpacity} />}
           </div>
           <button onClick={() => go(1)} className="absolute right-3 z-10 rounded-full border border-ink-600 bg-ink-900/80 p-2.5 text-slate-300 hover:text-white hover:border-signal/50" aria-label="Next"><ChevronRight size={20} /></button>
@@ -151,6 +203,40 @@ function Lightbox({ images, index, onIndex, onClose }) {
 
         <aside className="w-full shrink-0 overflow-y-auto border-t border-ink-700 p-5 lg:w-80 lg:border-l lg:border-t-0">
           <div className="flex flex-wrap gap-1.5"><ValidationBadge status={img.validation_status} /><LabelBadge label={img.ground_truth_label} /></div>
+
+          {pred ? (
+            <div className={`mt-5 rounded-xl border p-4 ${pred.is_defective ? 'border-fail/40 bg-fail/5' : 'border-pass/30 bg-pass/5'}`}>
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium uppercase tracking-wider text-slate-400">Detection result</span>
+                <VerdictBadge prediction={pred} size="lg" />
+              </div>
+              <div className="mt-2 flex justify-center"><ScoreGauge value={pred.normalized_score} size={180} /></div>
+              <div className="mt-1 text-center text-[11px] text-slate-500">anomaly score · threshold at 50</div>
+              <label className="mt-3 flex items-center justify-between text-xs text-slate-300">Anomaly heatmap <span className="kbd">H</span>
+                <input type="checkbox" className="h-4 w-4 accent-cyan-400" checked={showHeat} onChange={(e) => setShowHeat(e.target.checked)} /></label>
+              {pred.regions.length > 0 && (
+                <ul className="mt-3 space-y-1.5 text-xs">
+                  {pred.regions.map((r, i) => (
+                    <li key={i} className="flex items-center justify-between rounded-lg bg-ink-900/70 px-2.5 py-1.5">
+                      <span className="font-mono text-fail">R{i + 1}</span>
+                      <span className="text-slate-400">{(r.area * 100).toFixed(2)}% of part</span>
+                      <span className="font-mono text-slate-200">peak {Math.round(r.peak)}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {img.ground_truth_label && (
+                <div className="mt-3 text-[11px] text-slate-500">
+                  Ground truth: <span className="text-slate-300">{img.ground_truth_label}</span> ·{' '}
+                  {(img.ground_truth_label !== 'good') === pred.is_defective ? <span className="text-pass">model agrees</span> : <span className="text-warn">model disagrees</span>}
+                </div>
+              )}
+              <div className="mt-2 font-mono text-[10px] text-slate-600">{pred.model_version} · {pred.inference_ms} ms</div>
+            </div>
+          ) : (
+            <div className="mt-5 rounded-xl border border-dashed border-ink-600 p-4 text-xs text-slate-500">Not inspected yet. Run inspection on this batch to get a verdict and heatmap.</div>
+          )}
+          <Link to={`/app/processing?batch=${img.batch_id}&image=${img.id}`} className="btn-ghost mt-3 w-full py-2 text-xs"><SlidersHorizontal size={13} />Open in Processing Lab</Link>
 
           {hasMask && (
             <div className="mt-5 rounded-xl border border-ink-700 bg-ink-900 p-4">
@@ -190,6 +276,21 @@ function Lightbox({ images, index, onIndex, onClose }) {
         </aside>
       </div>
     </div>
+  )
+}
+
+/** Predicted defect regions as boxes (coordinates are 0–1 relative to the image). */
+function BoxOverlay({ regions, thin = false, labels = false }) {
+  return (
+    <svg className="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none">
+      {regions.map((r, i) => (
+        <g key={i}>
+          <rect x={r.x * 100} y={r.y * 100} width={r.w * 100} height={r.h * 100} fill="none" stroke="#F43F5E"
+            vectorEffect="non-scaling-stroke" strokeWidth={thin ? 1.5 : 2} strokeDasharray={thin ? undefined : '6 3'} />
+          {labels && <text x={r.x * 100 + 0.5} y={Math.max(3, r.y * 100 - 1)} fontSize="3" fill="#FDA4AF" fontFamily="JetBrains Mono, monospace">R{i + 1} · {Math.round(r.peak)}</text>}
+        </g>
+      ))}
+    </svg>
   )
 }
 

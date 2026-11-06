@@ -10,6 +10,8 @@ _tmp = Path(tempfile.mkdtemp(prefix="visioninspect-test-"))
 os.environ["DATABASE_URL"] = f"sqlite:///{(_tmp / 'test.db').as_posix()}"
 os.environ["STORAGE_DIR"] = str(_tmp / "storage")
 os.environ["MVTEC_ROOT"] = str(_tmp / "mvtec")
+os.environ["MODELS_DIR"] = str(_tmp / "models")
+os.environ["BACKBONE_PRETRAINED"] = "false"  # no weight download in tests; real runs use ImageNet weights
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))

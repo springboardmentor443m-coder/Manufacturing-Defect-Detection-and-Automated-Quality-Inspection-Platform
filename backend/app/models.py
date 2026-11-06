@@ -107,7 +107,33 @@ class InspectionImage(Base):
     inspection_status: Mapped[InspectionStatus] = mapped_column(
         Enum(InspectionStatus), default=InspectionStatus.pending
     )
+    # Milestone 2: handcrafted image features from the preprocessing module (noise, entropy, edges, …)
+    features: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     uploaded_by_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     batch: Mapped[Batch] = relationship(back_populates="images")
+    prediction: Mapped["DefectPrediction | None"] = relationship(
+        back_populates="image", uselist=False, cascade="all, delete-orphan"
+    )
+
+
+class DefectPrediction(Base):
+    """Output of the defect detection model for one image (latest run only)."""
+
+    __tablename__ = "defect_predictions"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    image_id: Mapped[int] = mapped_column(ForeignKey("inspection_images.id"), unique=True, index=True)
+    model_version: Mapped[str] = mapped_column(String(100))
+    anomaly_score: Mapped[float] = mapped_column(Float)  # raw PatchCore distance
+    normalized_score: Mapped[float] = mapped_column(Float)  # 0–100, 50 = decision threshold
+    threshold: Mapped[float] = mapped_column(Float)
+    is_defective: Mapped[bool] = mapped_column(Boolean, index=True)
+    # Localised defect regions: [{x, y, w, h (0–1 relative), area (fraction), peak (0–100)}]
+    regions: Mapped[list] = mapped_column(JSON, default=list)
+    heatmap_path: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    inference_ms: Mapped[float] = mapped_column(Float)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    image: Mapped[InspectionImage] = relationship(back_populates="prediction")

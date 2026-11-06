@@ -10,9 +10,9 @@ import InspectionVisual from '../components/InspectionVisual.jsx'
 const MODULES = [
   { icon: ShieldCheck, title: 'User management', desc: 'Separate accounts for quality engineers and supervisors, with JWT login and role-based access.', status: 'live' },
   { icon: Camera, title: 'Image acquisition', desc: 'Batch upload, a simulated line camera, and automatic checks for format, resolution, blur and exposure.', status: 'live' },
-  { icon: ScanLine, title: 'Image processing', desc: 'Noise removal, contrast enhancement and feature extraction before images reach the model.', status: 'next' },
-  { icon: Crosshair, title: 'Defect detection', desc: 'Finds anomalies and marks where each defect is on the part.', status: 'next' },
-  { icon: Tags, title: 'Classification & severity', desc: 'Names the defect type and scores it 0–100 from its size, location, type and the model\'s confidence.', status: 'planned' },
+  { icon: ScanLine, title: 'Image processing', desc: 'Noise removal, contrast enhancement and feature extraction before images reach the model, plus quality reports.', status: 'live' },
+  { icon: Crosshair, title: 'Defect detection', desc: 'PatchCore anomaly detection that learns from defect-free parts only and outlines each defect with a heatmap and boxes.', status: 'live' },
+  { icon: Tags, title: 'Classification & severity', desc: 'Names the defect type and scores it 0–100 from its size, location, type and the model\'s confidence.', status: 'next' },
   { icon: Gauge, title: 'Quality control', desc: 'Automatic pass/fail decisions, inspection reports and recommended actions.', status: 'planned' },
   { icon: BarChart3, title: 'Manufacturing analytics', desc: 'Defect trends, quality reports and statistics for each production line.', status: 'live' },
 ]

@@ -33,22 +33,40 @@ export default function CameraPage() {
       const b = await api.capture({ category, count, defect_ratio: ratio, station })
       const detail = await api.batch(b.id)
       setBatch(b)
-      // Reveal frames one by one, like they're coming off the line.
+      // Reveal frames one by one, like they're coming off the line, merging in model verdicts as they arrive.
       let i = 0
-      timer.current = setInterval(() => {
-        i += 1
-        setFrames(detail.images.slice(0, i))
-        setFocus(detail.images[i - 1])
-        if (i >= detail.images.length) {
-          clearInterval(timer.current); setBusy(false)
-          const bad = detail.images.filter((x) => x.ground_truth_label && x.ground_truth_label !== 'good').length
-          toast('Capture complete', { desc: `${detail.images.length} frames · ${bad} known defective`, type: bad ? 'warn' : 'success' })
+      let latest = detail.images
+      const byId = () => Object.fromEntries(latest.map((x) => [x.id, x]))
+      timer.current = setInterval(async () => {
+        if (i < latest.length) {
+          i += 1
+          setFrames(latest.slice(0, i))
+          setFocus(latest[i - 1])
+        }
+        if (i % 3 === 0 || i >= latest.length) {
+          const fresh = await api.batch(b.id).catch(() => null)
+          if (fresh) {
+            latest = fresh.images
+            const map = byId()
+            setFrames((fs) => fs.map((f) => map[f.id] || f))
+            setFocus((f) => (f ? map[f.id] || f : f))
+            setBatch(fresh)
+            if (i >= latest.length && !fresh.inspecting) {
+              clearInterval(timer.current); setBusy(false)
+              const flagged = fresh.images.filter((x) => x.prediction?.is_defective).length
+              toast('Capture complete', {
+                desc: fresh.inspected_count ? `${fresh.image_count} frames · ${flagged} flagged by the model` : `${fresh.image_count} frames · no model for ${category}, so not inspected`,
+                type: flagged ? 'warn' : 'success',
+              })
+            }
+          }
         }
       }, 450)
     } catch (e) { setError(e.message); setBusy(false) }
   }
 
   const defective = frames.filter((f) => f.ground_truth_label && f.ground_truth_label !== 'good').length
+  const flagged = frames.filter((f) => f.prediction?.is_defective).length
 
   return (
     <>
@@ -60,7 +78,15 @@ export default function CameraPage() {
           <div className="panel relative aspect-video overflow-hidden bg-ink-950">
             <div className="absolute inset-0 grid-bg" />
             {focus ? (
-              <AuthImage key={focus.id} path={`/images/${focus.id}/file`} className="absolute inset-0 m-auto h-full object-contain" alt="" />
+              <div className="absolute inset-0 m-auto aspect-square h-full">
+                <AuthImage key={focus.id} path={`/images/${focus.id}/file`} className="h-full w-full object-contain" alt="" />
+                {focus.prediction && <AuthImage key={`h${focus.id}`} path={`/images/${focus.id}/heatmap`} className="pointer-events-none absolute inset-0 h-full w-full" />}
+                {focus.prediction?.is_defective && (
+                  <svg className="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none">
+                    {focus.prediction.regions.map((r, k) => <rect key={k} x={r.x * 100} y={r.y * 100} width={r.w * 100} height={r.h * 100} fill="none" stroke="#F43F5E" strokeWidth="2" vectorEffect="non-scaling-stroke" strokeDasharray="6 3" />)}
+                  </svg>
+                )}
+              </div>
             ) : (
               <div className="absolute inset-0 grid place-items-center text-center">
                 <div><Camera size={34} className="mx-auto text-slate-600" /><div className="mt-3 text-sm text-slate-500">Camera idle. Choose a product and press Capture.</div></div>
@@ -78,6 +104,14 @@ export default function CameraPage() {
                 {focus.original_filename}<LabelBadge label={focus.ground_truth_label} />
               </div>
             )}
+            {focus && (
+              <div className="absolute bottom-3 right-3">
+                {focus.prediction
+                  ? <span className={`rounded-lg px-3 py-1.5 font-mono text-sm font-bold tracking-wider ${focus.prediction.is_defective ? 'bg-fail text-white shadow-[0_0_24px_rgba(244,63,94,.6)]' : 'bg-pass text-ink-950'}`}>
+                    {focus.prediction.is_defective ? 'REJECT' : 'PASS'} · {Math.round(focus.prediction.normalized_score)}</span>
+                  : batch?.inspecting && <span className="rounded-lg bg-ink-950/80 px-3 py-1.5 font-mono text-xs text-signal">analysing…</span>}
+              </div>
+            )}
           </div>
 
           {/* filmstrip */}
@@ -85,16 +119,18 @@ export default function CameraPage() {
             <div className="panel-pad">
               <div className="mb-3 flex items-center justify-between text-sm">
                 <span className="text-slate-300">Captured frames</span>
-                <span className="text-xs text-slate-500">{defective} with known defects</span>
+                <span className="text-xs text-slate-500">{defective} known defective · <span className="text-fail">{flagged} rejected by model</span></span>
               </div>
               <div className="grid grid-cols-4 gap-2 sm:grid-cols-6 lg:grid-cols-8">
                 {frames.map((f) => {
                   const bad = f.ground_truth_label && f.ground_truth_label !== 'good'
+                  const rej = f.prediction?.is_defective
                   return (
                     <button key={f.id} onClick={() => setFocus(f)}
-                      className={`relative overflow-hidden rounded-lg ring-2 transition animate-fadeUp ${focus?.id === f.id ? 'ring-signal' : bad ? 'ring-fuchsia-500/50' : 'ring-transparent'}`}>
+                      className={`relative overflow-hidden rounded-lg ring-2 transition animate-fadeUp ${focus?.id === f.id ? 'ring-signal' : rej ? 'ring-fail/70' : 'ring-transparent'}`}>
                       <AuthImage path={`/images/${f.id}/thumb`} className="aspect-square w-full object-cover" alt="" />
-                      {bad && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-fuchsia-400 shadow-[0_0_6px_#E879F9]" />}
+                      {bad && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-fuchsia-400 shadow-[0_0_6px_#E879F9]" title="known defective" />}
+                      {f.prediction && <span className={`absolute bottom-0 inset-x-0 py-0.5 text-center font-mono text-[9px] font-semibold ${rej ? 'bg-fail/90 text-white' : 'bg-pass/80 text-ink-950'}`}>{rej ? 'REJECT' : 'PASS'}</span>}
                     </button>
                   )
                 })}

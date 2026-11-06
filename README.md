@@ -5,7 +5,7 @@ An AI-powered platform for manufacturing defect detection and quality inspection
 | Milestone | Weeks | Scope | Status |
 |---|---|---|---|
 | 1 | 1–2 | Architecture, auth and roles, image acquisition, MVTec AD integration, inspection dashboard | ✅ see [MILESTONE_1.md](MILESTONE_1.md) |
-| 2 | 3–4 | Image preprocessing, defect detection models | ⏳ |
+| 2 | 3–4 | Image preprocessing, quality reports, PatchCore defect detection, monitoring | ✅ see [MILESTONE_2.md](MILESTONE_2.md) |
 | 3 | 5–6 | Defect classification, severity scoring, analytics | ⏳ |
 | 4 | 7–8 | Testing, Docker/cloud deployment, docs | ⏳ |
 
@@ -35,6 +35,16 @@ npm run dev
 
 Open http://localhost:5173. Requests to `/api` are forwarded to the backend.
 
+**Train the defect detection models** (needs the MVTec AD dataset in `data/`; about 1 minute per category on a CPU):
+
+```bash
+cd backend
+python scripts/train_detector.py                # all 15 categories
+python scripts/train_detector.py bottle screw   # or only some of them
+```
+
+PyTorch (CPU) is listed in `requirements.txt`. The ImageNet ResNet-18 weights (45 MB) download automatically the first time you train.
+
 **Tests:**
 
 ```bash
@@ -54,14 +64,17 @@ docker compose up --build
 backend/
   app/
     core/        config, JWT + bcrypt security, role-based access dependencies
-    routers/     auth, users, batches (upload/images), dataset (MVTec + camera), dashboard
-    services/    image_validation, ingest, mvtec
+    ml/          PatchCore model, evaluation metrics, training/registry service
+    routers/     auth, users, batches, dataset (MVTec + camera), dashboard, detection, processing
+    services/    image_validation, ingest, mvtec, preprocessing, inspection, reports, thumbnails
     models.py    SQLAlchemy schema
     schemas.py   Pydantic request/response models
-  scripts/make_sample_dataset.py
+  models/<category>/metrics.json   evaluation results (model.pt is git-ignored)
+  scripts/make_sample_dataset.py, train_detector.py
   tests/
 frontend/src/
-  pages/         Login, Dashboard, Upload, Batches, BatchDetail, Dataset, Users
+  pages/         Landing, Login, Dashboard, Monitor, Batches, BatchDetail, Reports, Upload, Dataset,
+                 Camera, ProcessingLab, Models, Users
   components/    shared UI (badges, stat cards, authenticated image loader)
 docs/            architecture.md, dataset.md
 ```

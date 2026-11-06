@@ -25,3 +25,7 @@ Thumbs.db
 frontend-dev.log
 backend-server.log
 backend-server.err.log
+
+# Milestone 2 model artifacts (metrics.json files are committed)
+backend/models/**/*.pt
+backend/models/*.log

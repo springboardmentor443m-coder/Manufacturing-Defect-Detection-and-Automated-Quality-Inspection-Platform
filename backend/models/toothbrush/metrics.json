@@ -1,0 +1,102 @@
+{
+  "category": "toothbrush",
+  "model_version": "patchcore-r18-v1",
+  "backbone": "resnet18-imagenet",
+  "trained_at": "2026-11-06T12:24:32+00:00",
+  "image_size": 224,
+  "n_train": 54,
+  "n_heldout": 6,
+  "n_test": 42,
+  "n_test_defective": 30,
+  "patches_seen": 42336,
+  "memory_bank": 846,
+  "fit_seconds": 10.37,
+  "image_threshold": 2.06537,
+  "pixel_threshold": 1.71509,
+  "image_auroc": 0.9361,
+  "pixel_auroc": 0.9885,
+  "average_precision": 0.973,
+  "accuracy": 0.8333,
+  "precision": 0.9259,
+  "recall": 0.8333,
+  "f1": 0.8772,
+  "false_positive_rate": 0.1667,
+  "confusion": {
+    "tp": 25,
+    "fp": 2,
+    "tn": 10,
+    "fn": 5
+  },
+  "oracle_best_f1": 0.9355,
+  "oracle_best_threshold": 1.8345,
+  "per_defect_type": {
+    "defective": {
+      "n": 30,
+      "detected": 25,
+      "rate": 0.8333
+    },
+    "good": {
+      "n": 12,
+      "detected": 2,
+      "rate": 0.1667
+    }
+  },
+  "ms_per_image": 55.6,
+  "train_seconds": 15.9,
+  "score_distribution": {
+    "good": [
+      1.6357,
+      1.6654,
+      1.7956,
+      1.6938,
+      1.7343,
+      1.8615,
+      2.2951,
+      2.162,
+      1.7011,
+      1.7028,
+      1.6943,
+      1.7721
+    ],
+    "defective": [
+      3.3631,
+      2.1718,
+      2.5575,
+      2.0204,
+      1.7531,
+      3.5279,
+      2.0844,
+      2.1779,
+      3.6921,
+      2.5199,
+      3.9567,
+      2.2278,
+      3.7887,
+      2.0757,
+      3.8579,
+      2.4566,
+      3.3369,
+      3.3792,
+      1.8345,
+      3.1357,
+      2.0205,
+      2.0171,
+      3.6017,
+      3.7346,
+      2.3653,
+      3.4096,
+      3.0687,
+      2.1575,
+      2.5395,
+      3.2326
+    ],
+    "heldout_good": [
+      1.8974,
+      1.8297,
+      1.7228,
+      1.6122,
+      1.6857,
+      1.7881
+    ]
+  }
+}
