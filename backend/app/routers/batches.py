@@ -9,6 +9,7 @@ from app.db import get_db
 from app.models import Batch, BatchStatus, ImageSource, InspectionImage, User, ValidationStatus
 from app.schemas import BatchDetail, BatchOut, ImageOut, UploadResult
 from app.services.ingest import ingest_image
+from app.services.thumbnails import thumbnail_for
 
 router = APIRouter(tags=["inspection"])
 
@@ -147,6 +148,19 @@ def image_file(image_id: int, db: Session = Depends(get_db), _: User = Depends(c
     if not path.exists():
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Image file missing from storage")
     return FileResponse(path)
+
+
+@router.get("/images/{image_id}/thumb")
+def image_thumb(image_id: int, db: Session = Depends(get_db), _: User = Depends(can_view)):
+    """320px JPEG preview for grids (cached on disk)."""
+    image = db.get(InspectionImage, image_id)
+    if image is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Image not found")
+    path = get_settings().storage_dir / image.stored_path
+    try:
+        return FileResponse(thumbnail_for(path), media_type="image/jpeg")
+    except (FileNotFoundError, ValueError):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Image cannot be previewed")
 
 
 @router.get("/images/{image_id}/mask")

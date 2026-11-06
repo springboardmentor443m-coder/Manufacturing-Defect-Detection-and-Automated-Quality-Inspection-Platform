@@ -23,3 +23,5 @@ Thumbs.db
 .vscode/
 .idea/
 frontend-dev.log
+backend-server.log
+backend-server.err.log

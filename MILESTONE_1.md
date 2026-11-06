@@ -108,6 +108,31 @@ The navigation and routes hide pages a role can't use. The backend also enforces
 
 ---
 
+## 4b. UI redesign and landing page
+
+The frontend was rebuilt as a dark inspection console in the style of industrial machine-vision software. It uses Inter and JetBrains Mono, a cyan accent colour, and the same pass/warn/fail colours throughout.
+
+| Area | What's included |
+|---|---|
+| **Landing page** (`/`) | An animated hero: a part goes under a scanning beam, a crack is detected and boxed, and its severity score is worked out with the brief's weights (85 / 90 / 95 / 92 gives **88, Critical**). Below that: the four-step workflow, the 7 modules with their milestone status, the severity levels, the MVTec AD dataset, and the dataset licence credit. |
+| **Login** (`/login`) | A split-screen page with the inspection animation, a show/hide password button, and a redirect back to the page you were trying to open. |
+| **App shell** | A collapsible sidebar with icons, grouped into Monitor, Acquire and Admin. Also: breadcrumbs, a mobile menu, and a **Ctrl+K command palette** that jumps to any page or batch. |
+| **Overview** | Counters that animate up, a sparkline, an image-intake chart, a validation donut, and a category chart you can click to filter batches. Plus defect-label bars, a recent-activity feed and a getting-started screen for an empty database. |
+| **Batch view** | A grid with filters by validation result and defect label, plus a dense layout option. Images open in a **full-screen viewer**: ← → to move between images, + and − to zoom, M to toggle the **ground-truth defect-mask overlay** (drawn in red, with an opacity slider), and meters for sharpness, brightness and contrast. |
+| **Upload** | A drag-and-drop area with thumbnail previews, a button to remove each file, quick picks for categories, and a summary of accepted, rejected and duplicate files. |
+| **MVTec dataset** | A card for each category showing a **real good part next to a real defective part**. Clicking a card opens a panel with that category's defect types, a choice of train or test split, and a slider for how many images to import. |
+| **Line camera** | A live-feed view with a scan effect. Captured frames appear one at a time in a filmstrip, and known defective parts are highlighted. |
+| **Users & roles** | Counts for each role, add-user and search forms, a role picker on each row, and an on/off switch for each account. |
+| **Throughout** | Pop-up notifications, loading placeholders, empty-state screens, images that load only when scrolled into view, and support for reduced-motion settings. |
+
+New backend endpoints that support the UI:
+- `GET /api/images/{id}/thumb` returns a 320 px JPEG and caches it on disk, so grids don't download 900 px PNGs.
+- `GET /api/dataset/{category}/preview?kind=good|defect` returns a sample image for each category card.
+
+There are now **21 tests**, including one for thumbnails. All pass.
+
+---
+
 ## 5. Database schema
 
 The tables are `users`, `batches` and `inspection_images`. [docs/architecture.md](docs/architecture.md) lists every column.
@@ -125,7 +150,7 @@ The tables are `users`, `batches` and `inspection_images`. [docs/architecture.md
 
 ## 7. Automated tests (`backend/tests/`)
 
-There are 20 pytest tests:
+There are 21 pytest tests:
 - **Auth and roles:** wrong password, missing token, admin-only user management, duplicate email, disabled user can't log in, admin can't demote themselves
 - **Validation:** valid image, wrong file type, corrupt file, blank image, tiny image, blur warning
 - **Upload:** a mixed batch of 2 valid images and 1 corrupt file, duplicate re-upload rejected, supervisor can view but not upload
@@ -133,7 +158,7 @@ There are 20 pytest tests:
 - **Camera:** captures the requested number of frames, unknown category returns 404
 - **Dashboard:** the stats add up
 
-**Result: 20 / 20 passed** (`cd backend && pytest`).
+**Result: 21 / 21 passed** (`cd backend && pytest`).
 
 ---
 

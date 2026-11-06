@@ -7,6 +7,7 @@ import uuid
 import cv2
 import numpy as np
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
@@ -23,6 +24,7 @@ from app.schemas import (
 )
 from app.services import mvtec
 from app.services.ingest import ingest_image
+from app.services.thumbnails import thumbnail_for
 
 router = APIRouter(tags=["dataset"])
 
@@ -50,6 +52,15 @@ def dataset_summary(_: User = Depends(can_view)):
     root = mvtec.dataset_root()
     categories = [DatasetCategory(**mvtec.summarize_category(c)) for c in mvtec.list_categories()]
     return DatasetSummary(root=str(root), available=bool(categories), categories=categories)
+
+
+@router.get("/dataset/{category}/preview")
+def dataset_preview(category: str, kind: str = "good", _: User = Depends(can_view)):
+    """Thumbnail of one sample from a category: `good` or `defect`."""
+    _require_category(category)
+    samples = mvtec.list_samples(category, "test")
+    pool = [s for s in samples if (s.label == "good") == (kind == "good")] or samples
+    return FileResponse(thumbnail_for(pool[0].path), media_type="image/jpeg")
 
 
 @router.post("/dataset/import", response_model=BatchOut, status_code=status.HTTP_201_CREATED)

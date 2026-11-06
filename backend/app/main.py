@@ -21,7 +21,7 @@ def init_db() -> None:
             db.add(
                 User(
                     email=settings.first_admin_email.lower(),
-                    full_name="Platform Admin",
+                    full_name="Admin",
                     role=Role.admin,
                     hashed_password=hash_password(settings.first_admin_password),
                 )

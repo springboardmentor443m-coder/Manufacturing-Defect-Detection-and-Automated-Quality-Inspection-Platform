@@ -62,5 +62,5 @@ export const api = {
   capture: (b) => request('/camera/capture', { method: 'POST', body: b }),
 
   // Image endpoints need the bearer token, so they are fetched as blobs.
-  imageBlob: (id, kind = 'file') => request(`/images/${id}/${kind}`, { raw: true }).then((r) => r.blob()),
+  blob: (path) => request(path, { raw: true }).then((r) => r.blob()),
 }

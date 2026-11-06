@@ -109,6 +109,16 @@ def test_dataset_import_keeps_labels_and_masks(client, engineer):
     assert again.status_code == 409
 
 
+def test_thumbnails(client, engineer, supervisor):
+    batch = client.get("/api/batches", headers=engineer).json()[0]
+    img = client.get(f"/api/batches/{batch['id']}", headers=engineer).json()["images"][0]
+    r = client.get(f"/api/images/{img['id']}/thumb", headers=supervisor)
+    assert r.status_code == 200 and r.headers["content-type"] == "image/jpeg"
+    for kind in ("good", "defect"):
+        r = client.get(f"/api/dataset/metal_disc/preview?kind={kind}", headers=supervisor)
+        assert r.status_code == 200 and r.content[:2] == b"\xff\xd8"
+
+
 def test_camera_capture(client, engineer):
     r = client.post("/api/camera/capture", headers=engineer,
                     json={"category": "metal_disc", "count": 8, "defect_ratio": 0.5})
