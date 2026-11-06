@@ -29,7 +29,10 @@ class Settings(BaseSettings):
 
     max_upload_mb: int = 15
     min_image_side: int = 64
-    blur_threshold: float = 50.0  # Laplacian variance below this → blurry warning
+    # Laplacian variance (measured at 512px) below this → blurry warning.
+    # Calibrated on MVTec AD: sharp test images score 11–1100 (1st percentile ≈ 21),
+    # while a 1px Gaussian defocus already drops a bottle image to ≈ 10 and 2px to ≈ 3.
+    blur_threshold: float = 8.0
 
     cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
 

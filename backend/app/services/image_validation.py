@@ -14,6 +14,7 @@ from app.core.config import get_settings
 from app.models import ValidationStatus
 
 ALLOWED_EXTENSIONS = {".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff"}
+SHARPNESS_SIDE = 512  # longest side the sharpness metric is measured at
 
 
 @dataclass
@@ -51,7 +52,10 @@ def validate_image(data: bytes, filename: str) -> ValidationResult:
         img = cv2.normalize(img, None, 0, 255, cv2.NORM_MINMAX).astype(np.uint8)
     gray = img if channels == 1 else cv2.cvtColor(img[:, :, :3], cv2.COLOR_BGR2GRAY)
 
-    blur_score = float(cv2.Laplacian(gray, cv2.CV_64F).var())
+    # Measure sharpness at a fixed scale so the score does not depend on resolution.
+    scale = SHARPNESS_SIDE / max(height, width)
+    probe = cv2.resize(gray, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA) if scale < 1 else gray
+    blur_score = float(cv2.Laplacian(probe, cv2.CV_64F).var())
     brightness = float(gray.mean())
     contrast = float(gray.std())
 

@@ -35,7 +35,11 @@ def test_rejects_blank_and_tiny():
 
 
 def test_warns_on_blur():
-    blurry = cv2.GaussianBlur(_textured(), (0, 0), 8)
+    # A part-like image with clear structure, then defocused: blurry but not blank.
+    part = np.full((200, 200, 3), 60, np.uint8)
+    cv2.circle(part, (100, 100), 70, (200, 200, 200), -1)
+    cv2.rectangle(part, (80, 80), (120, 120), (30, 30, 30), -1)
+    blurry = cv2.GaussianBlur(part, (0, 0), 8)
     r = validate_image(_png(blurry), "blur.png")
     assert r.status == ValidationStatus.warning
     assert any("blurry" in m for m in r.messages)

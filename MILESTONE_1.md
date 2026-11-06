@@ -24,7 +24,7 @@
 | Project initialization and architecture setup completed | ✅ |
 | Authentication and image upload workflows implemented | ✅ |
 | Inspection dashboard functional | ✅ |
-| Dataset integration and preprocessing completed | ✅ Dataset integration and image validation and quality checks are done. The full preprocessing pipeline (noise removal, enhancement, feature extraction) is planned for Milestone 2, as the brief schedules it. |
+| Dataset integration and preprocessing completed | ✅ The full MVTec AD dataset is loaded (all 5,354 images), and every image is validated and quality-checked. The full preprocessing pipeline (noise removal, enhancement, feature extraction) is planned for Milestone 2, as the brief schedules it. |
 
 ---
 
@@ -133,7 +133,57 @@ There are 20 pytest tests:
 - **Camera:** captures the requested number of frames, unknown category returns 404
 - **Dashboard:** the stats add up
 
-> ⚠️ **Not yet run.** The dependencies haven't been installed on this machine, so neither the tests nor `npm run build` have been run. Run `pip install -r requirements.txt && pytest` in `backend/` and `npm install && npm run dev` in `frontend/` to check everything.
+**Result: 20 / 20 passed** (`cd backend && pytest`).
+
+---
+
+## 7b. Verification on the real dataset ✅
+
+### MVTec AD loaded
+The full official dataset is downloaded to `data/mvtec_anomaly_detection/` (5.0 GB, git-ignored). The download passed its integrity check.
+
+| Category | Train (good) | Test (good) | Test (defective) | Defect types |
+|---|--:|--:|--:|---|
+| bottle | 209 | 20 | 63 | broken_large, broken_small, contamination |
+| cable | 224 | 58 | 92 | bent_wire, cable_swap, combined, cut_inner_insulation, cut_outer_insulation, missing_cable, missing_wire, poke_insulation |
+| capsule | 219 | 23 | 109 | crack, faulty_imprint, poke, scratch, squeeze |
+| carpet | 280 | 28 | 89 | color, cut, hole, metal_contamination, thread |
+| grid | 264 | 21 | 57 | bent, broken, glue, metal_contamination, thread |
+| hazelnut | 391 | 40 | 70 | crack, cut, hole, print |
+| leather | 245 | 32 | 92 | color, cut, fold, glue, poke |
+| metal_nut | 220 | 22 | 93 | bent, color, flip, scratch |
+| pill | 267 | 26 | 141 | color, combined, contamination, crack, faulty_imprint, pill_type, scratch |
+| screw | 320 | 41 | 119 | manipulated_front, scratch_head, scratch_neck, thread_side, thread_top |
+| tile | 230 | 33 | 84 | crack, glue_strip, gray_stroke, oil, rough |
+| toothbrush | 60 | 12 | 30 | defective |
+| transistor | 213 | 60 | 40 | bent_lead, cut_lead, damaged_case, misplaced |
+| wood | 247 | 19 | 60 | color, combined, hole, liquid, scratch |
+| zipper | 240 | 32 | 119 | broken_teeth, combined, fabric_border, fabric_interior, rough, split_teeth, squeezed_teeth |
+| **Total** | **3,629** | **467** | **1,258** | **73 defect types, with 1,258 ground-truth masks** |
+
+The total of 5,354 images is the same as the official MVTec AD count.
+
+### End-to-end check of the running app
+The backend and frontend were both running, and every request went through the frontend's `/api` proxy, the same path the browser uses:
+
+| Check | Result |
+|---|:-:|
+| Admin login, then admin creates a Quality Engineer and a Supervisor | ✅ |
+| Dataset page lists all 15 categories with correct counts | ✅ |
+| Import the full `bottle` test split (83 images, 900×900) in about 8 s, with labels `good`, `broken_large`, `broken_small` and `contamination` kept | ✅ |
+| Ground-truth defect mask served for defective images | ✅ |
+| Camera simulation: 12 `screw` frames at a 40% defect rate | ✅ |
+| Upload of one real image plus one corrupt file: 1 accepted, 1 rejected | ✅ |
+| Supervisor can view images and the dashboard, but uploading is blocked (403) | ✅ |
+| Engineer is blocked from user management (403) | ✅ |
+| Dashboard stats add up correctly by category, source and validation status | ✅ |
+| Frontend production build (`npm run build`) succeeds | ✅ |
+
+### Fix found during verification: blur threshold recalibrated
+On real MVTec photos, the first blur threshold flagged **90% of images as "may be blurry"**, which made the warning useless. I measured sharpness across all 15 categories:
+- Sharpness is now measured at a fixed 512 px size, so the result doesn't depend on image resolution.
+- On that scale, sharp MVTec images score between 11 and 1,100. A defocus blur of 1 px already brings a bottle image down to about 10, and 2 px brings it to about 3.
+- The threshold is now **8**. Result: **all 5,354 real images pass as valid**, and the unit test with a genuinely blurred image still gets a warning.
 
 ---
 

@@ -22,3 +22,4 @@ frontend/.env*
 Thumbs.db
 .vscode/
 .idea/
+frontend-dev.log
