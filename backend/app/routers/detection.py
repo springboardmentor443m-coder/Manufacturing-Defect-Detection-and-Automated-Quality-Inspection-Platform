@@ -24,9 +24,11 @@ def _model_summary(category: str) -> dict:
     m = ml.read_metrics(category)
     keys = ("image_auroc", "pixel_auroc", "average_precision", "f1", "precision", "recall", "accuracy",
             "ms_per_image", "trained_at", "memory_bank", "n_train", "model_version")
+    cm = ml.read_classifier_metrics(category)
     return {
         "category": category,
         "trained": ml.has_model(category),
+        "classifier": {k: cm[k] for k in ("accuracy", "macro_f1", "classes", "n_samples")} if cm else None,
         "training": ml.training_status.get(category),
         **({k: m.get(k) for k in keys} if m else {}),
     }

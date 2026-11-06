@@ -8,7 +8,7 @@ from app.core.deps import can_inspect, can_view
 from app.db import get_db
 from app.models import Batch, BatchStatus, ImageSource, InspectionImage, User, ValidationStatus
 from app.schemas import BatchDetail, BatchOut, ImageOut, UploadResult
-from app.services import inspection
+from app.services import inspection, quality
 from app.services.ingest import ingest_image
 from app.services.thumbnails import thumbnail_for
 
@@ -40,11 +40,13 @@ def batch_out(batch: Batch) -> BatchOut:
         inspected_count=inspected,
         defect_count=defects,
         inspecting=inspection.is_running(batch.id),
+        disposition=quality.lot_disposition([i.assessment for i in batch.images if i.assessment is not None]),
     )
 
 
 BATCH_LOAD = (
     selectinload(Batch.images).selectinload(InspectionImage.prediction),
+    selectinload(Batch.images).selectinload(InspectionImage.assessment),
     selectinload(Batch.created_by),
 )
 
@@ -136,6 +138,7 @@ def delete_batch(batch_id: int, db: Session = Depends(get_db), _: User = Depends
     storage = get_settings().storage_dir
     paths = [storage / i.stored_path for i in batch.images]
     paths += [storage / i.prediction.heatmap_path for i in batch.images if i.prediction and i.prediction.heatmap_path]
+    paths += [storage / i.ground_truth_mask_path for i in batch.images if i.ground_truth_mask_path]
     db.delete(batch)
     db.commit()
     for p in paths:

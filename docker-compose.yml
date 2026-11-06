@@ -19,9 +19,11 @@ services:
       JWT_SECRET: ${JWT_SECRET:-change-me-in-production}
       STORAGE_DIR: /app/storage
       MVTEC_ROOT: /data/mvtec_anomaly_detection
+      MODELS_DIR: /app/models
     volumes:
       - storage:/app/storage
       - ./data:/data:ro
+      - ./backend/models:/app/models   # trained PatchCore + classifier weights
     ports: ["8000:8000"]
     depends_on:
       db: { condition: service_healthy }

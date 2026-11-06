@@ -1,0 +1,99 @@
+{
+  "category": "grid",
+  "version": "softmax-topk-r18-v1",
+  "classes": [
+    "bent",
+    "broken",
+    "glue",
+    "metal_contamination",
+    "thread"
+  ],
+  "n_samples": 57,
+  "trained_at": "2026-11-06T13:22:11+00:00",
+  "train_seconds": 25.2,
+  "area_calibration": {
+    "method": "log-linear",
+    "a": -3.3221,
+    "b": 0.5,
+    "n": 29,
+    "log_corr": 0.508,
+    "median_factor_error_raw": 4.86,
+    "median_factor_error_calibrated": 1.88
+  },
+  "folds": 5,
+  "accuracy": 0.5263,
+  "macro_f1": 0.527,
+  "per_class": {
+    "bent": {
+      "n": 12,
+      "precision": 0.375,
+      "recall": 0.5,
+      "f1": 0.4286
+    },
+    "broken": {
+      "n": 12,
+      "precision": 0.6154,
+      "recall": 0.6667,
+      "f1": 0.64
+    },
+    "glue": {
+      "n": 11,
+      "precision": 0.4444,
+      "recall": 0.3636,
+      "f1": 0.4
+    },
+    "metal_contamination": {
+      "n": 11,
+      "precision": 0.5556,
+      "recall": 0.4545,
+      "f1": 0.5
+    },
+    "thread": {
+      "n": 11,
+      "precision": 0.7,
+      "recall": 0.6364,
+      "f1": 0.6667
+    }
+  },
+  "confusion": [
+    [
+      6,
+      3,
+      3,
+      0,
+      0
+    ],
+    [
+      2,
+      8,
+      0,
+      2,
+      0
+    ],
+    [
+      3,
+      1,
+      4,
+      1,
+      2
+    ],
+    [
+      4,
+      0,
+      1,
+      5,
+      1
+    ],
+    [
+      1,
+      1,
+      1,
+      1,
+      7
+    ]
+  ],
+  "mean_confidence_correct": 0.8095,
+  "mean_confidence_wrong": 0.7049,
+  "accuracy_when_confident": 0.5714,
+  "share_confident": 0.614
+}

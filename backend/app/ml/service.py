@@ -167,6 +167,133 @@ def train_category(category: str, progress=None) -> dict:
     return metrics
 
 
+CLASSIFIER_VERSION = "softmax-topk-r18-v1"
+_clf_cache: dict[str, object] = {}
+
+
+def has_classifier(category: str) -> bool:
+    return (model_dir(category) / "classifier.pt").exists()
+
+
+def read_classifier_metrics(category: str) -> dict | None:
+    p = model_dir(category) / "classifier_metrics.json"
+    return json.loads(p.read_text()) if p.exists() else None
+
+
+def load_classifier(category: str):
+    import torch
+
+    from app.ml.classifier import SoftmaxClassifier
+
+    if category in _clf_cache:
+        return _clf_cache[category]
+    path = model_dir(category) / "classifier.pt"
+    if not path.exists():
+        return None
+    clf = SoftmaxClassifier.from_state(torch.load(path, map_location="cpu", weights_only=False))
+    _clf_cache[category] = clf
+    return clf
+
+
+def classify(category: str, model, img: np.ndarray) -> dict | None:
+    """Defect type + probabilities for one (flagged) image, or None if no classifier exists."""
+    from app.ml.classifier import describe
+
+    clf = load_classifier(category)
+    if clf is None:
+        return None
+    size = get_settings().model_image_size
+    x = describe(model, [cv2.resize(img, (size, size), interpolation=cv2.INTER_AREA)])
+    p = clf.predict_proba(x)[0]
+    order = np.argsort(-p)
+    return {
+        "defect_type": clf.classes[int(order[0])],
+        "probability": float(p[order[0]]),
+        "top": [{"type": clf.classes[int(i)], "p": round(float(p[i]), 4)} for i in order[:3]],
+    }
+
+
+def fit_area_calibration(pred: np.ndarray, true: np.ndarray) -> dict:
+    """Map heatmap-region area → true defect area: log(true) = a + b·log(pred).
+
+    The PatchCore heatmap is smoothed (σ=4), so regions are systematically larger than
+    the real defect. Fitted on MVTec ground-truth masks. Falls back to a pure scale
+    factor (b=1, a=median log-ratio) when the log-log correlation is weak.
+    """
+    ok = (pred > 0) & (true > 0)
+    lp, lt = np.log(pred[ok]), np.log(true[ok])
+    if len(lp) < 5:
+        return {"method": "identity", "a": 0.0, "b": 1.0, "n": int(len(lp))}
+    corr = float(np.corrcoef(lp, lt)[0, 1]) if lp.std() > 0 and lt.std() > 0 else 0.0
+    if corr >= 0.5:
+        b, a = np.polyfit(lp, lt, 1)
+        b = float(np.clip(b, 0.5, 1.5))
+        a = float(np.median(lt - b * lp))  # robust intercept for the clipped slope
+        method = "log-linear"
+    else:
+        b, a, method = 1.0, float(np.median(lt - lp)), "median-ratio"
+    raw_err = float(np.median(np.abs(lt - lp)))
+    cal_err = float(np.median(np.abs(lt - (a + b * lp))))
+    return {"method": method, "a": round(a, 4), "b": round(b, 4), "n": int(len(lp)), "log_corr": round(corr, 3),
+            # median |log error|: exp() of it = typical multiplicative error
+            "median_factor_error_raw": round(float(np.exp(raw_err)), 2),
+            "median_factor_error_calibrated": round(float(np.exp(cal_err)), 2)}
+
+
+def calibrated_area(category: str, raw_area: float) -> float:
+    clf = load_classifier(category)
+    cal = getattr(clf, "area_calibration", None) if clf is not None else None
+    if not cal or raw_area <= 0 or cal["method"] == "identity":
+        return raw_area
+    return float(min(1.0, np.exp(cal["a"] + cal["b"] * np.log(raw_area))))
+
+
+def train_classifier(category: str, progress=None) -> dict:
+    """Train the defect-type classifier on MVTec's labelled defective test images (5-fold CV metrics)."""
+    import torch
+
+    from app.ml.classifier import SoftmaxClassifier, cross_validate, describe
+
+    report = progress or (lambda *_: None)
+    model = load_model(category)
+    if model is None:
+        raise RuntimeError(f"Train the detector for '{category}' first")
+    size = get_settings().model_image_size
+    samples = [s for s in mvtec.list_samples(category, "test") if s.label != "good"]
+    classes = sorted({s.label for s in samples})
+    y = np.array([classes.index(s.label) for s in samples])
+    t0 = time.perf_counter()
+    X, pred_area, true_area = [], [], []
+    for i in range(0, len(samples), 8):
+        chunk = samples[i : i + 8]
+        imgs = [_read_resized(s.path, size) for s in chunk]
+        X.append(describe(model, imgs))
+        # Severity size calibration: predicted region area vs ground-truth mask area
+        for s, img in zip(chunk, imgs):
+            p = model.predict(img)
+            pred_area.append(sum(r["area"] for r in p.regions) if p.is_defective else 0.0)
+            if s.mask_path is not None:
+                true_area.append(float((cv2.imread(str(s.mask_path), cv2.IMREAD_GRAYSCALE) > 127).mean()))
+            else:
+                true_area.append(0.0)
+        report(0.1 + 0.6 * min(1.0, (i + 8) / len(samples)), f"describing defects ({min(i + 8, len(samples))}/{len(samples)})")
+    X = np.concatenate(X)
+    report(0.75, "cross-validating")
+    cv = cross_validate(X, y, classes)
+    report(0.92, "fitting final classifier")
+    clf = SoftmaxClassifier(classes).fit(X, y)
+    area_cal = fit_area_calibration(np.array(pred_area), np.array(true_area))
+    metrics = {"category": category, "version": CLASSIFIER_VERSION, "classes": classes,
+               "n_samples": len(samples), "trained_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+               "train_seconds": round(time.perf_counter() - t0, 1), "area_calibration": area_cal, **cv}
+    out = model_dir(category)
+    torch.save({**clf.state(), "area_calibration": area_cal}, out / "classifier.pt")
+    (out / "classifier_metrics.json").write_text(json.dumps(metrics, indent=2))
+    _clf_cache.pop(category, None)
+    report(1.0, "done")
+    return metrics
+
+
 def _r(x, nd: int = 4):
     return None if x is None else round(float(x), nd)
 
@@ -183,7 +310,8 @@ def start_training(category: str) -> bool:
     def job():
         try:
             training_status[category] = {"state": "running", "progress": 0.0, "message": "starting", "started_at": time.time()}
-            train_category(category, update)
+            train_category(category, lambda f, m: update(f * 0.8, m))
+            train_classifier(category, lambda f, m: update(0.8 + f * 0.2, f"classifier: {m}"))
             training_status[category] = {"state": "done", "progress": 1.0, "message": "model ready"}
         except Exception as exc:  # surfaced to the UI
             training_status[category] = {"state": "failed", "progress": 0.0, "message": str(exc)[:300]}

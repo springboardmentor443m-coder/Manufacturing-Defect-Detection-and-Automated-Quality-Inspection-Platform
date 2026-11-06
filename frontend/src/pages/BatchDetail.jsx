@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
-  ArrowLeft, ChevronLeft, ChevronRight, Grid2x2, Grid3x3, Layers2, Loader2, Maximize2, RotateCcw, ScanSearch, SlidersHorizontal, Trash2, X, ZoomIn, ZoomOut,
+  ArrowLeft, ChevronLeft, ChevronRight, FileText, Grid2x2, Grid3x3, Layers2, Loader2, Maximize2, RotateCcw, ScanSearch, SlidersHorizontal, Trash2, X, ZoomIn, ZoomOut,
 } from 'lucide-react'
 import { api } from '../api'
 import { can, useAuth } from '../auth.jsx'
 import { useToast } from '../components/Toast.jsx'
 import {
-  AuthImage, EmptyState, ErrorNote, LabelBadge, PageHeader, ScoreGauge, Skeleton, SourceBadge, ValidationBadge, VerdictBadge, fmtBytes, fmtDate,
+  AuthImage, DISPOSITION, DecisionBadge, EmptyState, ErrorNote, LabelBadge, PageHeader, ScoreGauge, SeverityBadge, Skeleton, SourceBadge, ValidationBadge,
+  VerdictBadge, fmtBytes, fmtDate, fmtType,
 } from '../components/ui.jsx'
 
 export default function BatchDetail() {
@@ -87,6 +88,16 @@ export default function BatchDetail() {
           <div key={k} className="panel px-4 py-3"><div className="text-[11px] uppercase tracking-wider text-slate-500">{k}</div><div className={`text-2xl font-semibold tabular-nums ${c}`}>{v}</div></div>
         ))}
       </div>
+      {batch.disposition && batch.disposition.status !== 'not_inspected' && (
+        <div className={`mb-5 flex flex-wrap items-center gap-4 rounded-2xl border px-5 py-3.5 ${DISPOSITION[batch.disposition.status]}`}>
+          <div className="flex-1">
+            <div className="text-[10px] uppercase tracking-[.2em] opacity-70">Lot disposition</div>
+            <div className="font-semibold">{batch.disposition.label}</div>
+          </div>
+          <div className="text-sm opacity-90">Yield <b>{Math.round(batch.disposition.yield * 100)}%</b> · fail <b>{batch.disposition.fail}</b> · pending <b>{batch.disposition.pending}</b> · critical <b>{batch.disposition.critical}</b></div>
+          <Link to={`/app/batches/${batch.id}/report`} className="btn-ghost border-current/30 py-1.5 text-xs"><FileText size={14} />Inspection report</Link>
+        </div>
+      )}
       {batch.inspecting && (
         <div className="mb-5 panel px-4 py-3 animate-fadeUp">
           <div className="flex justify-between text-xs text-slate-400"><span className="flex items-center gap-2"><Loader2 size={13} className="animate-spin text-signal" />Running defect detection…</span><span className="font-mono">{batch.inspected_count}/{batch.image_count - batch.rejected_count}</span></div>
@@ -134,7 +145,11 @@ export default function BatchDetail() {
               {!dense && (
                 <div className="p-2.5">
                   <div className="truncate text-xs text-slate-300">{img.original_filename}</div>
-                  <div className="mt-1.5 flex flex-wrap gap-1"><VerdictBadge prediction={img.prediction} /><LabelBadge label={img.ground_truth_label} /></div>
+                  <div className="mt-1.5 flex flex-wrap gap-1">
+                    {img.assessment ? <><DecisionBadge assessment={img.assessment} />{img.assessment.defect_type && <span className="chip bg-ink-700/70 text-slate-300 ring-ink-600">{fmtType(img.assessment.defect_type)}</span>}</>
+                      : <VerdictBadge prediction={img.prediction} />}
+                    <LabelBadge label={img.ground_truth_label} />
+                  </div>
                 </div>
               )}
             </button>
@@ -143,13 +158,56 @@ export default function BatchDetail() {
       )}
 
       {open !== null && images[open] && (
-        <Lightbox images={images} index={open} onIndex={setOpen} onClose={() => setOpen(null)} />
+        <Lightbox images={images} index={open} onIndex={setOpen} onClose={() => setOpen(null)} onChanged={load} />
       )}
     </>
   )
 }
 
-function Lightbox({ images, index, onIndex, onClose }) {
+/** Milestone 3: defect type, severity breakdown (brief weights), QC decision and quick review. */
+function AssessmentPanel({ img, onChanged }) {
+  const a = img.assessment
+  const toast = useToast()
+  const [busy, setBusy] = useState(false)
+  if (a.severity_level === 'none') {
+    return <div className="mt-3 flex items-center justify-between rounded-xl border border-pass/25 bg-pass/5 px-4 py-3 text-xs text-slate-300">Quality decision <DecisionBadge assessment={a} size="lg" /></div>
+  }
+  const parts = [['Size', a.size_score, 30], ['Location', a.location_score, 25], ['Defect type', a.type_score, 25], ['Confidence', a.confidence_score, 20]]
+  const review = async (d) => {
+    setBusy(true)
+    try { await api.review(img.id, d, null); toast(`Marked ${d.toUpperCase()}`); onChanged?.() } catch (e) { toast('Review failed', { type: 'error', desc: e.message }) } finally { setBusy(false) }
+  }
+  return (
+    <div className="mt-3 rounded-xl border border-ink-700 bg-ink-900/70 p-4">
+      <div className="flex items-center justify-between">
+        <span className="text-xs font-medium uppercase tracking-wider text-slate-400">Classification & severity</span>
+        <SeverityBadge level={a.severity_level} score={a.severity_score} />
+      </div>
+      <div className="mt-3 text-sm text-slate-100">{fmtType(a.defect_type)} <span className="font-mono text-xs text-slate-400">{a.type_probability != null ? `${Math.round(a.type_probability * 100)}%` : ''}</span></div>
+      {a.type_top.length > 1 && <div className="mt-1 text-[11px] text-slate-500">also: {a.type_top.slice(1).map((t) => `${fmtType(t.type)} ${Math.round(t.p * 100)}%`).join(' · ')}</div>}
+      <div className="mt-3 space-y-2">
+        {parts.map(([k, v, w]) => (
+          <div key={k}>
+            <div className="flex justify-between text-[11px]"><span className="text-slate-400">{k} <span className="text-slate-600">×{w}%</span></span><span className="font-mono text-slate-200">{Math.round(v)}</span></div>
+            <div className="mt-0.5 h-1 rounded-full bg-ink-700"><div className={`h-full rounded-full ${k === 'Confidence' && v < 70 ? 'bg-warn' : 'bg-gradient-to-r from-amber-400 to-fail'}`} style={{ width: `${v}%` }} /></div>
+          </div>
+        ))}
+      </div>
+      <div className="mt-3 flex items-center justify-between border-t border-ink-700 pt-3">
+        <span className="text-xs text-slate-400">Decision</span><DecisionBadge assessment={a} size="lg" />
+      </div>
+      <div className="mt-1.5 text-[11px] text-slate-500">{a.action}</div>
+      {a.review_status === 'pending' && (
+        <div className="mt-3 grid grid-cols-4 gap-1">
+          {['pass', 'accept', 'rework', 'reject'].map((d) => <button key={d} disabled={busy} onClick={() => review(d)} className="btn-ghost px-1 py-1.5 font-mono text-[10px] uppercase">{d}</button>)}
+        </div>
+      )}
+      {a.review_note && <div className="mt-2 text-[11px] italic text-slate-400">“{a.review_note}”</div>}
+    </div>
+  )
+}
+
+function Lightbox({ images, index, onIndex, onClose, onChanged }) {
   const img = images[index]
   const hasMask = img.ground_truth_label && img.ground_truth_label !== 'good'
   const [maskOpacity, setMaskOpacity] = useState(0.55)
@@ -236,6 +294,7 @@ function Lightbox({ images, index, onIndex, onClose }) {
           ) : (
             <div className="mt-5 rounded-xl border border-dashed border-ink-600 p-4 text-xs text-slate-500">Not inspected yet. Run inspection on this batch to get a verdict and heatmap.</div>
           )}
+          {img.assessment && <AssessmentPanel img={img} onChanged={onChanged} />}
           <Link to={`/app/processing?batch=${img.batch_id}&image=${img.id}`} className="btn-ghost mt-3 w-full py-2 text-xs"><SlidersHorizontal size={13} />Open in Processing Lab</Link>
 
           {hasMask && (

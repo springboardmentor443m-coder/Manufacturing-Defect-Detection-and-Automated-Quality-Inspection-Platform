@@ -184,6 +184,40 @@ export function ScoreGauge({ value, size = 160 }) {
   )
 }
 
+// ---------- Milestone 3: severity & decisions ----------
+export const SEVERITY = {
+  critical: { label: 'Critical', cls: 'bg-fail/15 text-fail ring-fail/30', color: '#F43F5E' },
+  high: { label: 'High', cls: 'bg-orange-400/15 text-orange-300 ring-orange-400/30', color: '#FB923C' },
+  medium: { label: 'Medium', cls: 'bg-warn/15 text-warn ring-warn/30', color: '#FBBF24' },
+  low: { label: 'Low', cls: 'bg-pass/10 text-pass ring-pass/25', color: '#34D399' },
+  none: { label: 'No defect', cls: 'bg-ink-700/60 text-slate-400 ring-ink-600', color: '#475569' },
+}
+export const DECISION = {
+  pass: { label: 'PASS', cls: 'bg-pass/15 text-pass ring-pass/30' },
+  accept: { label: 'ACCEPT', cls: 'bg-emerald-400/10 text-emerald-300 ring-emerald-400/25' },
+  review: { label: 'REVIEW', cls: 'bg-sky-400/15 text-sky-300 ring-sky-400/30' },
+  rework: { label: 'REWORK', cls: 'bg-orange-400/15 text-orange-300 ring-orange-400/30' },
+  reject: { label: 'REJECT', cls: 'bg-fail/15 text-fail ring-fail/30' },
+}
+export function SeverityBadge({ level, score }) {
+  const s = SEVERITY[level] || SEVERITY.none
+  return <span className={`chip ${s.cls}`}>{s.label}{score != null && level !== 'none' ? ` · ${Math.round(score)}` : ''}</span>
+}
+export function DecisionBadge({ assessment, size = 'sm' }) {
+  if (!assessment) return null
+  const d = assessment.final_decision || assessment.decision
+  const m = DECISION[d] || DECISION.review
+  return <span className={`chip font-mono font-semibold tracking-wide ${m.cls} ${size === 'lg' ? 'px-3 py-1 text-xs' : ''}`}>{m.label}{assessment.review_status === 'resolved' ? ' ✓' : ''}</span>
+}
+export const DISPOSITION = {
+  released: 'border-pass/40 bg-pass/10 text-emerald-100',
+  conditional: 'border-orange-400/40 bg-orange-400/10 text-orange-100',
+  rejected: 'border-fail/40 bg-fail/10 text-rose-100',
+  on_hold: 'border-sky-400/40 bg-sky-400/10 text-sky-100',
+  not_inspected: 'border-ink-600 bg-ink-850 text-slate-400',
+}
+export const fmtType = (t) => (t ? t.replaceAll('_', ' ') : 'unclassified')
+
 export const pct = (x, d = 1) => (x == null ? '—' : `${(x * 100).toFixed(d)}%`)
 
 // ---------- formatting ----------

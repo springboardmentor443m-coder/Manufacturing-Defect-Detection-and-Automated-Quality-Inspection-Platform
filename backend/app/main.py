@@ -8,7 +8,7 @@ from app.core.config import get_settings
 from app.core.security import hash_password
 from app.db import Base, SessionLocal, add_missing_columns, engine
 from app.models import Role, User
-from app.routers import auth, batches, dashboard, dataset, detection, processing, users
+from app.routers import auth, batches, dashboard, dataset, detection, processing, quality, users
 
 settings = get_settings()
 
@@ -45,7 +45,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-for r in (auth.router, users.router, batches.router, dataset.router, dashboard.router, detection.router, processing.router):
+for r in (auth.router, users.router, batches.router, dataset.router, dashboard.router, detection.router, processing.router, quality.router):
     app.include_router(r, prefix=settings.api_prefix)
 
 

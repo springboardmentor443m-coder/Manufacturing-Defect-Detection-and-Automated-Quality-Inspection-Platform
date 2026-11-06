@@ -1,0 +1,99 @@
+{
+  "category": "carpet",
+  "version": "softmax-topk-r18-v1",
+  "classes": [
+    "color",
+    "cut",
+    "hole",
+    "metal_contamination",
+    "thread"
+  ],
+  "n_samples": 89,
+  "trained_at": "2026-11-06T13:21:45+00:00",
+  "train_seconds": 36.8,
+  "area_calibration": {
+    "method": "log-linear",
+    "a": -2.1737,
+    "b": 0.758,
+    "n": 83,
+    "log_corr": 0.554,
+    "median_factor_error_raw": 4.05,
+    "median_factor_error_calibrated": 1.96
+  },
+  "folds": 5,
+  "accuracy": 0.8764,
+  "macro_f1": 0.8742,
+  "per_class": {
+    "color": {
+      "n": 19,
+      "precision": 0.95,
+      "recall": 1.0,
+      "f1": 0.9744
+    },
+    "cut": {
+      "n": 17,
+      "precision": 0.9333,
+      "recall": 0.8235,
+      "f1": 0.875
+    },
+    "hole": {
+      "n": 17,
+      "precision": 0.8235,
+      "recall": 0.8235,
+      "f1": 0.8235
+    },
+    "metal_contamination": {
+      "n": 17,
+      "precision": 0.8,
+      "recall": 0.9412,
+      "f1": 0.8649
+    },
+    "thread": {
+      "n": 19,
+      "precision": 0.8824,
+      "recall": 0.7895,
+      "f1": 0.8333
+    }
+  },
+  "confusion": [
+    [
+      19,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      14,
+      2,
+      1,
+      0
+    ],
+    [
+      0,
+      1,
+      14,
+      1,
+      1
+    ],
+    [
+      0,
+      0,
+      0,
+      16,
+      1
+    ],
+    [
+      1,
+      0,
+      1,
+      2,
+      15
+    ]
+  ],
+  "mean_confidence_correct": 0.8778,
+  "mean_confidence_wrong": 0.694,
+  "accuracy_when_confident": 0.9189,
+  "share_confident": 0.8315
+}

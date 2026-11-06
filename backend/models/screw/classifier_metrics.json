@@ -1,0 +1,99 @@
+{
+  "category": "screw",
+  "version": "softmax-topk-r18-v1",
+  "classes": [
+    "manipulated_front",
+    "scratch_head",
+    "scratch_neck",
+    "thread_side",
+    "thread_top"
+  ],
+  "n_samples": 119,
+  "trained_at": "2026-11-06T13:52:49+00:00",
+  "train_seconds": 20.5,
+  "area_calibration": {
+    "method": "median-ratio",
+    "a": -1.8097,
+    "b": 1.0,
+    "n": 60,
+    "log_corr": 0.312,
+    "median_factor_error_raw": 6.11,
+    "median_factor_error_calibrated": 1.52
+  },
+  "folds": 5,
+  "accuracy": 0.7227,
+  "macro_f1": 0.719,
+  "per_class": {
+    "manipulated_front": {
+      "n": 24,
+      "precision": 0.88,
+      "recall": 0.9167,
+      "f1": 0.898
+    },
+    "scratch_head": {
+      "n": 24,
+      "precision": 0.7308,
+      "recall": 0.7917,
+      "f1": 0.76
+    },
+    "scratch_neck": {
+      "n": 25,
+      "precision": 0.913,
+      "recall": 0.84,
+      "f1": 0.875
+    },
+    "thread_side": {
+      "n": 23,
+      "precision": 0.4167,
+      "recall": 0.4348,
+      "f1": 0.4255
+    },
+    "thread_top": {
+      "n": 23,
+      "precision": 0.6667,
+      "recall": 0.6087,
+      "f1": 0.6364
+    }
+  },
+  "confusion": [
+    [
+      22,
+      1,
+      0,
+      0,
+      1
+    ],
+    [
+      1,
+      19,
+      0,
+      4,
+      0
+    ],
+    [
+      0,
+      1,
+      21,
+      3,
+      0
+    ],
+    [
+      1,
+      4,
+      2,
+      10,
+      6
+    ],
+    [
+      1,
+      1,
+      0,
+      7,
+      14
+    ]
+  ],
+  "mean_confidence_correct": 0.8548,
+  "mean_confidence_wrong": 0.7469,
+  "accuracy_when_confident": 0.7692,
+  "share_confident": 0.7647
+}

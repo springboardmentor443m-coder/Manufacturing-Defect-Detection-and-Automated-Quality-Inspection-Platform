@@ -5,6 +5,7 @@ goes through `ingest_image`, so validation and storage behave the same everywher
 """
 
 import hashlib
+import shutil
 import uuid
 from pathlib import Path
 
@@ -37,12 +38,22 @@ def ingest_image(
     source: ImageSource,
     user: User,
     ground_truth_label: str | None = None,
-    ground_truth_mask_path: str | None = None,
+    ground_truth_mask_source: Path | None = None,
 ) -> InspectionImage | None:
-    """Validate and store one image. Returns None if the exact file was already ingested."""
+    """Validate and store one image. Returns None if the exact file was already ingested.
+
+    `ground_truth_mask_source` (MVTec mask file) is copied into storage only after the
+    duplicate check, so skipped/rolled-back images never leave orphaned files behind.
+    """
     sha256 = hashlib.sha256(data).hexdigest()
     if is_duplicate(db, sha256):
         return None
+    ground_truth_mask_path = None
+    if ground_truth_mask_source is not None:
+        rel_mask = Path("masks") / str(batch.id) / f"{uuid.uuid4().hex}.png"
+        (get_settings().storage_dir / rel_mask).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(ground_truth_mask_source, get_settings().storage_dir / rel_mask)
+        ground_truth_mask_path = rel_mask.as_posix()
 
     result = validate_image(data, filename)
     features = None

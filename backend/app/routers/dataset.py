@@ -1,9 +1,6 @@
 """MVTec AD dataset integration and simulated camera capture."""
 
 import random
-import shutil
-import uuid
-
 import cv2
 import numpy as np
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -36,16 +33,6 @@ def _require_category(category: str) -> None:
             status.HTTP_404_NOT_FOUND,
             f"Category '{category}' not found under {mvtec.dataset_root()}",
         )
-
-
-def _copy_mask(sample: mvtec.DatasetSample, batch_id: int) -> str | None:
-    if sample.mask_path is None:
-        return None
-    rel = f"masks/{batch_id}/{uuid.uuid4().hex}.png"
-    dest = get_settings().storage_dir / rel
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(sample.mask_path, dest)
-    return rel
 
 
 @router.get("/dataset", response_model=DatasetSummary)
@@ -91,7 +78,7 @@ def import_dataset(body: DatasetImportRequest, db: Session = Depends(get_db), us
             source=ImageSource.dataset,
             user=user,
             ground_truth_label=s.label,
-            ground_truth_mask_path=_copy_mask(s, batch.id),
+            ground_truth_mask_source=s.mask_path,
         )
 
     if not batch.images:
@@ -139,7 +126,7 @@ def camera_capture(body: CameraCaptureRequest, db: Session = Depends(get_db), us
             source=ImageSource.camera,
             user=user,
             ground_truth_label=s.label,
-            ground_truth_mask_path=_copy_mask(s, batch.id),
+            ground_truth_mask_source=s.mask_path,
         )
     db.commit()
     if body.auto_inspect and ml.has_model(body.category):

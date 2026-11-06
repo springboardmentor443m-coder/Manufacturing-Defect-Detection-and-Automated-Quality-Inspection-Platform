@@ -19,7 +19,15 @@ async function request(path, { method = 'GET', body, form, raw } = {}) {
   if (form) payload = form
   else if (body !== undefined) { headers['Content-Type'] = 'application/json'; payload = JSON.stringify(body) }
 
-  const res = await fetch(`/api${path}`, { method, headers, body: payload })
+  let res
+  try {
+    res = await fetch(`/api${path}`, { method, headers, body: payload })
+  } catch {
+    throw new ApiError(0, 'Cannot reach the server. Check that the backend is running.')
+  }
+  if (res.status === 502 || res.status === 503 || res.status === 504) {
+    throw new ApiError(res.status, 'The server is unavailable or restarting. Try again in a moment.')
+  }
   if (res.status === 401 && path !== '/auth/login') {
     setToken(null)
     window.dispatchEvent(new Event('vi:logout'))
@@ -39,11 +47,14 @@ async function request(path, { method = 'GET', body, form, raw } = {}) {
 export const api = {
   login: (email, password) => {
     const form = new URLSearchParams({ username: email, password })
-    return fetch('/api/auth/login', { method: 'POST', body: form }).then(async (r) => {
-      const data = await r.json()
-      if (!r.ok) throw new ApiError(r.status, data.detail || 'Login failed')
-      return data
-    })
+    return fetch('/api/auth/login', { method: 'POST', body: form })
+      .catch(() => { throw new ApiError(0, 'Cannot reach the server. Check that the backend is running.') })
+      .then(async (r) => {
+        if (r.status >= 502) throw new ApiError(r.status, 'The server is unavailable or restarting. Try again in a moment.')
+        const data = await r.json().catch(() => ({}))
+        if (!r.ok) throw new ApiError(r.status, data.detail || 'Login failed')
+        return data
+      })
   },
   me: () => request('/auth/me'),
 
@@ -70,6 +81,17 @@ export const api = {
   detectionStats: (params = {}) => request(`/dashboard/detection?${new URLSearchParams(params)}`),
   qualityReport: (params = {}) => request(`/reports/quality?${new URLSearchParams(params)}`),
   qualityCsv: (params = {}) => request(`/reports/quality.csv?${new URLSearchParams(params)}`, { raw: true }).then((r) => r.blob()),
+
+  // Milestone 3: classification, severity, QC, analytics
+  qualityConfig: () => request('/quality/config'),
+  reviewQueue: (params = {}) => request(`/quality/review-queue?${new URLSearchParams(params)}`),
+  review: (imageId, decision, note) => request(`/quality/assessments/${imageId}/review`, { method: 'POST', body: { decision, note } }),
+  batchReport: (id) => request(`/batches/${id}/report`),
+  defectAnalytics: (params = {}) => request(`/analytics/defects?${new URLSearchParams(params)}`),
+  spc: (params = {}) => request(`/analytics/spc?${new URLSearchParams(params)}`),
+  productionReport: (params = {}) => request(`/reports/production?${new URLSearchParams(params)}`),
+  productionCsv: (params = {}) => request(`/reports/production.csv?${new URLSearchParams(params)}`, { raw: true }).then((r) => r.blob()),
+  classifierMetrics: (c) => request(`/models/${c}/classifier`),
 
   // Image endpoints need the bearer token, so they are fetched as blobs.
   blob: (path) => request(path, { raw: true }).then((r) => r.blob()),

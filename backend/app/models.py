@@ -116,6 +116,9 @@ class InspectionImage(Base):
     prediction: Mapped["DefectPrediction | None"] = relationship(
         back_populates="image", uselist=False, cascade="all, delete-orphan"
     )
+    assessment: Mapped["QualityAssessment | None"] = relationship(
+        back_populates="image", uselist=False, cascade="all, delete-orphan"
+    )
 
 
 class DefectPrediction(Base):
@@ -137,3 +140,41 @@ class DefectPrediction(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     image: Mapped[InspectionImage] = relationship(back_populates="prediction")
+
+
+class QualityAssessment(Base):
+    """Milestone 3: defect classification + severity score + quality-control decision for one image."""
+
+    __tablename__ = "quality_assessments"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    image_id: Mapped[int] = mapped_column(ForeignKey("inspection_images.id"), unique=True, index=True)
+
+    # Module 5 — classification
+    defect_type: Mapped[str | None] = mapped_column(String(100), nullable=True, index=True)
+    type_probability: Mapped[float | None] = mapped_column(Float, nullable=True)
+    type_top: Mapped[list] = mapped_column(JSON, default=list)  # top-3 [{type, p}]
+    classifier_version: Mapped[str | None] = mapped_column(String(100), nullable=True)
+
+    # Module 5 — severity (brief: size 30 · location 25 · type 25 · confidence 20)
+    size_score: Mapped[float] = mapped_column(Float, default=0)
+    location_score: Mapped[float] = mapped_column(Float, default=0)
+    type_score: Mapped[float] = mapped_column(Float, default=0)
+    confidence_score: Mapped[float] = mapped_column(Float, default=0)
+    severity_score: Mapped[float] = mapped_column(Float, default=0, index=True)
+    severity_level: Mapped[str] = mapped_column(String(20), default="none", index=True)  # none|low|medium|high|critical
+
+    # Module 6 — quality control
+    proposed_decision: Mapped[str] = mapped_column(String(20))  # pass|accept|review|rework|reject
+    decision: Mapped[str] = mapped_column(String(20), index=True)  # after the confidence gate
+    action: Mapped[str] = mapped_column(String(300))
+    needs_review: Mapped[bool] = mapped_column(Boolean, default=False)
+    review_status: Mapped[str] = mapped_column(String(20), default="not_required", index=True)  # not_required|pending|resolved
+    reviewed_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    review_note: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    final_decision: Mapped[str | None] = mapped_column(String(20), nullable=True, index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    image: Mapped[InspectionImage] = relationship(back_populates="assessment")
+    reviewed_by: Mapped[User | None] = relationship()

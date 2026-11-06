@@ -119,6 +119,21 @@ def test_thumbnails(client, engineer, supervisor):
         assert r.status_code == 200 and r.content[:2] == b"\xff\xd8"
 
 
+def test_delete_batch_removes_files(client, engineer):
+    from app.core.config import get_settings
+
+    b = client.post("/api/dataset/import", headers=engineer, json={"category": "metal_disc", "split": "test", "limit": 18})
+    # everything already imported → 409; use a camera capture instead (copies masks too)
+    cap = client.post("/api/camera/capture", headers=engineer, json={"category": "metal_disc", "count": 4, "defect_ratio": 1.0, "auto_inspect": False}).json()
+    detail = client.get(f"/api/batches/{cap['id']}", headers=engineer).json()
+    storage = get_settings().storage_dir
+    files = list((storage / "images" / str(cap["id"])).glob("*")) + list((storage / "masks" / str(cap["id"])).glob("*"))
+    assert files and detail["image_count"] == 4
+    assert client.delete(f"/api/batches/{cap['id']}", headers=engineer).status_code == 204
+    assert not any(f.exists() for f in files)
+    assert b.status_code in (201, 409)
+
+
 def test_camera_capture(client, engineer):
     r = client.post("/api/camera/capture", headers=engineer,
                     json={"category": "metal_disc", "count": 8, "defect_ratio": 0.5})

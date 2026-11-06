@@ -1,0 +1,99 @@
+{
+  "category": "leather",
+  "version": "softmax-topk-r18-v1",
+  "classes": [
+    "color",
+    "cut",
+    "fold",
+    "glue",
+    "poke"
+  ],
+  "n_samples": 92,
+  "trained_at": "2026-11-06T13:23:20+00:00",
+  "train_seconds": 42.5,
+  "area_calibration": {
+    "method": "log-linear",
+    "a": -2.8544,
+    "b": 1.0698,
+    "n": 92,
+    "log_corr": 0.598,
+    "median_factor_error_raw": 20.08,
+    "median_factor_error_calibrated": 1.79
+  },
+  "folds": 5,
+  "accuracy": 0.9565,
+  "macro_f1": 0.9566,
+  "per_class": {
+    "color": {
+      "n": 19,
+      "precision": 0.9048,
+      "recall": 1.0,
+      "f1": 0.95
+    },
+    "cut": {
+      "n": 19,
+      "precision": 0.9474,
+      "recall": 0.9474,
+      "f1": 0.9474
+    },
+    "fold": {
+      "n": 17,
+      "precision": 0.9412,
+      "recall": 0.9412,
+      "f1": 0.9412
+    },
+    "glue": {
+      "n": 19,
+      "precision": 1.0,
+      "recall": 0.8947,
+      "f1": 0.9444
+    },
+    "poke": {
+      "n": 18,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    }
+  },
+  "confusion": [
+    [
+      19,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      18,
+      1,
+      0,
+      0
+    ],
+    [
+      1,
+      0,
+      16,
+      0,
+      0
+    ],
+    [
+      1,
+      1,
+      0,
+      17,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      18
+    ]
+  ],
+  "mean_confidence_correct": 0.9544,
+  "mean_confidence_wrong": 0.6544,
+  "accuracy_when_confident": 0.9884,
+  "share_confident": 0.9348
+}

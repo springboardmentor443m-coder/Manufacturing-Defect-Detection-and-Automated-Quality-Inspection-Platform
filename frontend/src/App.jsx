@@ -15,6 +15,10 @@ import Monitor from './pages/Monitor.jsx'
 import Models from './pages/Models.jsx'
 import ProcessingLab from './pages/ProcessingLab.jsx'
 import Reports from './pages/Reports.jsx'
+import Analytics from './pages/Analytics.jsx'
+import ReviewQueue from './pages/ReviewQueue.jsx'
+import ProductionReport from './pages/ProductionReport.jsx'
+import InspectionReport from './pages/InspectionReport.jsx'
 
 function Protected({ allow = () => true, children }) {
   const { user } = useAuth()
@@ -25,9 +29,24 @@ function Protected({ allow = () => true, children }) {
 }
 
 export default function App() {
-  const { loading } = useAuth()
+  const { loading, offline, retry, logout } = useAuth()
   if (loading) {
     return <div className="grid min-h-screen place-items-center"><div className="animate-pulse"><Logo size={40} /></div></div>
+  }
+  if (offline) {
+    return (
+      <div className="grid min-h-screen place-items-center px-4">
+        <div className="panel max-w-sm p-8 text-center">
+          <Logo size={36} />
+          <h1 className="mt-6 text-lg font-semibold">Can't reach the server</h1>
+          <p className="mt-2 text-sm text-slate-400">The VisionInspect backend isn't responding. It may be restarting. You're still signed in.</p>
+          <div className="mt-6 flex justify-center gap-2">
+            <button className="btn-primary" onClick={retry}>Try again</button>
+            <button className="btn-ghost" onClick={logout}>Sign out</button>
+          </div>
+        </div>
+      </div>
+    )
   }
   return (
     <Routes>
@@ -44,6 +63,10 @@ export default function App() {
       <Route path="/app/models" element={<Protected><Models /></Protected>} />
       <Route path="/app/processing" element={<Protected><ProcessingLab /></Protected>} />
       <Route path="/app/reports" element={<Protected><Reports /></Protected>} />
+      <Route path="/app/analytics" element={<Protected><Analytics /></Protected>} />
+      <Route path="/app/review" element={<Protected><ReviewQueue /></Protected>} />
+      <Route path="/app/production" element={<Protected><ProductionReport /></Protected>} />
+      <Route path="/app/batches/:id/report" element={<Protected><InspectionReport /></Protected>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )
