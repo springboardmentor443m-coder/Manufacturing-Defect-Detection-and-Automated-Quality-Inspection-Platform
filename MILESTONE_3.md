@@ -175,8 +175,8 @@ It's shown on every batch, in the inspection report, and used in the production 
 | Production report | Yield 74.5%. Hazelnut is the most stable line (86%), and bottle has the highest failure rate (top defect: broken_small). 8 parts were held for review. |
 | Review workflow | Checked in the browser: a part held for review whose ground truth was *good* (a false alarm) was signed off as PASS with keyboard shortcut 1 and left the queue |
 
-### Known limitations (to address in Milestone 4)
-- **Severity skews high** (mean 77.9; few Low or Medium parts). The **size** sub-score uses the area of the anomaly heatmap, and the heatmap's smoothing (σ = 4) makes defects look larger than they really are (mean size score 86). The fix is to calibrate the size curve against MVTec's ground-truth mask areas. That's planned for Milestone 4's model tuning, rather than tuning it blindly now.
+### Known limitations
+- **Size calibration is measured in-sample.** The calibration is fitted and its error measured on the same MVTec test defects (see section 12). A held-out evaluation is planned for Milestone 4.
 - **The classifier has learned from MVTec's test-split defects**, because no other labelled defects exist. Its reported accuracy is cross-validated, so it's honest. But live predictions on those same test images (including the simulation) have been seen during the final fit, so live type agreement there is optimistic.
 - **Location profiles** (centre, periphery or uniform for each product) are engineering assumptions, documented in `severity.py`. A real plant would draw critical zones for each part drawing.
 
@@ -209,7 +209,7 @@ Changed endpoints:
 - It's added to existing databases automatically at startup.
 
 ## 8. Tests
-There are now **57 pytest tests, and all pass**. The 24 new ones (in `tests/test_milestone3.py`) cover:
+There are now **60 pytest tests, and all pass** (see section 12 for the latest fixes). The 26 new ones (in `tests/test_milestone3.py`) cover:
 - **Severity framework:** the weights match the brief, the **brief's worked example gives 90.15 = Critical**, all 8 level boundaries, the size score is monotonic and stays within bounds, the type and location ordering (centre-critical vs rim-critical vs uniform), and low confidence triggers review
 - **Decision rules:** pass, critical → reject, low confidence → review, and lot disposition for released, on hold, rejected, conditional and not inspected
 - **Classifier:** cross-validation on data that's easy to separate, and training on the synthetic dataset
@@ -238,7 +238,8 @@ cd backend
 python scripts/train_detector.py           # Milestone 2 detectors (about 1 min per category)
 python scripts/train_classifier.py         # Milestone 3 classifiers (about 15 s per category)
 python scripts/simulate_production.py      # optional: 10 days of simulated line history for trends and SPC
-pytest                                     # 57 tests
+python scripts/reassess.py                # re-apply models and rules to stored batches
+pytest                                     # 60 tests
 ```
 
 ## 11. Next: Milestone 4 (Weeks 7 & 8)

@@ -11,8 +11,17 @@
     "scratch"
   ],
   "n_samples": 141,
-  "trained_at": "2026-11-06T12:36:55+00:00",
-  "train_seconds": 24.8,
+  "trained_at": "2026-11-06T13:52:28+00:00",
+  "train_seconds": 31.8,
+  "area_calibration": {
+    "method": "log-linear",
+    "a": 0.1774,
+    "b": 1.3144,
+    "n": 82,
+    "log_corr": 0.824,
+    "median_factor_error_raw": 2.53,
+    "median_factor_error_calibrated": 1.78
+  },
   "folds": 5,
   "accuracy": 0.7163,
   "macro_f1": 0.7405,

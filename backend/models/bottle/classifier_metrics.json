@@ -7,8 +7,17 @@
     "contamination"
   ],
   "n_samples": 63,
-  "trained_at": "2026-11-06T12:34:32+00:00",
-  "train_seconds": 10.6,
+  "trained_at": "2026-11-06T13:09:17+00:00",
+  "train_seconds": 22.3,
+  "area_calibration": {
+    "method": "log-linear",
+    "a": -0.5584,
+    "b": 1.335,
+    "n": 62,
+    "log_corr": 0.852,
+    "median_factor_error_raw": 3.11,
+    "median_factor_error_calibrated": 1.17
+  },
   "folds": 5,
   "accuracy": 0.8571,
   "macro_f1": 0.8551,

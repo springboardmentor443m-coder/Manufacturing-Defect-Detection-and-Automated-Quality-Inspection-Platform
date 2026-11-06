@@ -26,7 +26,7 @@ from app.db import SessionLocal  # noqa: E402
 from app.main import init_db  # noqa: E402
 from app.ml import service as ml  # noqa: E402
 from app.models import Batch, BatchStatus, ImageSource, InspectionImage, Role, User  # noqa: E402
-from app.routers.dataset import _copy_mask, _simulate_frame  # noqa: E402
+from app.routers.dataset import _simulate_frame  # noqa: E402
 from app.services import inspection, mvtec  # noqa: E402
 from app.services.ingest import ingest_image  # noqa: E402
 
@@ -67,7 +67,7 @@ def main() -> None:
                 for i, s in enumerate(frames, 1):
                     ingest_image(db, batch=batch, data=_simulate_frame(s.path, rng), filename=f"frame_{i:03d}.png",
                                  source=ImageSource.camera, user=user, ground_truth_label=s.label,
-                                 ground_truth_mask_path=_copy_mask(s, batch.id))
+                                 ground_truth_mask_source=s.mask_path)
                 db.commit()
                 summary = inspection.inspect_batch(batch.id)
                 # Back-date the batch and everything in it

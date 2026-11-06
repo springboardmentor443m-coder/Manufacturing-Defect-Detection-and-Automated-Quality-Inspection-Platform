@@ -29,9 +29,24 @@ function Protected({ allow = () => true, children }) {
 }
 
 export default function App() {
-  const { loading } = useAuth()
+  const { loading, offline, retry, logout } = useAuth()
   if (loading) {
     return <div className="grid min-h-screen place-items-center"><div className="animate-pulse"><Logo size={40} /></div></div>
+  }
+  if (offline) {
+    return (
+      <div className="grid min-h-screen place-items-center px-4">
+        <div className="panel max-w-sm p-8 text-center">
+          <Logo size={36} />
+          <h1 className="mt-6 text-lg font-semibold">Can't reach the server</h1>
+          <p className="mt-2 text-sm text-slate-400">The VisionInspect backend isn't responding. It may be restarting. You're still signed in.</p>
+          <div className="mt-6 flex justify-center gap-2">
+            <button className="btn-primary" onClick={retry}>Try again</button>
+            <button className="btn-ghost" onClick={logout}>Sign out</button>
+          </div>
+        </div>
+      </div>
+    )
   }
   return (
     <Routes>

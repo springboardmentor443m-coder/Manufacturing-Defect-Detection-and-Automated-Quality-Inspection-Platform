@@ -48,7 +48,9 @@ def assess(category: str, model, img, prediction) -> dict:
     cls = ml.classify(category, model, img)
     dtype = cls["defect_type"] if cls else None
     prob = cls["probability"] if cls else None
-    sev = severity.assess(category, prediction.normalized, prediction.regions, dtype, prob)
+    raw_area = sum(r.get("area", 0.0) for r in prediction.regions)
+    area = ml.calibrated_area(category, raw_area)  # heatmap regions overstate the true defect size
+    sev = severity.assess(category, prediction.normalized, prediction.regions, dtype, prob, area=area)
     proposed = LEVEL_DECISION[sev["severity_level"]]
     needs_review = sev["needs_review"] or cls is None
     decision = "review" if needs_review else proposed

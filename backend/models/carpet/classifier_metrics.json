@@ -9,8 +9,17 @@
     "thread"
   ],
   "n_samples": 89,
-  "trained_at": "2026-11-06T12:35:32+00:00",
-  "train_seconds": 18.5,
+  "trained_at": "2026-11-06T13:21:45+00:00",
+  "train_seconds": 36.8,
+  "area_calibration": {
+    "method": "log-linear",
+    "a": -2.1737,
+    "b": 0.758,
+    "n": 83,
+    "log_corr": 0.554,
+    "median_factor_error_raw": 4.05,
+    "median_factor_error_calibrated": 1.96
+  },
   "folds": 5,
   "accuracy": 0.8764,
   "macro_f1": 0.8742,

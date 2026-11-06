@@ -82,6 +82,7 @@ class SoftmaxClassifier:
     def from_state(cls, s: dict) -> "SoftmaxClassifier":
         c = cls(s["classes"], s["l2"])
         c.W, c.b, c.mean, c.std = s["W"], s["b"], s["mean"], s["std"]
+        c.area_calibration = s.get("area_calibration")  # severity size calibration (see ml.service)
         return c
 
 

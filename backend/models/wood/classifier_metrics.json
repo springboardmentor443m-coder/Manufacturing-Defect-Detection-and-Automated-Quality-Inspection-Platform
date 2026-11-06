@@ -9,8 +9,17 @@
     "scratch"
   ],
   "n_samples": 60,
-  "trained_at": "2026-11-06T12:38:06+00:00",
-  "train_seconds": 12.6,
+  "trained_at": "2026-11-06T13:53:31+00:00",
+  "train_seconds": 11.4,
+  "area_calibration": {
+    "method": "median-ratio",
+    "a": -1.143,
+    "b": 1.0,
+    "n": 59,
+    "log_corr": 0.215,
+    "median_factor_error_raw": 3.31,
+    "median_factor_error_calibrated": 1.93
+  },
   "folds": 5,
   "accuracy": 0.85,
   "macro_f1": 0.8323,

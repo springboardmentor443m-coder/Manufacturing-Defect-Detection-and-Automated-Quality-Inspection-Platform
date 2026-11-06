@@ -127,8 +127,10 @@ def level_for(score: float) -> str:
 
 
 def assess(category: str, normalized_score: float, regions: list[dict],
-           defect_type: str | None, type_probability: float | None) -> dict:
-    area = sum(r.get("area", 0.0) for r in regions)
+           defect_type: str | None, type_probability: float | None, area: float | None = None) -> dict:
+    """`area` = calibrated true-defect area if available; defaults to the raw heatmap-region area."""
+    if area is None:
+        area = sum(r.get("area", 0.0) for r in regions)
     s_size = size_score(area)
     s_loc, profile = location_score(category, regions)
     s_type = type_score(defect_type)

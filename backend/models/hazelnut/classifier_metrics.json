@@ -8,8 +8,17 @@
     "print"
   ],
   "n_samples": 70,
-  "trained_at": "2026-11-06T12:35:54+00:00",
-  "train_seconds": 10.7,
+  "trained_at": "2026-11-06T13:22:37+00:00",
+  "train_seconds": 25.6,
+  "area_calibration": {
+    "method": "log-linear",
+    "a": -0.1658,
+    "b": 1.5,
+    "n": 67,
+    "log_corr": 0.808,
+    "median_factor_error_raw": 4.15,
+    "median_factor_error_calibrated": 1.5
+  },
   "folds": 5,
   "accuracy": 0.9,
   "macro_f1": 0.9008,

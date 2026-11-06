@@ -138,6 +138,7 @@ def delete_batch(batch_id: int, db: Session = Depends(get_db), _: User = Depends
     storage = get_settings().storage_dir
     paths = [storage / i.stored_path for i in batch.images]
     paths += [storage / i.prediction.heatmap_path for i in batch.images if i.prediction and i.prediction.heatmap_path]
+    paths += [storage / i.ground_truth_mask_path for i in batch.images if i.ground_truth_mask_path]
     db.delete(batch)
     db.commit()
     for p in paths:

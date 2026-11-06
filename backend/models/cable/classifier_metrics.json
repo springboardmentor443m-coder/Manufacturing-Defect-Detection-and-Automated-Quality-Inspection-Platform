@@ -12,8 +12,17 @@
     "poke_insulation"
   ],
   "n_samples": 92,
-  "trained_at": "2026-11-06T12:34:51+00:00",
-  "train_seconds": 18.1,
+  "trained_at": "2026-11-06T13:20:21+00:00",
+  "train_seconds": 663.1,
+  "area_calibration": {
+    "method": "log-linear",
+    "a": -0.4183,
+    "b": 1.0407,
+    "n": 69,
+    "log_corr": 0.818,
+    "median_factor_error_raw": 1.72,
+    "median_factor_error_calibrated": 1.47
+  },
   "folds": 5,
   "accuracy": 0.8696,
   "macro_f1": 0.8418,

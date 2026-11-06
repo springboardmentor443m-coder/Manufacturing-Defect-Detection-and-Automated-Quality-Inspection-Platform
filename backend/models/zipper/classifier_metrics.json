@@ -11,8 +11,17 @@
     "squeezed_teeth"
   ],
   "n_samples": 119,
-  "trained_at": "2026-11-06T12:38:29+00:00",
-  "train_seconds": 23.2,
+  "trained_at": "2026-11-06T13:53:54+00:00",
+  "train_seconds": 22.7,
+  "area_calibration": {
+    "method": "log-linear",
+    "a": -2.2274,
+    "b": 0.5455,
+    "n": 109,
+    "log_corr": 0.51,
+    "median_factor_error_raw": 2.72,
+    "median_factor_error_calibrated": 1.46
+  },
   "folds": 5,
   "accuracy": 0.8067,
   "macro_f1": 0.7764,

@@ -47,6 +47,26 @@ def test_low_confidence_needs_review():
     assert strong["severity_level"] in ("high", "critical")
 
 
+def test_area_calibration_corrects_overestimate():
+    from app.ml.service import fit_area_calibration
+
+    rng = np.random.default_rng(1)
+    true = np.exp(rng.uniform(np.log(1e-3), np.log(0.1), 40))
+    pred = true * 4 * np.exp(rng.normal(0, 0.2, 40))  # heatmap ~4× too big, with noise
+    cal = fit_area_calibration(pred, true)
+    assert cal["method"] == "log-linear" and cal["log_corr"] > 0.9
+    assert cal["median_factor_error_raw"] > 3 and cal["median_factor_error_calibrated"] < 1.3
+    # weak correlation → falls back to a pure scale factor
+    noisy = fit_area_calibration(rng.uniform(0.01, 0.1, 40), rng.uniform(0.001, 0.01, 40))
+    assert noisy["method"] == "median-ratio" and noisy["b"] == 1.0
+
+
+def test_calibrated_area_lowers_size_score():
+    raw = severity.assess("bottle", 90, [{"x": .3, "y": .3, "w": .3, "h": .3, "area": 0.12, "peak": 90}], "crack", 0.9)
+    cal = severity.assess("bottle", 90, [{"x": .3, "y": .3, "w": .3, "h": .3, "area": 0.12, "peak": 90}], "crack", 0.9, area=0.03)
+    assert cal["size_score"] < raw["size_score"] and cal["severity_score"] < raw["severity_score"]
+
+
 # ---------- QC decisions & lot disposition ----------
 
 class P:  # minimal stand-in for a PatchCore Prediction

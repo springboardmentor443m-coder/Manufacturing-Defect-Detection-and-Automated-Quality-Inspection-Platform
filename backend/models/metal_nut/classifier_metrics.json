@@ -8,8 +8,17 @@
     "scratch"
   ],
   "n_samples": 93,
-  "trained_at": "2026-11-06T12:36:29+00:00",
-  "train_seconds": 15.6,
+  "trained_at": "2026-11-06T13:51:56+00:00",
+  "train_seconds": 1715.0,
+  "area_calibration": {
+    "method": "log-linear",
+    "a": -0.0861,
+    "b": 1.1343,
+    "n": 92,
+    "log_corr": 0.931,
+    "median_factor_error_raw": 1.8,
+    "median_factor_error_calibrated": 1.3
+  },
   "folds": 5,
   "accuracy": 0.9785,
   "macro_f1": 0.9792,
