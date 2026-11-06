@@ -71,6 +71,17 @@ export const api = {
   qualityReport: (params = {}) => request(`/reports/quality?${new URLSearchParams(params)}`),
   qualityCsv: (params = {}) => request(`/reports/quality.csv?${new URLSearchParams(params)}`, { raw: true }).then((r) => r.blob()),
 
+  // Milestone 3: classification, severity, QC, analytics
+  qualityConfig: () => request('/quality/config'),
+  reviewQueue: (params = {}) => request(`/quality/review-queue?${new URLSearchParams(params)}`),
+  review: (imageId, decision, note) => request(`/quality/assessments/${imageId}/review`, { method: 'POST', body: { decision, note } }),
+  batchReport: (id) => request(`/batches/${id}/report`),
+  defectAnalytics: (params = {}) => request(`/analytics/defects?${new URLSearchParams(params)}`),
+  spc: (params = {}) => request(`/analytics/spc?${new URLSearchParams(params)}`),
+  productionReport: (params = {}) => request(`/reports/production?${new URLSearchParams(params)}`),
+  productionCsv: (params = {}) => request(`/reports/production.csv?${new URLSearchParams(params)}`, { raw: true }).then((r) => r.blob()),
+  classifierMetrics: (c) => request(`/models/${c}/classifier`),
+
   // Image endpoints need the bearer token, so they are fetched as blobs.
   blob: (path) => request(path, { raw: true }).then((r) => r.blob()),
 }

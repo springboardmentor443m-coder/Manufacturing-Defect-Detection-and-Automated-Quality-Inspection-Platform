@@ -90,7 +90,7 @@ export default function InspectionVisual({ compact = false }) {
             </div>
             <div className="rounded-xl border border-fail/30 bg-fail/10 p-3">
               <div className="flex items-baseline justify-between">
-                <span className="text-4xl font-semibold text-slate-50 font-sans tabular-nums">88</span>
+                <span className="text-4xl font-semibold text-slate-50 font-sans tabular-nums">90.2</span>
                 <span className="chip bg-fail/20 text-fail ring-fail/30">CRITICAL</span>
               </div>
               <div className="mt-2 text-[11px] leading-relaxed text-rose-200/80">Reject product · trigger quality inspection workflow</div>

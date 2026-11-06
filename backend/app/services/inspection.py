@@ -15,6 +15,7 @@ from app.db import SessionLocal
 from app.ml import service as ml
 from app.ml.service import MODEL_VERSION
 from app.models import Batch, BatchStatus, DefectPrediction, InspectionImage, InspectionStatus, ValidationStatus
+from app.services import quality
 
 log = logging.getLogger(__name__)
 _running: set[int] = set()  # batch ids currently being inspected
@@ -61,6 +62,8 @@ def inspect_image(db: Session, image: InspectionImage) -> DefectPrediction | Non
     else:
         for k, v in values.items():
             setattr(old, k, v)
+    # Milestone 3: defect type, severity score and quality-control decision
+    quality.save_assessment(image, quality.assess(image.product_category, model, img, pred))
     image.inspection_status = InspectionStatus.inspected
     return image.prediction
 
@@ -75,7 +78,8 @@ def inspect_batch(batch_id: int, only_pending: bool = True) -> dict:
     try:
         with SessionLocal() as db:
             batch = db.scalar(select(Batch).where(Batch.id == batch_id)
-                              .options(selectinload(Batch.images).selectinload(InspectionImage.prediction)))
+                              .options(selectinload(Batch.images).selectinload(InspectionImage.prediction),
+                                       selectinload(Batch.images).selectinload(InspectionImage.assessment)))
             if batch is None:
                 return {"started": False, "reason": "batch not found"}
             batch.status = BatchStatus.processing

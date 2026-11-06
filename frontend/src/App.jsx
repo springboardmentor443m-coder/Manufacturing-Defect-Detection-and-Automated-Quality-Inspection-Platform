@@ -15,6 +15,10 @@ import Monitor from './pages/Monitor.jsx'
 import Models from './pages/Models.jsx'
 import ProcessingLab from './pages/ProcessingLab.jsx'
 import Reports from './pages/Reports.jsx'
+import Analytics from './pages/Analytics.jsx'
+import ReviewQueue from './pages/ReviewQueue.jsx'
+import ProductionReport from './pages/ProductionReport.jsx'
+import InspectionReport from './pages/InspectionReport.jsx'
 
 function Protected({ allow = () => true, children }) {
   const { user } = useAuth()
@@ -44,6 +48,10 @@ export default function App() {
       <Route path="/app/models" element={<Protected><Models /></Protected>} />
       <Route path="/app/processing" element={<Protected><ProcessingLab /></Protected>} />
       <Route path="/app/reports" element={<Protected><Reports /></Protected>} />
+      <Route path="/app/analytics" element={<Protected><Analytics /></Protected>} />
+      <Route path="/app/review" element={<Protected><ReviewQueue /></Protected>} />
+      <Route path="/app/production" element={<Protected><ProductionReport /></Protected>} />
+      <Route path="/app/batches/:id/report" element={<Protected><InspectionReport /></Protected>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )

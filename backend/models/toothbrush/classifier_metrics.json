@@ -1,0 +1,30 @@
+{
+  "category": "toothbrush",
+  "version": "softmax-topk-r18-v1",
+  "classes": [
+    "defective"
+  ],
+  "n_samples": 30,
+  "trained_at": "2026-11-06T12:37:42+00:00",
+  "train_seconds": 6.0,
+  "folds": 2,
+  "accuracy": 1.0,
+  "macro_f1": 1.0,
+  "per_class": {
+    "defective": {
+      "n": 30,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    }
+  },
+  "confusion": [
+    [
+      30
+    ]
+  ],
+  "mean_confidence_correct": 1.0,
+  "mean_confidence_wrong": null,
+  "accuracy_when_confident": 1.0,
+  "share_confident": 1.0
+}

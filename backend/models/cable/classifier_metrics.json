@@ -1,0 +1,156 @@
+{
+  "category": "cable",
+  "version": "softmax-topk-r18-v1",
+  "classes": [
+    "bent_wire",
+    "cable_swap",
+    "combined",
+    "cut_inner_insulation",
+    "cut_outer_insulation",
+    "missing_cable",
+    "missing_wire",
+    "poke_insulation"
+  ],
+  "n_samples": 92,
+  "trained_at": "2026-11-06T12:34:51+00:00",
+  "train_seconds": 18.1,
+  "folds": 5,
+  "accuracy": 0.8696,
+  "macro_f1": 0.8418,
+  "per_class": {
+    "bent_wire": {
+      "n": 13,
+      "precision": 0.7857,
+      "recall": 0.8462,
+      "f1": 0.8148
+    },
+    "cable_swap": {
+      "n": 12,
+      "precision": 0.8571,
+      "recall": 1.0,
+      "f1": 0.9231
+    },
+    "combined": {
+      "n": 11,
+      "precision": 0.6667,
+      "recall": 0.1818,
+      "f1": 0.2857
+    },
+    "cut_inner_insulation": {
+      "n": 14,
+      "precision": 0.9333,
+      "recall": 1.0,
+      "f1": 0.9655
+    },
+    "cut_outer_insulation": {
+      "n": 10,
+      "precision": 1.0,
+      "recall": 0.9,
+      "f1": 0.9474
+    },
+    "missing_cable": {
+      "n": 12,
+      "precision": 0.8,
+      "recall": 1.0,
+      "f1": 0.8889
+    },
+    "missing_wire": {
+      "n": 10,
+      "precision": 0.8333,
+      "recall": 1.0,
+      "f1": 0.9091
+    },
+    "poke_insulation": {
+      "n": 10,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    }
+  },
+  "confusion": [
+    [
+      11,
+      1,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      12,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      3,
+      0,
+      2,
+      1,
+      0,
+      3,
+      2,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      14,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      1,
+      0,
+      0,
+      9,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      12,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      10,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      10
+    ]
+  ],
+  "mean_confidence_correct": 0.8815,
+  "mean_confidence_wrong": 0.6636,
+  "accuracy_when_confident": 0.9333,
+  "share_confident": 0.8152
+}

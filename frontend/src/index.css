@@ -32,6 +32,16 @@
   .table-base tbody td { @apply py-3 px-3 first:pl-0 border-t border-ink-700/70; }
 }
 
+@media print {
+  body { background: #fff !important; color: #111 !important; }
+  aside, header.sticky { display: none !important; }
+  main { padding: 0 !important; max-width: none !important; }
+  .lg\:pl-64, .lg\:pl-\[76px\] { padding-left: 0 !important; }
+  .panel, .panel-pad { background: #fff !important; border-color: #ddd !important; box-shadow: none !important; }
+  h1, h2, h3, .text-slate-50, .text-slate-100, .text-slate-200 { color: #111 !important; }
+  .text-slate-300, .text-slate-400, .text-slate-500 { color: #444 !important; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }

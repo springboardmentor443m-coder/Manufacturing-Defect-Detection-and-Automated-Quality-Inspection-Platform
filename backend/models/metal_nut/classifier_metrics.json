@@ -1,0 +1,72 @@
+{
+  "category": "metal_nut",
+  "version": "softmax-topk-r18-v1",
+  "classes": [
+    "bent",
+    "color",
+    "flip",
+    "scratch"
+  ],
+  "n_samples": 93,
+  "trained_at": "2026-11-06T12:36:29+00:00",
+  "train_seconds": 15.6,
+  "folds": 5,
+  "accuracy": 0.9785,
+  "macro_f1": 0.9792,
+  "per_class": {
+    "bent": {
+      "n": 25,
+      "precision": 1.0,
+      "recall": 0.92,
+      "f1": 0.9583
+    },
+    "color": {
+      "n": 22,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "flip": {
+      "n": 23,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "scratch": {
+      "n": 23,
+      "precision": 0.92,
+      "recall": 1.0,
+      "f1": 0.9583
+    }
+  },
+  "confusion": [
+    [
+      23,
+      0,
+      0,
+      2
+    ],
+    [
+      0,
+      22,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      23,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      23
+    ]
+  ],
+  "mean_confidence_correct": 0.944,
+  "mean_confidence_wrong": 0.7046,
+  "accuracy_when_confident": 0.977,
+  "share_confident": 0.9355
+}

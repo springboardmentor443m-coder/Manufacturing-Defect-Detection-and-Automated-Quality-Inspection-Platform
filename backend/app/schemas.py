@@ -46,9 +46,31 @@ class PredictionOut(BaseModel):
     created_at: datetime
 
 
+class AssessmentOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    defect_type: str | None
+    type_probability: float | None
+    type_top: list[dict]
+    size_score: float
+    location_score: float
+    type_score: float
+    confidence_score: float
+    severity_score: float
+    severity_level: str
+    proposed_decision: str
+    decision: str
+    final_decision: str | None
+    action: str
+    needs_review: bool
+    review_status: str
+    review_note: str | None
+    reviewed_at: datetime | None
+
+
 class ImageOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     prediction: PredictionOut | None = None
+    assessment: AssessmentOut | None = None
     features: dict | None = None
     id: int
     batch_id: int
@@ -85,6 +107,7 @@ class BatchOut(BaseModel):
     inspected_count: int = 0
     defect_count: int = 0
     inspecting: bool = False
+    disposition: dict | None = None
 
 
 class BatchDetail(BatchOut):

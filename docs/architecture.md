@@ -13,8 +13,8 @@
 │                         services/image_validation.py, services/ingest.py                         │
 │  3 Image Processing     preprocessing, noise removal, enhancement, features           [M2]       │
 │  4 Defect Detection     ml/patchcore.py, ml/service.py, services/inspection.py         [M2 ✅]    │
-│  5 Defect Classification + Severity scoring (size 30 · location 25 · type 25 · conf 20) [M3]     │
-│  6 Quality Control      pass/fail decision, inspection reports                        [M3]       │
+│  5 Defect Classification ml/classifier.py + services/severity.py (30·25·25·20)      [M3 ✅]    │
+│  6 Quality Control      services/quality.py, routers/quality.py (review, reports)    [M3 ✅]    │
 │  7 Analytics Dashboard  dashboard.py, detection.py (monitoring stats)                 [M1,M2→M3] │
 └───────────────┬───────────────────────────────────────────────┬──────────────────────────────────┘
                 │ SQLAlchemy                                    │ files
@@ -44,7 +44,9 @@
 
 Milestone 2 also added `inspection_images.features` (JSON). New columns are added to existing databases automatically at startup (`db.add_missing_columns`).
 
-Planned for Milestone 3: `severity_assessments` (the four sub-scores, total and level) and `quality_decisions` (pass/fail and the action taken). MongoDB is listed in the brief. It is reserved for raw model outputs and inspection logs in Milestone 2.
+| `quality_assessments` (M3) | id, image_id (unique), defect_type, type_probability, type_top, size/location/type/confidence_score, severity_score, severity_level, proposed_decision, decision, final_decision, action, needs_review, review_status, reviewed_by_id, reviewed_at, review_note |
+
+Milestone 3 replaced the earlier planned `severity_assessments` (the four sub-scores, total and level) and `quality_decisions` (pass/fail and the action taken). MongoDB is listed in the brief. It is reserved for raw model outputs and inspection logs in Milestone 2.
 
 ## Role permissions
 

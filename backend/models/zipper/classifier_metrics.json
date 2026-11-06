@@ -1,0 +1,132 @@
+{
+  "category": "zipper",
+  "version": "softmax-topk-r18-v1",
+  "classes": [
+    "broken_teeth",
+    "combined",
+    "fabric_border",
+    "fabric_interior",
+    "rough",
+    "split_teeth",
+    "squeezed_teeth"
+  ],
+  "n_samples": 119,
+  "trained_at": "2026-11-06T12:38:29+00:00",
+  "train_seconds": 23.2,
+  "folds": 5,
+  "accuracy": 0.8067,
+  "macro_f1": 0.7764,
+  "per_class": {
+    "broken_teeth": {
+      "n": 19,
+      "precision": 0.8421,
+      "recall": 0.8421,
+      "f1": 0.8421
+    },
+    "combined": {
+      "n": 16,
+      "precision": 0.5,
+      "recall": 0.1875,
+      "f1": 0.2727
+    },
+    "fabric_border": {
+      "n": 17,
+      "precision": 0.8333,
+      "recall": 0.8824,
+      "f1": 0.8571
+    },
+    "fabric_interior": {
+      "n": 16,
+      "precision": 0.8,
+      "recall": 1.0,
+      "f1": 0.8889
+    },
+    "rough": {
+      "n": 17,
+      "precision": 0.8421,
+      "recall": 0.9412,
+      "f1": 0.8889
+    },
+    "split_teeth": {
+      "n": 18,
+      "precision": 0.75,
+      "recall": 1.0,
+      "f1": 0.8571
+    },
+    "squeezed_teeth": {
+      "n": 16,
+      "precision": 0.9231,
+      "recall": 0.75,
+      "f1": 0.8276
+    }
+  },
+  "confusion": [
+    [
+      16,
+      0,
+      0,
+      1,
+      1,
+      1,
+      0
+    ],
+    [
+      1,
+      3,
+      3,
+      2,
+      2,
+      4,
+      1
+    ],
+    [
+      0,
+      2,
+      15,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      16,
+      0,
+      0,
+      0
+    ],
+    [
+      1,
+      0,
+      0,
+      0,
+      16,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      18,
+      0
+    ],
+    [
+      1,
+      1,
+      0,
+      1,
+      0,
+      1,
+      12
+    ]
+  ],
+  "mean_confidence_correct": 0.8556,
+  "mean_confidence_wrong": 0.7194,
+  "accuracy_when_confident": 0.8539,
+  "share_confident": 0.7479
+}

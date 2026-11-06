@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import {
-  Activity, BrainCircuit, Camera, ChevronsLeft, ChevronsRight, Database, FileBarChart, Layers, LayoutDashboard, LogOut, Menu,
+  Activity, BrainCircuit, Camera, ChartPie, ClipboardCheck, Factory, ChevronsLeft, ChevronsRight, Database, FileBarChart, Layers, LayoutDashboard, LogOut, Menu,
   Search, SlidersHorizontal, UploadCloud, Users, X,
 } from 'lucide-react'
 import { ROLE_LABELS, can, useAuth } from '../auth.jsx'
@@ -13,7 +13,10 @@ export const NAV = [
   { to: '/app', label: 'Overview', icon: LayoutDashboard, show: () => true, group: 'Monitor' },
   { to: '/app/monitor', label: 'Inspection Monitor', icon: Activity, show: () => true, group: 'Monitor' },
   { to: '/app/batches', label: 'Inspection Batches', icon: Layers, show: () => true, group: 'Monitor' },
-  { to: '/app/reports', label: 'Quality Reports', icon: FileBarChart, show: () => true, group: 'Monitor' },
+  { to: '/app/analytics', label: 'Defect Analytics', icon: ChartPie, show: () => true, group: 'Monitor' },
+  { to: '/app/review', label: 'Review Queue', icon: ClipboardCheck, show: () => true, group: 'Monitor' },
+  { to: '/app/production', label: 'Production Report', icon: Factory, show: () => true, group: 'Monitor' },
+  { to: '/app/reports', label: 'Image Quality', icon: FileBarChart, show: () => true, group: 'Monitor' },
   { to: '/app/upload', label: 'Upload Images', icon: UploadCloud, show: can.inspect, group: 'Acquire' },
   { to: '/app/dataset', label: 'MVTec Dataset', icon: Database, show: can.inspect, group: 'Acquire' },
   { to: '/app/camera', label: 'Line Camera', icon: Camera, show: can.inspect, group: 'Acquire' },

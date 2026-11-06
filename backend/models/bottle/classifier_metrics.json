@@ -1,0 +1,56 @@
+{
+  "category": "bottle",
+  "version": "softmax-topk-r18-v1",
+  "classes": [
+    "broken_large",
+    "broken_small",
+    "contamination"
+  ],
+  "n_samples": 63,
+  "trained_at": "2026-11-06T12:34:32+00:00",
+  "train_seconds": 10.6,
+  "folds": 5,
+  "accuracy": 0.8571,
+  "macro_f1": 0.8551,
+  "per_class": {
+    "broken_large": {
+      "n": 20,
+      "precision": 0.8235,
+      "recall": 0.7,
+      "f1": 0.7568
+    },
+    "broken_small": {
+      "n": 22,
+      "precision": 0.76,
+      "recall": 0.8636,
+      "f1": 0.8085
+    },
+    "contamination": {
+      "n": 21,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    }
+  },
+  "confusion": [
+    [
+      14,
+      6,
+      0
+    ],
+    [
+      3,
+      19,
+      0
+    ],
+    [
+      0,
+      0,
+      21
+    ]
+  ],
+  "mean_confidence_correct": 0.9421,
+  "mean_confidence_wrong": 0.8417,
+  "accuracy_when_confident": 0.8814,
+  "share_confident": 0.9365
+}

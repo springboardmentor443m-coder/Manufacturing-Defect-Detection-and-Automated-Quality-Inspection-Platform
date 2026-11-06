@@ -105,7 +105,8 @@ function ModelCard({ m, delay, busy, canTrain, onTrain, onOpen }) {
 
 function ModelDrawer({ category, onClose }) {
   const [d, setD] = useState(null)
-  useEffect(() => { api.model(category).then(setD) }, [category])
+  const [cm, setCm] = useState(null)
+  useEffect(() => { api.model(category).then(setD); api.classifierMetrics(category).then(setCm).catch(() => setCm(null)) }, [category])
   useEffect(() => {
     const k = (e) => e.key === 'Escape' && onClose()
     window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k)
@@ -192,6 +193,33 @@ function ModelDrawer({ category, onClose }) {
               <div key={k} className="rounded-lg border border-ink-700 px-3 py-2"><div className="text-slate-500">{k}</div><div className="font-mono text-slate-200">{v}</div></div>
             ))}
           </div>
+          {cm && (
+            <div className="mt-8 border-t border-ink-700 pt-6">
+              <div className="text-[11px] font-mono uppercase tracking-[.2em] text-fuchsia-300">Defect type classifier</div>
+              <p className="mt-1 text-xs text-slate-500">{cm.version} · {cm.n_samples} labelled defect images · {cm.folds}-fold cross-validation, so every image is scored by a model that never saw it</p>
+              <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                {[['CV accuracy', cm.accuracy], ['Macro F1', cm.macro_f1], ['Confident share', cm.share_confident], ['Accuracy if confident', cm.accuracy_when_confident]].map(([k, v]) => (
+                  <div key={k} className="rounded-xl bg-ink-800 px-3 py-2.5"><div className="text-[10px] uppercase tracking-wider text-slate-500">{k}</div><div className="text-lg font-semibold tabular-nums text-slate-50">{pct(v)}</div></div>
+                ))}
+              </div>
+              <div className="mt-5 overflow-x-auto">
+                <table className="text-[11px]">
+                  <thead><tr><th className="pr-2 text-left font-normal text-slate-500">true ↓ / predicted →</th>{cm.classes.map((c) => <th key={c} className="px-1 font-normal text-slate-500"><div className="max-w-[64px] truncate" title={c}>{c.replaceAll('_', ' ')}</div></th>)}<th className="pl-2 font-normal text-slate-500">recall</th></tr></thead>
+                  <tbody>{cm.classes.map((c, i) => {
+                    const row = cm.confusion[i]; const tot = row.reduce((s, x) => s + x, 0) || 1
+                    return (
+                      <tr key={c}>
+                        <td className="pr-2 text-slate-300">{c.replaceAll('_', ' ')}</td>
+                        {row.map((v, j) => <td key={j} className="p-0.5"><div className={`grid h-7 min-w-[36px] place-items-center rounded ${i === j ? 'text-ink-950' : 'text-slate-200'}`}
+                          style={{ background: v ? (i === j ? `rgba(52,211,153,${0.3 + 0.7 * v / tot})` : `rgba(244,63,94,${0.2 + 0.8 * v / tot})`) : '#131A22' }}>{v || ''}</div></td>)}
+                        <td className="pl-2 font-mono text-slate-300">{pct(cm.per_class[c].recall, 0)}</td>
+                      </tr>
+                    )
+                  })}</tbody>
+                </table>
+              </div>
+            </div>
+          )}
           <p className="mt-4 flex gap-2 text-xs text-slate-500"><Cpu size={14} className="shrink-0" />“Oracle best F1” uses test labels to pick the threshold, so it's shown for reference only. Every other metric uses the threshold calibrated without seeing a single defect.</p>
         </>)}
       </aside>

@@ -12,8 +12,8 @@ const MODULES = [
   { icon: Camera, title: 'Image acquisition', desc: 'Batch upload, a simulated line camera, and automatic checks for format, resolution, blur and exposure.', status: 'live' },
   { icon: ScanLine, title: 'Image processing', desc: 'Noise removal, contrast enhancement and feature extraction before images reach the model, plus quality reports.', status: 'live' },
   { icon: Crosshair, title: 'Defect detection', desc: 'PatchCore anomaly detection that learns from defect-free parts only and outlines each defect with a heatmap and boxes.', status: 'live' },
-  { icon: Tags, title: 'Classification & severity', desc: 'Names the defect type and scores it 0–100 from its size, location, type and the model\'s confidence.', status: 'next' },
-  { icon: Gauge, title: 'Quality control', desc: 'Automatic pass/fail decisions, inspection reports and recommended actions.', status: 'planned' },
+  { icon: Tags, title: 'Classification & severity', desc: 'Names the defect type and scores it 0–100 from its size, location, type and the model\'s confidence.', status: 'live' },
+  { icon: Gauge, title: 'Quality control', desc: 'Automatic pass/fail decisions, a manual review queue, lot disposition and printable inspection reports.', status: 'live' },
   { icon: BarChart3, title: 'Manufacturing analytics', desc: 'Defect trends, quality reports and statistics for each production line.', status: 'live' },
 ]
 

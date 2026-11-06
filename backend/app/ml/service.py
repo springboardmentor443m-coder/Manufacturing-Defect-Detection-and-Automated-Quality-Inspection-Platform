@@ -167,6 +167,87 @@ def train_category(category: str, progress=None) -> dict:
     return metrics
 
 
+CLASSIFIER_VERSION = "softmax-topk-r18-v1"
+_clf_cache: dict[str, object] = {}
+
+
+def has_classifier(category: str) -> bool:
+    return (model_dir(category) / "classifier.pt").exists()
+
+
+def read_classifier_metrics(category: str) -> dict | None:
+    p = model_dir(category) / "classifier_metrics.json"
+    return json.loads(p.read_text()) if p.exists() else None
+
+
+def load_classifier(category: str):
+    import torch
+
+    from app.ml.classifier import SoftmaxClassifier
+
+    if category in _clf_cache:
+        return _clf_cache[category]
+    path = model_dir(category) / "classifier.pt"
+    if not path.exists():
+        return None
+    clf = SoftmaxClassifier.from_state(torch.load(path, map_location="cpu", weights_only=False))
+    _clf_cache[category] = clf
+    return clf
+
+
+def classify(category: str, model, img: np.ndarray) -> dict | None:
+    """Defect type + probabilities for one (flagged) image, or None if no classifier exists."""
+    from app.ml.classifier import describe
+
+    clf = load_classifier(category)
+    if clf is None:
+        return None
+    size = get_settings().model_image_size
+    x = describe(model, [cv2.resize(img, (size, size), interpolation=cv2.INTER_AREA)])
+    p = clf.predict_proba(x)[0]
+    order = np.argsort(-p)
+    return {
+        "defect_type": clf.classes[int(order[0])],
+        "probability": float(p[order[0]]),
+        "top": [{"type": clf.classes[int(i)], "p": round(float(p[i]), 4)} for i in order[:3]],
+    }
+
+
+def train_classifier(category: str, progress=None) -> dict:
+    """Train the defect-type classifier on MVTec's labelled defective test images (5-fold CV metrics)."""
+    import torch
+
+    from app.ml.classifier import SoftmaxClassifier, cross_validate, describe
+
+    report = progress or (lambda *_: None)
+    model = load_model(category)
+    if model is None:
+        raise RuntimeError(f"Train the detector for '{category}' first")
+    size = get_settings().model_image_size
+    samples = [s for s in mvtec.list_samples(category, "test") if s.label != "good"]
+    classes = sorted({s.label for s in samples})
+    y = np.array([classes.index(s.label) for s in samples])
+    t0 = time.perf_counter()
+    X = []
+    for i in range(0, len(samples), 8):
+        X.append(describe(model, [_read_resized(s.path, size) for s in samples[i : i + 8]]))
+        report(0.1 + 0.6 * min(1.0, (i + 8) / len(samples)), f"describing defects ({min(i + 8, len(samples))}/{len(samples)})")
+    X = np.concatenate(X)
+    report(0.75, "cross-validating")
+    cv = cross_validate(X, y, classes)
+    report(0.92, "fitting final classifier")
+    clf = SoftmaxClassifier(classes).fit(X, y)
+    metrics = {"category": category, "version": CLASSIFIER_VERSION, "classes": classes,
+               "n_samples": len(samples), "trained_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+               "train_seconds": round(time.perf_counter() - t0, 1), **cv}
+    out = model_dir(category)
+    torch.save(clf.state(), out / "classifier.pt")
+    (out / "classifier_metrics.json").write_text(json.dumps(metrics, indent=2))
+    _clf_cache.pop(category, None)
+    report(1.0, "done")
+    return metrics
+
+
 def _r(x, nd: int = 4):
     return None if x is None else round(float(x), nd)
 
@@ -183,7 +264,8 @@ def start_training(category: str) -> bool:
     def job():
         try:
             training_status[category] = {"state": "running", "progress": 0.0, "message": "starting", "started_at": time.time()}
-            train_category(category, update)
+            train_category(category, lambda f, m: update(f * 0.8, m))
+            train_classifier(category, lambda f, m: update(0.8 + f * 0.2, f"classifier: {m}"))
             training_status[category] = {"state": "done", "progress": 1.0, "message": "model ready"}
         except Exception as exc:  # surfaced to the UI
             training_status[category] = {"state": "failed", "progress": 0.0, "message": str(exc)[:300]}

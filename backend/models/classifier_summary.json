@@ -1,0 +1,240 @@
+[
+  {
+    "category": "bottle",
+    "classes": [
+      "broken_large",
+      "broken_small",
+      "contamination"
+    ],
+    "n_samples": 63,
+    "folds": 5,
+    "accuracy": 0.8571,
+    "macro_f1": 0.8551,
+    "share_confident": 0.9365,
+    "accuracy_when_confident": 0.8814
+  },
+  {
+    "category": "cable",
+    "classes": [
+      "bent_wire",
+      "cable_swap",
+      "combined",
+      "cut_inner_insulation",
+      "cut_outer_insulation",
+      "missing_cable",
+      "missing_wire",
+      "poke_insulation"
+    ],
+    "n_samples": 92,
+    "folds": 5,
+    "accuracy": 0.8696,
+    "macro_f1": 0.8418,
+    "share_confident": 0.8152,
+    "accuracy_when_confident": 0.9333
+  },
+  {
+    "category": "capsule",
+    "classes": [
+      "crack",
+      "faulty_imprint",
+      "poke",
+      "scratch",
+      "squeeze"
+    ],
+    "n_samples": 109,
+    "folds": 5,
+    "accuracy": 0.789,
+    "macro_f1": 0.7928,
+    "share_confident": 0.6881,
+    "accuracy_when_confident": 0.8933
+  },
+  {
+    "category": "carpet",
+    "classes": [
+      "color",
+      "cut",
+      "hole",
+      "metal_contamination",
+      "thread"
+    ],
+    "n_samples": 89,
+    "folds": 5,
+    "accuracy": 0.8764,
+    "macro_f1": 0.8742,
+    "share_confident": 0.8315,
+    "accuracy_when_confident": 0.9189
+  },
+  {
+    "category": "grid",
+    "classes": [
+      "bent",
+      "broken",
+      "glue",
+      "metal_contamination",
+      "thread"
+    ],
+    "n_samples": 57,
+    "folds": 5,
+    "accuracy": 0.5263,
+    "macro_f1": 0.527,
+    "share_confident": 0.614,
+    "accuracy_when_confident": 0.5714
+  },
+  {
+    "category": "hazelnut",
+    "classes": [
+      "crack",
+      "cut",
+      "hole",
+      "print"
+    ],
+    "n_samples": 70,
+    "folds": 5,
+    "accuracy": 0.9,
+    "macro_f1": 0.9008,
+    "share_confident": 0.8857,
+    "accuracy_when_confident": 0.9516
+  },
+  {
+    "category": "leather",
+    "classes": [
+      "color",
+      "cut",
+      "fold",
+      "glue",
+      "poke"
+    ],
+    "n_samples": 92,
+    "folds": 5,
+    "accuracy": 0.9565,
+    "macro_f1": 0.9566,
+    "share_confident": 0.9348,
+    "accuracy_when_confident": 0.9884
+  },
+  {
+    "category": "metal_nut",
+    "classes": [
+      "bent",
+      "color",
+      "flip",
+      "scratch"
+    ],
+    "n_samples": 93,
+    "folds": 5,
+    "accuracy": 0.9785,
+    "macro_f1": 0.9792,
+    "share_confident": 0.9355,
+    "accuracy_when_confident": 0.977
+  },
+  {
+    "category": "pill",
+    "classes": [
+      "color",
+      "combined",
+      "contamination",
+      "crack",
+      "faulty_imprint",
+      "pill_type",
+      "scratch"
+    ],
+    "n_samples": 141,
+    "folds": 5,
+    "accuracy": 0.7163,
+    "macro_f1": 0.7405,
+    "share_confident": 0.6525,
+    "accuracy_when_confident": 0.8478
+  },
+  {
+    "category": "screw",
+    "classes": [
+      "manipulated_front",
+      "scratch_head",
+      "scratch_neck",
+      "thread_side",
+      "thread_top"
+    ],
+    "n_samples": 119,
+    "folds": 5,
+    "accuracy": 0.7227,
+    "macro_f1": 0.719,
+    "share_confident": 0.7647,
+    "accuracy_when_confident": 0.7692
+  },
+  {
+    "category": "tile",
+    "classes": [
+      "crack",
+      "glue_strip",
+      "gray_stroke",
+      "oil",
+      "rough"
+    ],
+    "n_samples": 84,
+    "folds": 5,
+    "accuracy": 0.9524,
+    "macro_f1": 0.9507,
+    "share_confident": 0.9405,
+    "accuracy_when_confident": 0.9873
+  },
+  {
+    "category": "toothbrush",
+    "classes": [
+      "defective"
+    ],
+    "n_samples": 30,
+    "folds": 2,
+    "accuracy": 1.0,
+    "macro_f1": 1.0,
+    "share_confident": 1.0,
+    "accuracy_when_confident": 1.0
+  },
+  {
+    "category": "transistor",
+    "classes": [
+      "bent_lead",
+      "cut_lead",
+      "damaged_case",
+      "misplaced"
+    ],
+    "n_samples": 40,
+    "folds": 5,
+    "accuracy": 0.8,
+    "macro_f1": 0.8044,
+    "share_confident": 0.775,
+    "accuracy_when_confident": 0.9032
+  },
+  {
+    "category": "wood",
+    "classes": [
+      "color",
+      "combined",
+      "hole",
+      "liquid",
+      "scratch"
+    ],
+    "n_samples": 60,
+    "folds": 5,
+    "accuracy": 0.85,
+    "macro_f1": 0.8323,
+    "share_confident": 0.8333,
+    "accuracy_when_confident": 0.92
+  },
+  {
+    "category": "zipper",
+    "classes": [
+      "broken_teeth",
+      "combined",
+      "fabric_border",
+      "fabric_interior",
+      "rough",
+      "split_teeth",
+      "squeezed_teeth"
+    ],
+    "n_samples": 119,
+    "folds": 5,
+    "accuracy": 0.8067,
+    "macro_f1": 0.7764,
+    "share_confident": 0.7479,
+    "accuracy_when_confident": 0.8539
+  }
+]
