@@ -43,6 +43,22 @@ class Settings(BaseSettings):
     heldout_fraction: float = 0.1  # share of train/good kept aside to calibrate thresholds
     max_cached_models: int = 3
 
+    # --- Milestone 4: deployment ---
+    environment: str = "development"  # "production" enforces safe secrets
+    slow_request_ms: float = 1500.0
+
+    def check_production_safety(self) -> None:
+        """Refuse to start in production with the development defaults."""
+        if self.environment != "production":
+            return
+        problems = []
+        if self.jwt_secret in ("change-me-in-production", "") or len(self.jwt_secret) < 32:
+            problems.append("JWT_SECRET must be set to a random value of at least 32 characters")
+        if self.first_admin_password == "Admin@123":
+            problems.append("FIRST_ADMIN_PASSWORD must not be the development default")
+        if problems:
+            raise RuntimeError("Unsafe production configuration: " + "; ".join(problems))
+
     cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
 
 

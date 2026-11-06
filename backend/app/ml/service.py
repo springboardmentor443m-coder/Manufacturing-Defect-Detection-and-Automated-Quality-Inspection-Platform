@@ -195,15 +195,22 @@ def load_classifier(category: str):
     return clf
 
 
-def classify(category: str, model, img: np.ndarray) -> dict | None:
-    """Defect type + probabilities for one (flagged) image, or None if no classifier exists."""
-    from app.ml.classifier import describe
+def classify(category: str, model, img: np.ndarray, scored=None) -> dict | None:
+    """Defect type + probabilities for one (flagged) image, or None if no classifier exists.
+
+    `scored` = (features, distances) from PatchCore.predict_many — reused to skip a second
+    backbone pass. Without it the image is described from scratch.
+    """
+    from app.ml.classifier import describe, describe_scored
 
     clf = load_classifier(category)
     if clf is None:
         return None
-    size = get_settings().model_image_size
-    x = describe(model, [cv2.resize(img, (size, size), interpolation=cv2.INTER_AREA)])
+    if scored is not None:
+        x = describe_scored(model, *scored)
+    else:
+        size = get_settings().model_image_size
+        x = describe(model, [cv2.resize(img, (size, size), interpolation=cv2.INTER_AREA)])
     p = clf.predict_proba(x)[0]
     order = np.argsort(-p)
     return {

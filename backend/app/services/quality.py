@@ -45,7 +45,7 @@ def assess(category: str, model, img, prediction) -> dict:
                     severity_score=0.0, severity_level="none", proposed_decision="pass", decision="pass",
                     action=DECISION_ACTION["pass"], needs_review=False, review_status="not_required", final_decision="pass")
 
-    cls = ml.classify(category, model, img)
+    cls = ml.classify(category, model, img, scored=getattr(prediction, "scored", None))
     dtype = cls["defect_type"] if cls else None
     prob = cls["probability"] if cls else None
     raw_area = sum(r.get("area", 0.0) for r in prediction.regions)
@@ -107,14 +107,22 @@ def lot_disposition(assessments: list[QualityAssessment]) -> dict:
     for a in assessments:
         counts[outcome(a)] += 1
     critical = sum(1 for a in assessments if a.severity_level == "critical")
-    fail_rate = counts["fail"] / n
-    if counts["pending"]:
-        status, label = "on_hold", f"On hold: {counts['pending']} part(s) awaiting review"
+    return disposition_from_counts(counts["pass"], counts["fail"], counts["pending"], critical)
+
+
+def disposition_from_counts(passed: int, failed: int, pending: int, critical: int) -> dict:
+    """Lot verdict from outcome counts (lets list endpoints aggregate in SQL instead of loading rows)."""
+    n = passed + failed + pending
+    if n == 0:
+        return {"status": "not_inspected", "label": "Not inspected", "assessed": 0}
+    fail_rate = failed / n
+    if pending:
+        status, label = "on_hold", f"On hold: {pending} part(s) awaiting review"
     elif critical and fail_rate > LOT_AQL:
         status, label = "rejected", "Lot rejected: failure rate above AQL with critical defects"
     elif fail_rate > LOT_AQL:
         status, label = "conditional", "Conditional: 100% sort required before release"
     else:
         status, label = "released", "Lot released"
-    return {"status": status, "label": label, "assessed": n, **counts, "critical": critical,
-            "fail_rate": round(fail_rate, 4), "yield": round(counts["pass"] / n, 4), "aql": LOT_AQL}
+    return {"status": status, "label": label, "assessed": n, "pass": passed, "fail": failed, "pending": pending,
+            "critical": critical, "fail_rate": round(fail_rate, 4), "yield": round(passed / n, 4), "aql": LOT_AQL}

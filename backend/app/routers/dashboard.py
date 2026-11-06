@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session, selectinload
 from app.core.deps import can_view
 from app.db import get_db
 from app.models import Batch, InspectionImage, InspectionStatus, User
-from app.routers.batches import BATCH_LOAD, batch_out
+from app.routers.batches import batch_summaries
 from app.schemas import DashboardStats
 
 router = APIRouter(prefix="/dashboard", tags=["dashboard"])
@@ -30,7 +30,7 @@ def stats(db: Session = Depends(get_db), _: User = Depends(can_view)):
 
     recent_batches = db.scalars(
         select(Batch)
-        .options(*BATCH_LOAD)
+        .options(selectinload(Batch.created_by))
         .order_by(Batch.created_at.desc())
         .limit(8)
     ).all()
@@ -49,5 +49,5 @@ def stats(db: Session = Depends(get_db), _: User = Depends(can_view)):
         by_source=_group_count(db, InspectionImage.source),
         by_ground_truth=_group_count(db, InspectionImage.ground_truth_label),
         uploads_per_day=[{"date": d, "count": c} for d, c in per_day.items()],
-        recent_batches=[batch_out(b) for b in recent_batches],
+        recent_batches=batch_summaries(db, list(recent_batches)),
     )

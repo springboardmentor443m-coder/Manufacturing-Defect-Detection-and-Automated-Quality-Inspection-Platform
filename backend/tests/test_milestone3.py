@@ -80,11 +80,11 @@ def test_pass_decision_without_defect():
 
 
 def test_decision_follows_severity(monkeypatch):
-    monkeypatch.setattr(quality.ml, "classify", lambda *a: {"defect_type": "broken_large", "probability": 0.98, "top": []})
+    monkeypatch.setattr(quality.ml, "classify", lambda *a, **k: {"defect_type": "broken_large", "probability": 0.98, "top": []})
     big = [{"x": .2, "y": .0, "w": .5, "h": .4, "area": .12, "peak": 99}]
     a = quality.assess("bottle", None, None, P(True, 98, big))
     assert a["severity_level"] == "critical" and a["decision"] == "reject" and a["review_status"] == "not_required"
-    monkeypatch.setattr(quality.ml, "classify", lambda *a: {"defect_type": "color", "probability": 0.40, "top": []})
+    monkeypatch.setattr(quality.ml, "classify", lambda *a, **k: {"defect_type": "color", "probability": 0.40, "top": []})
     b = quality.assess("bottle", None, None, P(True, 55, [{"x": .5, "y": .5, "w": .02, "h": .02, "area": .0004, "peak": 55}]))
     assert b["decision"] == "review" and b["review_status"] == "pending" and b["final_decision"] is None
 
