@@ -56,7 +56,7 @@ function Content({ stats }) {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Images captured" value={total} icon={Images} spark={spark} hint="Last 14 days trend" />
         <StatCard label="Inspection batches" value={stats.total_batches} icon={Layers} delay={60} hint={`${Object.keys(stats.by_category).length} product categories`} />
-        <StatCard label="Awaiting detection" value={stats.pending_inspection} icon={Clock} tone="warn" delay={120} hint="Defect model arrives in Milestone 2" />
+        <StatCard label="Awaiting detection" value={stats.pending_inspection} icon={Clock} tone="warn" delay={120} hint="Run inspection on a batch to analyse" />
         <StatCard label="Rejected at intake" value={stats.by_validation.rejected || 0} icon={XCircle} tone="fail" delay={180} hint={`${passRate}% of images passed validation`} />
       </div>
 

@@ -61,6 +61,16 @@ export const api = {
   importDataset: (b) => request('/dataset/import', { method: 'POST', body: b }),
   capture: (b) => request('/camera/capture', { method: 'POST', body: b }),
 
+  // Milestone 2: processing, detection, reports
+  pipeline: (id, params) => request(`/images/${id}/pipeline?${new URLSearchParams(params)}`),
+  models: () => request('/models'),
+  model: (c) => request(`/models/${c}`),
+  trainModel: (c) => request(`/models/${c}/train`, { method: 'POST' }),
+  inspectBatch: (id, rerun = false) => request(`/batches/${id}/inspect?rerun=${rerun}`, { method: 'POST' }),
+  detectionStats: (params = {}) => request(`/dashboard/detection?${new URLSearchParams(params)}`),
+  qualityReport: (params = {}) => request(`/reports/quality?${new URLSearchParams(params)}`),
+  qualityCsv: (params = {}) => request(`/reports/quality.csv?${new URLSearchParams(params)}`, { raw: true }).then((r) => r.blob()),
+
   // Image endpoints need the bearer token, so they are fetched as blobs.
   blob: (path) => request(path, { raw: true }).then((r) => r.blob()),
 }

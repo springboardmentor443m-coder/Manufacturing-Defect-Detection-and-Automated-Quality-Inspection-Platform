@@ -22,7 +22,8 @@ from app.schemas import (
     DatasetImportRequest,
     DatasetSummary,
 )
-from app.services import mvtec
+from app.ml import service as ml
+from app.services import inspection, mvtec
 from app.services.ingest import ingest_image
 from app.services.thumbnails import thumbnail_for
 
@@ -141,4 +142,6 @@ def camera_capture(body: CameraCaptureRequest, db: Session = Depends(get_db), us
             ground_truth_mask_path=_copy_mask(s, batch.id),
         )
     db.commit()
+    if body.auto_inspect and ml.has_model(body.category):
+        inspection.start_batch_inspection(batch.id)
     return batch_out(_load_batch(db, batch.id))

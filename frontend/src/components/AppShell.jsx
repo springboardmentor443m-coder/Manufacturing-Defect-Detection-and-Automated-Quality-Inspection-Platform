@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import {
-  Camera, ChevronsLeft, ChevronsRight, Database, Layers, LayoutDashboard, LogOut, Menu, Search, UploadCloud, Users, X,
+  Activity, BrainCircuit, Camera, ChevronsLeft, ChevronsRight, Database, FileBarChart, Layers, LayoutDashboard, LogOut, Menu,
+  Search, SlidersHorizontal, UploadCloud, Users, X,
 } from 'lucide-react'
 import { ROLE_LABELS, can, useAuth } from '../auth.jsx'
 import Logo from './Logo.jsx'
@@ -10,10 +11,14 @@ import { initials } from './ui.jsx'
 
 export const NAV = [
   { to: '/app', label: 'Overview', icon: LayoutDashboard, show: () => true, group: 'Monitor' },
+  { to: '/app/monitor', label: 'Inspection Monitor', icon: Activity, show: () => true, group: 'Monitor' },
   { to: '/app/batches', label: 'Inspection Batches', icon: Layers, show: () => true, group: 'Monitor' },
+  { to: '/app/reports', label: 'Quality Reports', icon: FileBarChart, show: () => true, group: 'Monitor' },
   { to: '/app/upload', label: 'Upload Images', icon: UploadCloud, show: can.inspect, group: 'Acquire' },
   { to: '/app/dataset', label: 'MVTec Dataset', icon: Database, show: can.inspect, group: 'Acquire' },
   { to: '/app/camera', label: 'Line Camera', icon: Camera, show: can.inspect, group: 'Acquire' },
+  { to: '/app/processing', label: 'Processing Lab', icon: SlidersHorizontal, show: () => true, group: 'Analyse' },
+  { to: '/app/models', label: 'Detection Models', icon: BrainCircuit, show: () => true, group: 'Analyse' },
   { to: '/app/users', label: 'Users & Roles', icon: Users, show: can.manageUsers, group: 'Admin' },
 ]
 

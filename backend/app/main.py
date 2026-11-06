@@ -6,15 +6,16 @@ from sqlalchemy import select
 
 from app.core.config import get_settings
 from app.core.security import hash_password
-from app.db import Base, SessionLocal, engine
+from app.db import Base, SessionLocal, add_missing_columns, engine
 from app.models import Role, User
-from app.routers import auth, batches, dashboard, dataset, users
+from app.routers import auth, batches, dashboard, dataset, detection, processing, users
 
 settings = get_settings()
 
 
 def init_db() -> None:
     Base.metadata.create_all(bind=engine)
+    add_missing_columns()
     settings.storage_dir.mkdir(parents=True, exist_ok=True)
     with SessionLocal() as db:
         if db.scalar(select(User.id).limit(1)) is None:
@@ -44,7 +45,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-for r in (auth.router, users.router, batches.router, dataset.router, dashboard.router):
+for r in (auth.router, users.router, batches.router, dataset.router, dashboard.router, detection.router, processing.router):
     app.include_router(r, prefix=settings.api_prefix)
 
 

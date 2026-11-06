@@ -21,6 +21,7 @@ from app.models import (
     ValidationStatus,
 )
 from app.services.image_validation import validate_image
+from app.services.preprocessing import decode, extract_features
 
 
 def is_duplicate(db: Session, sha256: str) -> bool:
@@ -44,6 +45,9 @@ def ingest_image(
         return None
 
     result = validate_image(data, filename)
+    features = None
+    if result.status != ValidationStatus.rejected:
+        features = extract_features(decode(data))
 
     settings = get_settings()
     rel_path = Path("images") / str(batch.id) / f"{uuid.uuid4().hex}{Path(filename).suffix.lower()}"
@@ -74,6 +78,7 @@ def ingest_image(
             if result.status == ValidationStatus.rejected
             else InspectionStatus.pending
         ),
+        features=features,
         uploaded_by_id=user.id,
     )
     db.add(image)

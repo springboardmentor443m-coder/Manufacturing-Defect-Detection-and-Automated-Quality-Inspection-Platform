@@ -145,6 +145,47 @@ export function AuthImage({ path, className = '', alt = '', style }) {
   return <img src={src} alt={alt} style={style} className={`${className} animate-[fadeUp_.3s_ease-out]`} draggable={false} />
 }
 
+// ---------- detection results ----------
+export function VerdictBadge({ prediction, size = 'sm' }) {
+  if (!prediction) return <span className="chip bg-ink-700/60 text-slate-400 ring-ink-600">not inspected</span>
+  const bad = prediction.is_defective
+  const cls = bad ? 'bg-fail/15 text-fail ring-fail/30' : 'bg-pass/10 text-pass ring-pass/25'
+  return (
+    <span className={`chip ${cls} ${size === 'lg' ? 'text-xs px-3 py-1' : ''}`}>
+      <span className={`h-1.5 w-1.5 rounded-full ${bad ? 'bg-fail' : 'bg-pass'}`} />
+      {bad ? 'DEFECT' : 'PASS'} · {Math.round(prediction.normalized_score)}
+    </span>
+  )
+}
+
+/** Semi-circular gauge, 0–100 with the decision threshold at 50. */
+export function ScoreGauge({ value, size = 160 }) {
+  const v = Math.max(0, Math.min(100, value))
+  const r = size / 2 - 12
+  const cx = size / 2
+  const cy = size / 2
+  const arc = (from, to) => {
+    const a0 = Math.PI * (1 - from / 100)
+    const a1 = Math.PI * (1 - to / 100)
+    return `M ${cx + r * Math.cos(a0)} ${cy - r * Math.sin(a0)} A ${r} ${r} 0 0 1 ${cx + r * Math.cos(a1)} ${cy - r * Math.sin(a1)}`
+  }
+  const bad = v >= 50
+  const color = bad ? '#F43F5E' : v >= 35 ? '#FBBF24' : '#34D399'
+  const needle = Math.PI * (1 - v / 100)
+  return (
+    <svg width={size} height={size / 2 + 22} viewBox={`0 0 ${size} ${size / 2 + 22}`} role="img" aria-label={`Anomaly score ${Math.round(v)} of 100`}>
+      <path d={arc(0, 100)} stroke="#1B2430" strokeWidth="10" fill="none" strokeLinecap="round" />
+      <path d={arc(0, v || 0.01)} stroke={color} strokeWidth="10" fill="none" strokeLinecap="round" />
+      <line x1={cx} y1={cy - r - 9} x2={cx} y2={cy - r + 9} stroke="#94A3B8" strokeWidth="1.5" strokeDasharray="2 2" />
+      <line x1={cx} y1={cy} x2={cx + (r - 18) * Math.cos(needle)} y2={cy - (r - 18) * Math.sin(needle)} stroke="#E2E8F0" strokeWidth="2" strokeLinecap="round" />
+      <circle cx={cx} cy={cy} r="4" fill="#E2E8F0" />
+      <text x={cx} y={cy + 20} textAnchor="middle" fill="#F8FAFC" fontSize="18" fontWeight="600">{Math.round(v)}</text>
+    </svg>
+  )
+}
+
+export const pct = (x, d = 1) => (x == null ? '—' : `${(x * 100).toFixed(d)}%`)
+
 // ---------- formatting ----------
 export const fmtDate = (s) => new Date(s).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 export const fmtBytes = (n) => (n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.round(n / 1024)} KB`)

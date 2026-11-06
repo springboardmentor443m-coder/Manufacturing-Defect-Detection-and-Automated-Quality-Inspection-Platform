@@ -8,6 +8,7 @@ from app.core.deps import can_inspect, can_view
 from app.db import get_db
 from app.models import Batch, BatchStatus, ImageSource, InspectionImage, User, ValidationStatus
 from app.schemas import BatchDetail, BatchOut, ImageOut, UploadResult
+from app.services import inspection
 from app.services.ingest import ingest_image
 from app.services.thumbnails import thumbnail_for
 
@@ -18,8 +19,12 @@ MAX_FILES_PER_UPLOAD = 100
 
 def batch_out(batch: Batch) -> BatchOut:
     counts = {s: 0 for s in ValidationStatus}
+    inspected = defects = 0
     for img in batch.images:
         counts[img.validation_status] += 1
+        if img.prediction is not None:
+            inspected += 1
+            defects += int(img.prediction.is_defective)
     return BatchOut(
         id=batch.id,
         name=batch.name,
@@ -32,15 +37,20 @@ def batch_out(batch: Batch) -> BatchOut:
         valid_count=counts[ValidationStatus.valid],
         warning_count=counts[ValidationStatus.warning],
         rejected_count=counts[ValidationStatus.rejected],
+        inspected_count=inspected,
+        defect_count=defects,
+        inspecting=inspection.is_running(batch.id),
     )
+
+
+BATCH_LOAD = (
+    selectinload(Batch.images).selectinload(InspectionImage.prediction),
+    selectinload(Batch.created_by),
+)
 
 
 def _load_batch(db: Session, batch_id: int) -> Batch:
-    batch = db.scalar(
-        select(Batch)
-        .where(Batch.id == batch_id)
-        .options(selectinload(Batch.images), selectinload(Batch.created_by))
-    )
+    batch = db.scalar(select(Batch).where(Batch.id == batch_id).options(*BATCH_LOAD).execution_options(populate_existing=True))
     if batch is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Batch not found")
     return batch
@@ -100,7 +110,7 @@ def list_batches(
     db: Session = Depends(get_db),
     _: User = Depends(can_view),
 ):
-    q = select(Batch).options(selectinload(Batch.images), selectinload(Batch.created_by))
+    q = select(Batch).options(*BATCH_LOAD)
     if category:
         q = q.where(Batch.product_category == category.lower())
     if source:
@@ -121,8 +131,11 @@ def get_batch(batch_id: int, db: Session = Depends(get_db), _: User = Depends(ca
 @router.delete("/batches/{batch_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_batch(batch_id: int, db: Session = Depends(get_db), _: User = Depends(can_inspect)):
     batch = _load_batch(db, batch_id)
+    if inspection.is_running(batch_id):
+        raise HTTPException(status.HTTP_409_CONFLICT, "Batch is being inspected; try again when it finishes")
     storage = get_settings().storage_dir
     paths = [storage / i.stored_path for i in batch.images]
+    paths += [storage / i.prediction.heatmap_path for i in batch.images if i.prediction and i.prediction.heatmap_path]
     db.delete(batch)
     db.commit()
     for p in paths:

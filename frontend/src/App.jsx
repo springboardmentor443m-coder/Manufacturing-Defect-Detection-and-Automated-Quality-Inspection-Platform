@@ -11,6 +11,10 @@ import BatchDetail from './pages/BatchDetail.jsx'
 import Dataset from './pages/Dataset.jsx'
 import CameraPage from './pages/Camera.jsx'
 import Users from './pages/Users.jsx'
+import Monitor from './pages/Monitor.jsx'
+import Models from './pages/Models.jsx'
+import ProcessingLab from './pages/ProcessingLab.jsx'
+import Reports from './pages/Reports.jsx'
 
 function Protected({ allow = () => true, children }) {
   const { user } = useAuth()
@@ -36,6 +40,10 @@ export default function App() {
       <Route path="/app/dataset" element={<Protected allow={can.inspect}><Dataset /></Protected>} />
       <Route path="/app/camera" element={<Protected allow={can.inspect}><CameraPage /></Protected>} />
       <Route path="/app/users" element={<Protected allow={can.manageUsers}><Users /></Protected>} />
+      <Route path="/app/monitor" element={<Protected><Monitor /></Protected>} />
+      <Route path="/app/models" element={<Protected><Models /></Protected>} />
+      <Route path="/app/processing" element={<Protected><ProcessingLab /></Protected>} />
+      <Route path="/app/reports" element={<Protected><Reports /></Protected>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )
