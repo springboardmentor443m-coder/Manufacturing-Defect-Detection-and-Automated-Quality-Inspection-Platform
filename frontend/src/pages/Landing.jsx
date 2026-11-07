@@ -244,7 +244,6 @@ function SeverityPlayground() {
             <div className="flex justify-between text-sm"><span className="text-slate-300">{l} <span className="text-slate-500">× {w}%</span></span><span className="font-mono text-slate-100 tabular-nums">{s[k]}</span></div>
             <input type="range" min="0" max="100" value={s[k]} onChange={(e) => setS({ ...s, [k]: +e.target.value })}
               className="mt-2 w-full accent-cyan-500" aria-label={l} />
-            <div className="mt-1 h-1 overflow-hidden rounded-full bg-ink-700"><div className="h-full rounded-full bg-signal transition-all duration-200" style={{ width: `${s[k]}%` }} /></div>
           </div>
         ))}
         <div className="rounded-xl border border-ink-700 bg-ink-850 p-3 font-mono text-xs text-slate-400">
