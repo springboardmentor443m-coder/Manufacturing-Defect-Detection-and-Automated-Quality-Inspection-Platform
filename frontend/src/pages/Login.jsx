@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, Eye, EyeOff, Lock, Mail } from 'lucide-react'
 import { useAuth } from '../auth.jsx'
 import { ErrorNote } from '../components/ui.jsx'
 import Logo from '../components/Logo.jsx'
+import ThemeToggle from '../components/ThemeToggle.jsx'
 import InspectionVisual from '../components/InspectionVisual.jsx'
 
 export default function Login() {
@@ -30,7 +31,7 @@ export default function Login() {
       <div className="relative flex flex-col px-6 py-8 sm:px-12">
         <div className="flex items-center justify-between">
           <Logo />
-          <Link to="/" className="flex items-center gap-1.5 text-sm text-slate-400 hover:text-slate-100"><ArrowLeft size={15} />Home</Link>
+          <div className="flex items-center gap-3"><Link to="/" className="flex items-center gap-1.5 text-sm text-slate-400 hover:text-slate-100"><ArrowLeft size={15} />Home</Link><ThemeToggle /></div>
         </div>
         <div className="m-auto w-full max-w-sm py-12 animate-fadeUp">
           <h1 className="text-3xl font-semibold">Welcome back</h1>

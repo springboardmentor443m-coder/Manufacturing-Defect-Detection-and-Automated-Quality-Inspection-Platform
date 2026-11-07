@@ -75,7 +75,7 @@ export default function CameraPage() {
       <div className="grid gap-5 xl:grid-cols-[1fr_340px]">
         <div className="space-y-5">
           {/* live viewport */}
-          <div className="panel relative aspect-video overflow-hidden bg-ink-950">
+          <div data-theme="dark" className="panel relative aspect-video overflow-hidden bg-ink-950">
             <div className="absolute inset-0 grid-bg" />
             {focus ? (
               <div className="absolute inset-0 m-auto aspect-square h-full">
@@ -129,7 +129,7 @@ export default function CameraPage() {
                     <button key={f.id} onClick={() => setFocus(f)}
                       className={`relative overflow-hidden rounded-lg ring-2 transition animate-fadeUp ${focus?.id === f.id ? 'ring-signal' : rej ? 'ring-fail/70' : 'ring-transparent'}`}>
                       <AuthImage path={`/images/${f.id}/thumb`} className="aspect-square w-full object-cover" alt="" />
-                      {bad && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-fuchsia-400 shadow-[0_0_6px_#E879F9]" title="known defective" />}
+                      {bad && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-fuchsia-400 shadow-[0_0_6px_rgb(var(--fuchsia-400))]" title="known defective" />}
                       {f.prediction && <span className={`absolute bottom-0 inset-x-0 py-0.5 text-center font-mono text-[9px] font-semibold ${rej ? 'bg-fail/90 text-white' : 'bg-pass/80 text-ink-950'}`}>{rej ? 'REJECT' : 'PASS'}</span>}
                     </button>
                   )

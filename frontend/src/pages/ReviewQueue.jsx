@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { Ban, CheckCheck, ClipboardCheck, ThumbsUp, Wrench } from 'lucide-react'
 import { api } from '../api'
 import { useToast } from '../components/Toast.jsx'
+import { confetti } from '../effects.js'
 import { AuthImage, DecisionBadge, EmptyState, ErrorNote, LabelBadge, PageHeader, SeverityBadge, Skeleton, fmtDate, fmtType } from '../components/ui.jsx'
 
 const ACTIONS = [
@@ -29,6 +30,7 @@ export default function ReviewQueue() {
       await api.review(it.id, decision, note)
       toast(`Marked ${decision.toUpperCase()}`, { desc: `${it.original_filename} · ${fmtType(it.assessment.defect_type)}` })
       setNote('')
+      if (items.length === 1) { confetti(); toast('Review queue cleared', { desc: 'Every held part has a final decision. Lots can be released.' }) }
       setItems((xs) => xs.filter((x) => x.id !== it.id))
       setActive((a) => Math.max(0, Math.min(a, items.length - 2)))
     } catch (e) { toast('Review failed', { type: 'error', desc: e.message }) }
@@ -81,7 +83,7 @@ export default function ReviewQueue() {
 
           {it && (
             <div className="panel overflow-hidden">
-              <div className="grid gap-px bg-ink-700 lg:grid-cols-2">
+              <div data-theme="dark" className="grid gap-px bg-ink-700 lg:grid-cols-2">
                 <div className="relative bg-ink-950 p-3">
                   <AuthImage key={it.id} path={`/images/${it.id}/file`} className="mx-auto max-h-[52vh] rounded-lg" />
                   <div className="absolute left-5 top-5 rounded bg-ink-950/80 px-2 py-0.5 font-mono text-[10px] text-slate-400">image</div>

@@ -5,12 +5,14 @@ import { AlertTriangle, CheckCircle2, Download, FileBarChart, Info, Printer, XCi
 import { api } from '../api'
 import { useToast } from '../components/Toast.jsx'
 import { EmptyState, ErrorNote, PageHeader, Skeleton, pct } from '../components/ui.jsx'
-import { chartTooltip } from './Dashboard.jsx'
+import { useAxis, useChartTheme } from '../theme.jsx'
 
 const REC = { critical: [XCircle, 'border-fail/30 bg-fail/10 text-rose-200', 'text-fail'], warning: [AlertTriangle, 'border-warn/30 bg-warn/10 text-amber-100', 'text-warn'],
   info: [Info, 'border-signal/25 bg-signal/5 text-slate-200', 'text-signal'], ok: [CheckCircle2, 'border-pass/30 bg-pass/10 text-emerald-100', 'text-pass'] }
 
 export default function Reports() {
+  const c = useChartTheme()
+  const axis = useAxis()
   const toast = useToast()
   const [batches, setBatches] = useState([])
   const [cats, setCats] = useState([])
@@ -84,8 +86,8 @@ export default function Reports() {
                   <ResponsiveContainer>
                     <BarChart data={m.histogram} barCategoryGap={1}>
                       <XAxis dataKey="x0" hide />
-                      <Tooltip {...chartTooltip} labelFormatter={(_, p) => p?.[0] ? `${p[0].payload.x0} – ${p[0].payload.x1}` : ''} />
-                      <Bar dataKey="count" name="Images" fill="#22D3EE" fillOpacity={0.75} radius={[2, 2, 0, 0]} />
+                      <Tooltip {...c.tooltip} labelFormatter={(_, p) => p?.[0] ? `${p[0].payload.x0} – ${p[0].payload.x1}` : ''} />
+                      <Bar dataKey="count" name="Images" fill={c.signal} fillOpacity={0.75} radius={[2, 2, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>

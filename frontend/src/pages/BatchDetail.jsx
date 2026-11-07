@@ -234,7 +234,7 @@ function Lightbox({ images, index, onIndex, onClose, onChanged }) {
   }, [go, onClose])
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-ink-950/95 backdrop-blur-md animate-[fadeUp_.2s_ease-out]" role="dialog" aria-label="Image viewer">
+    <div data-theme="dark" className="fixed inset-0 z-50 flex flex-col bg-ink-950/95 backdrop-blur-md animate-[fadeUp_.2s_ease-out]" role="dialog" aria-label="Image viewer">
       <div className="flex items-center gap-3 border-b border-ink-700 px-4 py-3">
         <div className="min-w-0 flex-1">
           <div className="truncate text-sm font-medium text-slate-100">{img.original_filename}</div>

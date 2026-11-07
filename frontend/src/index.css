@@ -1,40 +1,99 @@
+@import './palette.generated.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+/* ---------- Theme tokens (RGB channels so Tailwind opacity modifiers work) ----------
+   Dark is the default. [data-theme="light"] on <html> switches the app; any element
+   with data-theme="dark" (image viewers, camera feed) stays dark inside a light page. */
+:root, [data-theme="dark"] {
+  --ink-950: 7 9 13;     --ink-900: 11 15 21;   --ink-850: 15 20 27;  --ink-800: 19 26 34;
+  --ink-700: 27 36 48;   --ink-600: 38 49 66;   --ink-500: 58 70 88;
+  --signal: 34 211 238;  --signal-soft: 103 232 249; --signal-dim: 14 116 144;
+  --pass: 52 211 153;    --warn: 251 191 36;    --fail: 244 63 94;
+  --shadow-panel: 0 1px 0 0 rgb(255 255 255 / .04) inset, 0 10px 30px -12px rgb(0 0 0 / .6);
+  --shadow-lift: 0 18px 40px -16px rgb(0 0 0 / .7);
+  --grid-line: 148 163 184 / .06;
+  --glow: 34 211 238;
+  --spot: 34 211 238 / .10;
+  color-scheme: dark;
+}
+[data-theme="light"] {
+  --ink-950: 246 248 251; --ink-900: 255 255 255; --ink-850: 248 250 252; --ink-800: 241 245 249;
+  --ink-700: 226 232 240; --ink-600: 203 213 225; --ink-500: 148 163 184;
+  --signal: 14 116 144;  --signal-soft: 21 94 117; --signal-dim: 103 232 249;  /* cyan-700: 5.4:1 with white button text */
+  --pass: 4 120 87;      --warn: 180 83 9;      --fail: 190 18 60;   /* emerald/amber/rose-700: ≥4.5:1 as text on white */
+  --slate-600: 100 116 139;                    /* faint labels: lift to slate-500 so they stay readable */
+  --shadow-panel: 0 1px 2px rgb(15 23 42 / .04), 0 8px 24px -12px rgb(15 23 42 / .12);
+  --shadow-lift: 0 20px 40px -18px rgb(15 23 42 / .25);
+  --grid-line: 15 23 42 / .05;
+  --glow: 8 145 178;
+  --spot: 8 145 178 / .08;
+  color-scheme: light;
+}
+
 @layer base {
-  html { color-scheme: dark; }
   body { @apply bg-ink-950 text-slate-300 font-sans antialiased; font-feature-settings: 'cv11', 'ss01'; }
   h1, h2, h3 { @apply text-slate-100 tracking-tight; }
-  ::selection { background: rgba(34, 211, 238, .3); }
+  ::selection { background: rgb(var(--signal) / .3); }
   *::-webkit-scrollbar { width: 10px; height: 10px; }
-  *::-webkit-scrollbar-thumb { background: #263142; border-radius: 8px; border: 2px solid #0B0F15; }
+  *::-webkit-scrollbar-thumb { background: rgb(var(--ink-600)); border-radius: 8px; border: 2px solid rgb(var(--ink-900)); }
   *::-webkit-scrollbar-track { background: transparent; }
-  :focus-visible { outline: 2px solid #22D3EE; outline-offset: 2px; }
+  :focus-visible { outline: 2px solid rgb(var(--signal)); outline-offset: 2px; }
+  /* Smooth colour change when the theme flips without View Transitions support */
+  html.theme-anim *, html.theme-anim *::before, html.theme-anim *::after { transition: background-color .35s ease, border-color .35s ease, color .35s ease, fill .35s ease !important; }
 }
 
 @layer components {
   .panel { @apply bg-ink-900/80 border border-ink-700 rounded-2xl shadow-panel backdrop-blur-sm; }
   .panel-pad { @apply panel p-5; }
-  .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition-all duration-150 disabled:opacity-40 disabled:pointer-events-none select-none; }
-  .btn-primary { @apply btn bg-signal text-ink-950 hover:bg-signal-soft active:scale-[.98] shadow-glow; }
+  .btn { @apply relative inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition-all duration-150 active:scale-[.97] disabled:opacity-40 disabled:pointer-events-none select-none; }
+  .btn-primary { @apply btn bg-signal text-ink-950 hover:bg-signal-soft shadow-glow hover:-translate-y-px; }
   .btn-ghost { @apply btn border border-ink-600 text-slate-200 hover:bg-ink-800 hover:border-ink-500; }
   .btn-danger { @apply btn border border-fail/40 text-fail hover:bg-fail/10; }
   .input { @apply w-full rounded-xl border border-ink-600 bg-ink-850 px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 transition focus:outline-none focus:border-signal/60 focus:ring-4 focus:ring-signal/10; }
   .label { @apply block text-xs font-medium uppercase tracking-wider text-slate-400 mb-1.5; }
   .chip { @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium ring-1 ring-inset; }
   .kbd { @apply rounded-md border border-ink-600 bg-ink-800 px-1.5 py-0.5 font-mono text-[10px] text-slate-400; }
-  .grid-bg { background-image: linear-gradient(rgba(148,163,184,.06) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,.06) 1px, transparent 1px); background-size: 40px 40px; }
+  .grid-bg { background-image: linear-gradient(rgb(var(--grid-line)) 1px, transparent 1px), linear-gradient(90deg, rgb(var(--grid-line)) 1px, transparent 1px); background-size: 40px 40px; }
   .skeleton { @apply relative overflow-hidden bg-ink-800 rounded-lg; }
-  .skeleton::after { content: ''; @apply absolute inset-0 -translate-x-full animate-shimmer; background: linear-gradient(90deg, transparent, rgba(255,255,255,.05), transparent); }
+  .skeleton::after { content: ''; @apply absolute inset-0 -translate-x-full animate-shimmer; background: linear-gradient(90deg, transparent, rgb(var(--ink-500) / .12), transparent); }
   .table-base { @apply w-full text-sm; }
   .table-base thead th { @apply text-left text-[11px] font-medium uppercase tracking-wider text-slate-500 pb-3 px-3 first:pl-0; }
   .table-base tbody td { @apply py-3 px-3 first:pl-0 border-t border-ink-700/70; }
+
+  /* Cursor-following spotlight (x/y set by the global pointer listener in effects.js) */
+  .spotlight { position: relative; isolation: isolate; }
+  .spotlight::before {
+    content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: -1; opacity: 0; transition: opacity .3s;
+    background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), rgb(var(--spot)), transparent 45%);
+  }
+  .spotlight:hover::before { opacity: 1; }
+  /* Glowing border that follows the cursor */
+  .spotlight::after {
+    content: ''; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .3s;
+    padding: 1px; -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+    background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), rgb(var(--glow) / .7), transparent 60%);
+  }
+  .spotlight:hover::after { opacity: 1; }
+
+  /* Scroll reveal (class added by useReveal) */
+  .reveal { opacity: 0; transform: translateY(24px); transition: opacity .7s cubic-bezier(.2,.7,.2,1), transform .7s cubic-bezier(.2,.7,.2,1); transition-delay: var(--d, 0ms); }
+  .reveal.in { opacity: 1; transform: none; }
+
+  /* Animated gradient text + animated gradient border */
+  .text-gradient { background-image: linear-gradient(90deg, rgb(var(--signal)), rgb(var(--sky-300)), rgb(var(--indigo-300)), rgb(var(--signal))); background-size: 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; @apply animate-gradient; }
+  .ring-gradient { position: relative; }
+  .ring-gradient::before { content: ''; position: absolute; inset: -2px; border-radius: inherit; z-index: -1; background: linear-gradient(90deg, rgb(var(--signal)), rgb(var(--indigo-400)), rgb(var(--fuchsia-400)), rgb(var(--signal))); background-size: 300% 100%; @apply animate-gradient; filter: blur(6px); opacity: .7; }
 }
+
+/* View-transition circle reveal used by the theme toggle */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 
 @media print {
   body { background: #fff !important; color: #111 !important; }
-  aside, header.sticky { display: none !important; }
+  aside, header.sticky, .no-print { display: none !important; }
   main { padding: 0 !important; max-width: none !important; }
   .lg\:pl-64, .lg\:pl-\[76px\] { padding-left: 0 !important; }
   .panel, .panel-pad { background: #fff !important; border-color: #ddd !important; box-shadow: none !important; }
@@ -44,4 +103,5 @@
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  .reveal { opacity: 1; transform: none; }
 }

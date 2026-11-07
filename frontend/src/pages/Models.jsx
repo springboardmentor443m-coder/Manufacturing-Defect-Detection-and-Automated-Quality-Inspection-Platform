@@ -5,9 +5,8 @@ import { api } from '../api'
 import { can, useAuth } from '../auth.jsx'
 import { useToast } from '../components/Toast.jsx'
 import { AuthImage, ErrorNote, PageHeader, Skeleton, pct } from '../components/ui.jsx'
-import { chartTooltip } from './Dashboard.jsx'
+import { useAxis, useChartTheme } from '../theme.jsx'
 
-const axis = { stroke: '#3A4658', fontSize: 11, tickLine: false, axisLine: false }
 
 export default function Models() {
   const { user } = useAuth()
@@ -66,7 +65,7 @@ function ModelCard({ m, delay, busy, canTrain, onTrain, onOpen }) {
   const running = m.training?.state === 'running'
   const failed = m.training?.state === 'failed'
   return (
-    <div className={`panel overflow-hidden animate-fadeUp ${m.trained ? 'hover:border-signal/40 cursor-pointer' : ''} transition`} style={{ animationDelay: `${delay}ms` }}
+    <div className={`panel spotlight overflow-hidden animate-fadeUp ${m.trained ? 'hover:border-signal/40 cursor-pointer hover:-translate-y-0.5 hover:shadow-lift' : ''} transition-all duration-300`} style={{ animationDelay: `${delay}ms` }}
       onClick={onOpen} role={m.trained ? 'button' : undefined} tabIndex={m.trained ? 0 : undefined} onKeyDown={(e) => e.key === 'Enter' && onOpen()}>
       <div className="flex items-center gap-3 p-4">
         <AuthImage path={`/dataset/${m.category}/preview?kind=defect`} className="h-12 w-12 rounded-xl object-cover ring-1 ring-ink-600" />
@@ -104,6 +103,8 @@ function ModelCard({ m, delay, busy, canTrain, onTrain, onOpen }) {
 }
 
 function ModelDrawer({ category, onClose }) {
+  const c = useChartTheme()
+  const axis = useAxis()
   const [d, setD] = useState(null)
   const [cm, setCm] = useState(null)
   useEffect(() => { api.model(category).then(setD); api.classifierMetrics(category).then(setCm).catch(() => setCm(null)) }, [category])
@@ -122,7 +123,7 @@ function ModelDrawer({ category, onClose }) {
     const put = (arr, key) => arr.forEach((s) => { hist[Math.min(n - 1, Math.floor((s - lo) / w))][key] += 1 })
     put(m.score_distribution.good, 'good'); put(m.score_distribution.defective, 'defective')
   }
-  const c = m?.confusion
+  const conf = m?.confusion
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
@@ -149,14 +150,14 @@ function ModelDrawer({ category, onClose }) {
           <div className="mt-3 h-56 -ml-3">
             <ResponsiveContainer>
               <BarChart data={hist} barCategoryGap={1}>
-                <CartesianGrid stroke="#1B2430" vertical={false} />
+                <CartesianGrid stroke={c.grid} vertical={false} />
                 <XAxis dataKey="x" {...axis} />
                 <YAxis allowDecimals={false} {...axis} width={30} />
-                <Tooltip {...chartTooltip} />
+                <Tooltip {...c.tooltip} />
                 <Legend wrapperStyle={{ fontSize: 11 }} />
                 <Bar dataKey="good" stackId="a" fill="#38BDF8" name="good" />
                 <Bar dataKey="defective" stackId="a" fill="#E879F9" name="defective" radius={[3, 3, 0, 0]} />
-                <ReferenceLine x={hist.reduce((b, h) => (Math.abs(h.x - m.image_threshold) < Math.abs(b - m.image_threshold) ? h.x : b), hist[0]?.x)} stroke="#F8FAFC" strokeDasharray="4 3" label={{ value: 'threshold', fill: '#94A3B8', fontSize: 10, position: 'top' }} />
+                <ReferenceLine x={hist.reduce((b, h) => (Math.abs(h.x - m.image_threshold) < Math.abs(b - m.image_threshold) ? h.x : b), hist[0]?.x)} stroke={c.ref} strokeDasharray="4 3" label={{ value: 'threshold', fill: c.muted, fontSize: 10, position: 'top' }} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -167,11 +168,11 @@ function ModelDrawer({ category, onClose }) {
               <div className="mt-3 grid grid-cols-[auto_1fr_1fr] gap-1.5 text-center text-xs">
                 <div /><div className="text-slate-500">pred. good</div><div className="text-slate-500">pred. defect</div>
                 <div className="pr-2 text-right text-slate-500 self-center">actual good</div>
-                <div className="rounded-lg bg-pass/15 py-3 text-lg font-semibold text-pass">{c.tn}</div>
-                <div className="rounded-lg bg-warn/10 py-3 text-lg font-semibold text-warn">{c.fp}</div>
+                <div className="rounded-lg bg-pass/15 py-3 text-lg font-semibold text-pass">{conf.tn}</div>
+                <div className="rounded-lg bg-warn/10 py-3 text-lg font-semibold text-warn">{conf.fp}</div>
                 <div className="pr-2 text-right text-slate-500 self-center">actual defect</div>
-                <div className="rounded-lg bg-fail/15 py-3 text-lg font-semibold text-fail">{c.fn}</div>
-                <div className="rounded-lg bg-pass/15 py-3 text-lg font-semibold text-pass">{c.tp}</div>
+                <div className="rounded-lg bg-fail/15 py-3 text-lg font-semibold text-fail">{conf.fn}</div>
+                <div className="rounded-lg bg-pass/15 py-3 text-lg font-semibold text-pass">{conf.tp}</div>
               </div>
             </div>
             <div>
@@ -211,7 +212,7 @@ function ModelDrawer({ category, onClose }) {
                       <tr key={c}>
                         <td className="pr-2 text-slate-300">{c.replaceAll('_', ' ')}</td>
                         {row.map((v, j) => <td key={j} className="p-0.5"><div className={`grid h-7 min-w-[36px] place-items-center rounded ${i === j ? 'text-ink-950' : 'text-slate-200'}`}
-                          style={{ background: v ? (i === j ? `rgba(52,211,153,${0.3 + 0.7 * v / tot})` : `rgba(244,63,94,${0.2 + 0.8 * v / tot})`) : '#131A22' }}>{v || ''}</div></td>)}
+                          style={{ background: v ? (i === j ? `rgba(52,211,153,${0.3 + 0.7 * v / tot})` : `rgba(244,63,94,${0.2 + 0.8 * v / tot})`) : 'rgb(var(--ink-800))' }}>{v || ''}</div></td>)}
                         <td className="pl-2 font-mono text-slate-300">{pct(cm.per_class[c].recall, 0)}</td>
                       </tr>
                     )

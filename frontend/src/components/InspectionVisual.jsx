@@ -7,7 +7,7 @@ const DUR = '5s'
 
 export default function InspectionVisual({ compact = false }) {
   return (
-    <div className="relative">
+    <div data-theme="dark" className="relative text-slate-300">
       <div className="absolute -inset-8 bg-signal/10 blur-3xl rounded-full pointer-events-none" />
       <div className={`relative panel overflow-hidden ${compact ? '' : 'grid md:grid-cols-[1fr_260px]'}`}>
         {/* camera view */}

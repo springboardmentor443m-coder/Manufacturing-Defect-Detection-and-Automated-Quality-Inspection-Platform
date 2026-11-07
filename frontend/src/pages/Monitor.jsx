@@ -4,9 +4,8 @@ import { Bar, BarChart, CartesianGrid, ComposedChart, Line, ReferenceLine, Respo
 import { AlertOctagon, BrainCircuit, Gauge, RefreshCw, ScanSearch, ShieldCheck, Timer } from 'lucide-react'
 import { api } from '../api'
 import { AuthImage, EmptyState, ErrorNote, LabelBadge, PageHeader, Skeleton, StatCard, pct, timeAgo } from '../components/ui.jsx'
-import { chartTooltip } from './Dashboard.jsx'
+import { useAxis, useChartTheme } from '../theme.jsx'
 
-const axis = { stroke: '#3A4658', fontSize: 11, tickLine: false, axisLine: false }
 
 export default function Monitor() {
   const [s, setS] = useState(null)
@@ -42,6 +41,8 @@ export default function Monitor() {
 }
 
 function Content({ s }) {
+  const c = useChartTheme()
+  const axis = useAxis()
   const days = s.per_day.map((d) => ({ ...d, day: new Date(d.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }), rate: d.inspected ? +(d.defective / d.inspected * 100).toFixed(1) : null }))
   const gt = s.ground_truth
   return (
@@ -59,12 +60,12 @@ function Content({ s }) {
           <div className="h-64 -ml-3">
             <ResponsiveContainer>
               <ComposedChart data={days}>
-                <CartesianGrid stroke="#1B2430" vertical={false} />
+                <CartesianGrid stroke={c.grid} vertical={false} />
                 <XAxis dataKey="day" {...axis} interval="preserveStartEnd" />
                 <YAxis yAxisId="l" allowDecimals={false} {...axis} width={36} />
                 <YAxis yAxisId="r" orientation="right" domain={[0, 100]} {...axis} width={36} unit="%" />
-                <Tooltip {...chartTooltip} />
-                <Bar yAxisId="l" dataKey="inspected" name="Inspected" fill="#22D3EE" fillOpacity={0.35} radius={[4, 4, 0, 0]} />
+                <Tooltip {...c.tooltip} />
+                <Bar yAxisId="l" dataKey="inspected" name="Inspected" fill={c.signal} fillOpacity={0.35} radius={[4, 4, 0, 0]} />
                 <Line yAxisId="r" dataKey="rate" name="Defect rate %" stroke="#F43F5E" strokeWidth={2} dot={{ r: 2.5, fill: '#F43F5E' }} connectNulls />
               </ComposedChart>
             </ResponsiveContainer>
@@ -97,13 +98,13 @@ function Content({ s }) {
           <div className="h-52 -ml-3">
             <ResponsiveContainer>
               <BarChart data={s.score_histogram.map((h) => ({ ...h, label: h.x0 }))} barCategoryGap={1}>
-                <CartesianGrid stroke="#1B2430" vertical={false} />
+                <CartesianGrid stroke={c.grid} vertical={false} />
                 <XAxis dataKey="label" {...axis} />
                 <YAxis allowDecimals={false} {...axis} width={30} />
-                <Tooltip {...chartTooltip} labelFormatter={(l) => `score ${l}–${l + 5}`} />
-                <ReferenceLine x={50} stroke="#F8FAFC" strokeDasharray="4 3" />
-                <Bar dataKey="count" name="Images" radius={[3, 3, 0, 0]} fill="#22D3EE"
-                  shape={(p) => <rect x={p.x} y={p.y} width={p.width} height={p.height} rx={3} fill={p.payload.x0 >= 50 ? '#F43F5E' : '#22D3EE'} />} />
+                <Tooltip {...c.tooltip} labelFormatter={(l) => `score ${l}–${l + 5}`} />
+                <ReferenceLine x={50} stroke={c.ref} strokeDasharray="4 3" />
+                <Bar dataKey="count" name="Images" radius={[3, 3, 0, 0]} fill={c.signal}
+                  shape={(p) => <rect x={p.x} y={p.y} width={p.width} height={p.height} rx={3} fill={p.payload.x0 >= 50 ? '#F43F5E' : c.signal} />} />
               </BarChart>
             </ResponsiveContainer>
           </div>

@@ -6,9 +6,8 @@ import {
 import { AlertTriangle, ChartPie, ClipboardCheck, RefreshCw, ShieldAlert, Siren, Target } from 'lucide-react'
 import { api } from '../api'
 import { EmptyState, ErrorNote, PageHeader, SEVERITY, Skeleton, StatCard, fmtType, pct } from '../components/ui.jsx'
-import { chartTooltip } from './Dashboard.jsx'
+import { useAxis, useChartTheme } from '../theme.jsx'
 
-const axis = { stroke: '#3A4658', fontSize: 11, tickLine: false, axisLine: false }
 const LEVELS = ['critical', 'high', 'medium', 'low']
 
 export default function Analytics() {
@@ -50,6 +49,8 @@ export default function Analytics() {
 }
 
 function Content({ a, spc, category }) {
+  const c = useChartTheme()
+  const axis = useAxis()
   const [chartCat, setChartCat] = useState(category || Object.keys(spc.charts)[0])
   useEffect(() => { setChartCat(category || Object.keys(spc.charts)[0]) }, [category, spc])
   const chart = spc.charts[chartCat]
@@ -90,14 +91,14 @@ function Content({ a, spc, category }) {
             <div className="h-72 -ml-3">
               <ResponsiveContainer>
                 <ComposedChart data={a.pareto.slice(0, 15).map((p) => ({ ...p, label: fmtType(p.type), cum: +(p.cumulative * 100).toFixed(1) }))} margin={{ bottom: 40 }}>
-                  <CartesianGrid stroke="#1B2430" vertical={false} />
+                  <CartesianGrid stroke={c.grid} vertical={false} />
                   <XAxis dataKey="label" {...axis} angle={-35} textAnchor="end" interval={0} height={60} />
                   <YAxis yAxisId="l" allowDecimals={false} {...axis} width={32} />
                   <YAxis yAxisId="r" orientation="right" domain={[0, 100]} unit="%" {...axis} width={40} />
-                  <Tooltip {...chartTooltip} />
+                  <Tooltip {...c.tooltip} />
                   <ReferenceLine yAxisId="r" y={80} stroke="#FBBF24" strokeDasharray="4 3" label={{ value: '80%', fill: '#FBBF24', fontSize: 10, position: 'right' }} />
                   <Bar yAxisId="l" dataKey="count" name="Defects" fill="#E879F9" radius={[4, 4, 0, 0]} />
-                  <Line yAxisId="r" dataKey="cum" name="Cumulative %" stroke="#22D3EE" strokeWidth={2} dot={{ r: 2.5 }} />
+                  <Line yAxisId="r" dataKey="cum" name="Cumulative %" stroke={c.signal} strokeWidth={2} dot={{ r: 2.5 }} />
                 </ComposedChart>
               </ResponsiveContainer>
             </div>
@@ -109,8 +110,8 @@ function Content({ a, spc, category }) {
             <ResponsiveContainer>
               <BarChart data={sevData} layout="vertical">
                 <XAxis type="number" allowDecimals={false} {...axis} />
-                <YAxis type="category" dataKey="level" {...axis} stroke="#94A3B8" width={64} tickFormatter={(l) => SEVERITY[l].label} />
-                <Tooltip {...chartTooltip} />
+                <YAxis type="category" dataKey="level" {...axis} stroke={c.axisLabel} width={64} tickFormatter={(l) => SEVERITY[l].label} />
+                <Tooltip {...c.tooltip} />
                 <Bar dataKey="count" name="Parts" radius={[0, 5, 5, 0]} barSize={18}>{sevData.map((d) => <Cell key={d.level} fill={SEVERITY[d.level].color} />)}</Bar>
               </BarChart>
             </ResponsiveContainer>
@@ -138,15 +139,15 @@ function Content({ a, spc, category }) {
           <div className="h-64 -ml-3">
             <ResponsiveContainer>
               <LineChart data={chart.points.map((p, i) => ({ ...p, idx: `#${p.batch_id}`, pp: +(p.p * 100).toFixed(1), u: +(p.ucl * 100).toFixed(1), l: +(p.lcl * 100).toFixed(1), c: +(p.center * 100).toFixed(1) }))}>
-                <CartesianGrid stroke="#1B2430" vertical={false} />
+                <CartesianGrid stroke={c.grid} vertical={false} />
                 <XAxis dataKey="idx" {...axis} />
                 <YAxis unit="%" domain={[0, 100]} {...axis} width={44} />
-                <Tooltip {...chartTooltip} formatter={(v, n) => [`${v}%`, n]} labelFormatter={(l, p) => p?.[0] ? `${l} · ${p[0].payload.name} (n=${p[0].payload.n})` : l} />
+                <Tooltip {...c.tooltip} formatter={(v, n) => [`${v}%`, n]} labelFormatter={(l, p) => p?.[0] ? `${l} · ${p[0].payload.name} (n=${p[0].payload.n})` : l} />
                 <Line dataKey="u" name="UCL" stroke="#F43F5E" strokeDasharray="5 4" dot={false} strokeWidth={1.2} type="stepAfter" />
-                <Line dataKey="c" name="Centre" stroke="#64748B" dot={false} strokeWidth={1} />
+                <Line dataKey="c" name="Centre" stroke={c.muted} dot={false} strokeWidth={1} />
                 <Line dataKey="l" name="LCL" stroke="#F43F5E" strokeDasharray="5 4" dot={false} strokeWidth={1.2} type="stepAfter" />
-                <Line dataKey="pp" name="Defect rate" stroke="#22D3EE" strokeWidth={2}
-                  dot={(p) => <circle key={p.index} cx={p.cx} cy={p.cy} r={p.payload.signals.length ? 5 : 3} fill={p.payload.signals.length ? '#F43F5E' : '#22D3EE'} stroke="#0B0F15" strokeWidth={1.5} />} />
+                <Line dataKey="pp" name="Defect rate" stroke={c.signal} strokeWidth={2}
+                  dot={(p) => <circle key={p.index} cx={p.cx} cy={p.cy} r={p.payload.signals.length ? 5 : 3} fill={p.payload.signals.length ? '#F43F5E' : c.signal} stroke={c.dotStroke} strokeWidth={1.5} />} />
               </LineChart>
             </ResponsiveContainer>
           </div>
@@ -159,12 +160,12 @@ function Content({ a, spc, category }) {
           <div className="h-56 -ml-3">
             <ResponsiveContainer>
               <ComposedChart data={a.trend.map((t) => ({ ...t, day: t.date.slice(5), dr: +(t.defect_rate * 100).toFixed(1) }))}>
-                <CartesianGrid stroke="#1B2430" vertical={false} />
+                <CartesianGrid stroke={c.grid} vertical={false} />
                 <XAxis dataKey="day" {...axis} />
                 <YAxis yAxisId="l" unit="%" {...axis} width={40} domain={[0, 100]} />
                 <YAxis yAxisId="r" orientation="right" {...axis} width={32} domain={[0, 100]} />
-                <Tooltip {...chartTooltip} />
-                <Bar yAxisId="l" dataKey="dr" name="Defect rate %" fill="#22D3EE" fillOpacity={0.35} radius={[4, 4, 0, 0]} />
+                <Tooltip {...c.tooltip} />
+                <Bar yAxisId="l" dataKey="dr" name="Defect rate %" fill={c.signal} fillOpacity={0.35} radius={[4, 4, 0, 0]} />
                 <Line yAxisId="r" dataKey="mean_severity" name="Mean severity" stroke="#FB923C" strokeWidth={2} connectNulls dot={{ r: 2.5 }} />
               </ComposedChart>
             </ResponsiveContainer>
@@ -175,13 +176,13 @@ function Content({ a, spc, category }) {
           <div className="h-56 -ml-3">
             <ResponsiveContainer>
               <ScatterChart>
-                <CartesianGrid stroke="#1B2430" />
+                <CartesianGrid stroke={c.grid} />
                 <XAxis type="number" dataKey="area" name="Size score" domain={[0, 100]} {...axis} />
                 <YAxis type="number" dataKey="severity" name="Severity" domain={[0, 100]} {...axis} width={32} />
                 <ZAxis range={[28, 28]} />
-                <Tooltip {...chartTooltip} cursor={{ strokeDasharray: '3 3' }} formatter={(v, n) => [v, n]} />
+                <Tooltip {...c.tooltip} cursor={{ strokeDasharray: '3 3' }} formatter={(v, n) => [v, n]} />
                 {LEVELS.map((lv) => <Scatter key={lv} name={SEVERITY[lv].label} data={a.scatter.filter((s) => s.level === lv)} fill={SEVERITY[lv].color} fillOpacity={0.75} />)}
-                {[40, 60, 80].map((y) => <ReferenceLine key={y} y={y} stroke="#263142" strokeDasharray="3 3" />)}
+                {[40, 60, 80].map((y) => <ReferenceLine key={y} y={y} stroke={c.grid} strokeDasharray="3 3" />)}
               </ScatterChart>
             </ResponsiveContainer>
           </div>
@@ -200,7 +201,7 @@ function Content({ a, spc, category }) {
                   {matrixTypes.map((t) => {
                     const v = a.matrix[c][t] || 0
                     return <td key={t} className="p-0.5"><div title={`${c} · ${fmtType(t)}: ${v}`} className="grid h-6 w-6 place-items-center rounded text-[9px] text-white/90"
-                      style={{ background: v ? `rgba(232,121,249,${0.15 + 0.85 * (v / matrixMax)})` : '#131A22' }}>{v || ''}</div></td>
+                      style={{ background: v ? `rgba(232,121,249,${0.15 + 0.85 * (v / matrixMax)})` : 'rgb(var(--ink-800))' }}>{v || ''}</div></td>
                   })}
                 </tr>
               ))}

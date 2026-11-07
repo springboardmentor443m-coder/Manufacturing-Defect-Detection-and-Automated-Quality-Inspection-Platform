@@ -125,7 +125,7 @@ export default function ProcessingLab() {
                 </table>
               </div>
               <div className="mt-5 grid gap-4 sm:grid-cols-2">
-                {[['Original histogram', result.features_before.histogram16, '#64748B'], ['Processed histogram', result.features_after.histogram16, '#22D3EE']].map(([t, h, c]) => (
+                {[['Original histogram', result.features_before.histogram16, 'rgb(var(--slate-500))'], ['Processed histogram', result.features_after.histogram16, 'rgb(var(--signal))']].map(([t, h, c]) => (
                   <div key={t}>
                     <div className="mb-2 text-xs text-slate-500">{t}</div>
                     <div className="flex h-20 items-end gap-0.5">{h.map((v, i) => <div key={i} className="flex-1 rounded-t" style={{ height: `${(v / Math.max(...h)) * 100}%`, background: c }} />)}</div>

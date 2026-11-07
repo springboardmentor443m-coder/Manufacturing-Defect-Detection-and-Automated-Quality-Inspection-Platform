@@ -43,7 +43,7 @@ export default function Dataset() {
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
             {cats.map((c, i) => (
               <button key={c.name} onClick={() => setSelected(c)}
-                className="group overflow-hidden rounded-2xl border border-ink-700 bg-ink-900 text-left transition hover:-translate-y-0.5 hover:border-signal/50 hover:shadow-glow animate-fadeUp"
+                className="spotlight group overflow-hidden rounded-2xl border border-ink-700 bg-ink-900 text-left transition hover:-translate-y-1 hover:shadow-lift hover:border-signal/50 hover:shadow-glow animate-fadeUp"
                 style={{ animationDelay: `${i * 30}ms` }}>
                 <div className="relative grid aspect-[4/3] grid-cols-2 gap-px bg-ink-700">
                   <AuthImage path={`/dataset/${c.name}/preview?kind=good`} className="h-full w-full object-cover" alt="" />
