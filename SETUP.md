@@ -163,3 +163,4 @@ foreach ($p in 8000, 5173) { Get-NetTCPConnection -LocalPort $p -State Listen -E
 - After any demo, **switch off** (section 6) and tell the user it's off.
 - The branch workflow: `main` is the default and holds everything. `milestone-1` to `milestone-4` are kept as a historical record. Don't rewrite them.
 - More context: `README.md`, `MILESTONE_1–4.md`, `docs/DEPLOYMENT.md`, `docs/TECHNICAL_DOCUMENTATION.md`.
+- Pushing work to the mentor's repository (weekly calendar and procedure) is covered in **`COMMIT.md`**.
