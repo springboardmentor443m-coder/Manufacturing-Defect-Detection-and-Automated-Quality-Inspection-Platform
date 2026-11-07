@@ -55,6 +55,22 @@ These are the principles that shaped every decision:
 | Cloud | **Azure for Students** VM (Ubuntu 24.04, Standard_B2s) for the backend; **Vercel** for the frontend over HTTPS | Free-tier friendly |
 | Dataset | **MVTec AD**: 15 categories, 5,354 images, 73 defect types, pixel masks | The industry benchmark |
 
+### Tech stack choices compared with the brief
+
+| Brief lists | What we used | Why |
+|---|---|---|
+| Python, **FastAPI**, React.js / Next.js, **Tailwind**, **JWT**, **OpenCV**, **NumPy**, **Docker & Compose**, **Git + GitHub**, VS Code, **AWS / Azure** | ✅ Used as listed. The frontend is **React + Vite**: the brief says "React.js **/** Next.js", and a single-page app needs no server rendering. Cloud is **Azure**. | — |
+| **TensorFlow** *and* **PyTorch** | **PyTorch** only | The brief lists both. One framework keeps the Docker image and memory small (it runs on a 4 GB server), and torchvision provides the pretrained ResNet-18 that PatchCore needs. |
+| **CNN models** | **ResNet-18** CNN as the feature extractor for detection *and* classification | ✅ CNN-based, as asked |
+| **YOLO** (object detection) | **PatchCore** anomaly detection, plus **defect boxes** taken from its heatmap | YOLO is *supervised*: it needs thousands of images with labelled boxes. MVTec AD's training split, like a real production line, has **only good parts**. PatchCore learns from good parts alone and still **finds and outlines** defects: 82% of real defects are hit by a predicted box, and pixel AUROC is 97.4%. Adding YOLO later, trained on boxes taken from the MVTec masks, is listed as future work. |
+| **Defect segmentation models** | PatchCore **pixel-level anomaly maps**, shown over the ground-truth masks | Pixel AUROC is **97.4%** (the brief's segmentation requirement, without a separately trained network) |
+| **Scikit-learn** | AUROC, average precision, cross-validation and the classifier written with **NumPy and PyTorch** | Fewer dependencies (pip downloads kept stalling on this network). Every metric has unit tests against known values. |
+| **Pandas** | Python `csv` and NumPy | Reports are small, so a dataframe library wasn't needed |
+| **PostgreSQL** + **MongoDB** | **PostgreSQL** in production, **SQLite** in development. Semi-structured data (defect regions, features, top-3 types) goes in **JSON columns**. | One relational database covers both kinds of data. A second database would add running cost without any benefit at this scale. |
+| **Image augmentation pipeline** | Line-camera **simulation** that adds lighting gain and sensor noise | PatchCore's memory bank doesn't need training-time augmentation. The perturbations stress-test the detector the way a real camera would. |
+| **Postman** | **Postman collection** (`docs/postman/`, all 39 endpoints, auto-login) **plus** Swagger UI at `/docs` and 125 pytest tests | ✅ |
+| Optional logging & monitoring | `X-Response-Time` on every response, a slow-request log, health and readiness endpoints | ✅ |
+
 **Size:** about 5,100 lines of Python (49 files) and about 4,000 lines of React (35 files).
 
 ---
@@ -253,7 +269,7 @@ I built this project with AI pair-programming support from **Claude Code**. Comm
 | Milestone write-ups | [MILESTONE_1.md](MILESTONE_1.md) · [MILESTONE_2.md](MILESTONE_2.md) · [MILESTONE_3.md](MILESTONE_3.md) · [MILESTONE_4.md](MILESTONE_4.md) |
 | Technical deep-dive | [docs/TECHNICAL_DOCUMENTATION.md](docs/TECHNICAL_DOCUMENTATION.md) |
 | Using the app | [docs/USER_GUIDE.md](docs/USER_GUIDE.md) |
-| API | [docs/API_REFERENCE.md](docs/API_REFERENCE.md) |
+| API | [docs/API_REFERENCE.md](docs/API_REFERENCE.md) · [Postman collection](docs/postman/) |
 | Results | [docs/VALIDATION_REPORT.md](docs/VALIDATION_REPORT.md) · [docs/PERFORMANCE.md](docs/PERFORMANCE.md) |
 | Deploying / switching on and off | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) · [SETUP.md](SETUP.md) |
 | Mentor push calendar | [COMMIT.md](COMMIT.md) |
