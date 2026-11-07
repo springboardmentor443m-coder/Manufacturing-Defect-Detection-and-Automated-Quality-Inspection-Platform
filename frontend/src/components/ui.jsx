@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { AlertTriangle, CheckCircle2, XCircle } from 'lucide-react'
 import { api } from '../api'
 
@@ -52,10 +52,10 @@ export function StatCard({ label, value, hint, icon: Icon, tone = 'signal', spar
   const n = useCountUp(value)
   const tones = { signal: 'text-signal bg-signal/10', pass: 'text-pass bg-pass/10', warn: 'text-warn bg-warn/10', fail: 'text-fail bg-fail/10' }
   return (
-    <div className="panel-pad animate-fadeUp group hover:border-ink-600 transition-colors" style={{ animationDelay: `${delay}ms` }}>
+    <div className="panel-pad spotlight animate-fadeUp group transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lift hover:border-ink-600" style={{ animationDelay: `${delay}ms` }}>
       <div className="flex items-start justify-between">
         <div className="text-xs font-medium uppercase tracking-wider text-slate-500">{label}</div>
-        {Icon && <div className={`rounded-lg p-1.5 ${tones[tone]}`}><Icon size={15} /></div>}
+        {Icon && <div className={`rounded-lg p-1.5 transition-transform duration-300 group-hover:scale-110 group-hover:rotate-6 ${tones[tone]}`}><Icon size={15} /></div>}
       </div>
       <div className="mt-3 flex items-end justify-between gap-3">
         <div className="text-3xl font-semibold text-slate-50 tabular-nums">{n.toLocaleString()}</div>
@@ -67,17 +67,18 @@ export function StatCard({ label, value, hint, icon: Icon, tone = 'signal', spar
 }
 
 export function Sparkline({ data, w = 88, h = 28 }) {
+  const gid = useId().replace(/:/g, '')
   const max = Math.max(1, ...data)
   const pts = data.map((d, i) => `${(i / (data.length - 1 || 1)) * w},${h - (d / max) * (h - 2) - 1}`).join(' ')
   return (
     <svg width={w} height={h} className="overflow-visible">
       <defs>
-        <linearGradient id="spark" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0%" stopColor="#22D3EE" stopOpacity=".35" /><stop offset="100%" stopColor="#22D3EE" stopOpacity="0" />
+        <linearGradient id={gid} x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0%" style={{ stopColor: 'rgb(var(--signal))', stopOpacity: 0.35 }} /><stop offset="100%" style={{ stopColor: 'rgb(var(--signal))', stopOpacity: 0 }} />
         </linearGradient>
       </defs>
-      <polygon points={`0,${h} ${pts} ${w},${h}`} fill="url(#spark)" />
-      <polyline points={pts} fill="none" stroke="#22D3EE" strokeWidth="1.5" strokeLinejoin="round" />
+      <polygon points={`0,${h} ${pts} ${w},${h}`} fill={`url(#${gid})`} />
+      <polyline points={pts} fill="none" style={{ stroke: 'rgb(var(--signal))' }} strokeWidth="1.5" strokeLinejoin="round" />
     </svg>
   )
 }
@@ -174,12 +175,12 @@ export function ScoreGauge({ value, size = 160 }) {
   const needle = Math.PI * (1 - v / 100)
   return (
     <svg width={size} height={size / 2 + 22} viewBox={`0 0 ${size} ${size / 2 + 22}`} role="img" aria-label={`Anomaly score ${Math.round(v)} of 100`}>
-      <path d={arc(0, 100)} stroke="#1B2430" strokeWidth="10" fill="none" strokeLinecap="round" />
+      <path d={arc(0, 100)} style={{ stroke: 'rgb(var(--ink-700))' }} strokeWidth="10" fill="none" strokeLinecap="round" />
       <path d={arc(0, v || 0.01)} stroke={color} strokeWidth="10" fill="none" strokeLinecap="round" />
-      <line x1={cx} y1={cy - r - 9} x2={cx} y2={cy - r + 9} stroke="#94A3B8" strokeWidth="1.5" strokeDasharray="2 2" />
-      <line x1={cx} y1={cy} x2={cx + (r - 18) * Math.cos(needle)} y2={cy - (r - 18) * Math.sin(needle)} stroke="#E2E8F0" strokeWidth="2" strokeLinecap="round" />
-      <circle cx={cx} cy={cy} r="4" fill="#E2E8F0" />
-      <text x={cx} y={cy + 20} textAnchor="middle" fill="#F8FAFC" fontSize="18" fontWeight="600">{Math.round(v)}</text>
+      <line x1={cx} y1={cy - r - 9} x2={cx} y2={cy - r + 9} style={{ stroke: 'rgb(var(--slate-400))' }} strokeWidth="1.5" strokeDasharray="2 2" />
+      <line x1={cx} y1={cy} x2={cx + (r - 18) * Math.cos(needle)} y2={cy - (r - 18) * Math.sin(needle)} style={{ stroke: 'rgb(var(--slate-200))' }} strokeWidth="2" strokeLinecap="round" />
+      <circle cx={cx} cy={cy} r="4" style={{ fill: 'rgb(var(--slate-200))' }} />
+      <text x={cx} y={cy + 20} textAnchor="middle" style={{ fill: 'rgb(var(--slate-50))' }} fontSize="18" fontWeight="600">{Math.round(v)}</text>
     </svg>
   )
 }

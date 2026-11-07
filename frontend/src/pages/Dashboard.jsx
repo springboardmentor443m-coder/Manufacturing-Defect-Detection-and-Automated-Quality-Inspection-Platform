@@ -5,15 +5,11 @@ import { AlertTriangle, ArrowRight, Camera, Clock, Database, Images, Layers, Ref
 import { api } from '../api'
 import { can, useAuth } from '../auth.jsx'
 import { EmptyState, ErrorNote, PageHeader, Skeleton, SourceBadge, StatCard, timeAgo } from '../components/ui.jsx'
+import { useAxis, useChartTheme } from '../theme.jsx'
 
 const VCOLORS = { valid: '#34D399', warning: '#FBBF24', rejected: '#F43F5E' }
 const SOURCE_ICON = { upload: UploadCloud, camera: Camera, dataset: Database }
 
-export const chartTooltip = {
-  contentStyle: { background: '#0F141B', border: '1px solid #263142', borderRadius: 12, fontSize: 12, color: '#E2E8F0' },
-  itemStyle: { color: '#E2E8F0' }, labelStyle: { color: '#94A3B8' }, cursor: { fill: 'rgba(34,211,238,.06)' },
-}
-const axis = { stroke: '#3A4658', fontSize: 11, tickLine: false, axisLine: false }
 
 export default function Dashboard() {
   const { user } = useAuth()
@@ -41,6 +37,8 @@ export default function Dashboard() {
 }
 
 function Content({ stats }) {
+  const c = useChartTheme()
+  const axis = useAxis()
   const navigate = useNavigate()
   const validation = Object.entries(stats.by_validation).map(([name, value]) => ({ name, value }))
   const categories = Object.entries(stats.by_category).sort((a, b) => b[1] - a[1]).map(([name, value]) => ({ name, value }))
@@ -68,14 +66,14 @@ function Content({ stats }) {
               <AreaChart data={perDay} margin={{ top: 8, right: 8 }}>
                 <defs>
                   <linearGradient id="intake" x1="0" x2="0" y1="0" y2="1">
-                    <stop offset="0%" stopColor="#22D3EE" stopOpacity={0.35} /><stop offset="100%" stopColor="#22D3EE" stopOpacity={0} />
+                    <stop offset="0%" stopColor={c.signal} stopOpacity={0.35} /><stop offset="100%" stopColor={c.signal} stopOpacity={0} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid stroke="#1B2430" vertical={false} />
+                <CartesianGrid stroke={c.grid} vertical={false} />
                 <XAxis dataKey="day" {...axis} interval="preserveStartEnd" />
                 <YAxis allowDecimals={false} {...axis} width={40} />
-                <Tooltip {...chartTooltip} />
-                <Area type="monotone" dataKey="count" name="Images" stroke="#22D3EE" strokeWidth={2} fill="url(#intake)" activeDot={{ r: 5, strokeWidth: 0, fill: '#67E8F9' }} />
+                <Tooltip {...c.tooltip} />
+                <Area type="monotone" dataKey="count" name="Images" stroke={c.signal} strokeWidth={2} fill="url(#intake)" activeDot={{ r: 5, strokeWidth: 0, fill: c.signalSoft }} />
               </AreaChart>
             </ResponsiveContainer>
           </div>
@@ -89,7 +87,7 @@ function Content({ stats }) {
                 <Pie data={validation} dataKey="value" nameKey="name" innerRadius={52} outerRadius={74} paddingAngle={3} stroke="none">
                   {validation.map((v) => <Cell key={v.name} fill={VCOLORS[v.name]} />)}
                 </Pie>
-                <Tooltip {...chartTooltip} />
+                <Tooltip {...c.tooltip} />
               </PieChart>
             </ResponsiveContainer>
             <div className="pointer-events-none absolute inset-0 grid place-items-center text-center">
@@ -119,9 +117,9 @@ function Content({ stats }) {
             <ResponsiveContainer>
               <BarChart data={categories} layout="vertical" margin={{ left: 10, right: 16 }}>
                 <XAxis type="number" allowDecimals={false} {...axis} />
-                <YAxis type="category" dataKey="name" {...axis} stroke="#94A3B8" width={90} />
-                <Tooltip {...chartTooltip} />
-                <Bar dataKey="value" name="Images" fill="#22D3EE" radius={[0, 6, 6, 0]} barSize={16} className="cursor-pointer"
+                <YAxis type="category" dataKey="name" {...axis} stroke={c.axisLabel} width={90} />
+                <Tooltip {...c.tooltip} />
+                <Bar dataKey="value" name="Images" fill={c.signal} radius={[0, 6, 6, 0]} barSize={16} className="cursor-pointer"
                   onClick={(d) => navigate(`/app/batches?category=${d.name}`)} />
               </BarChart>
             </ResponsiveContainer>

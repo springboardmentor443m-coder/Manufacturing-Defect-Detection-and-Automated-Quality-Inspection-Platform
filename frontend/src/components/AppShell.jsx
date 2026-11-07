@@ -2,11 +2,12 @@ import { useEffect, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import {
   Activity, BrainCircuit, Camera, ChartPie, ClipboardCheck, Factory, ChevronsLeft, ChevronsRight, Database, FileBarChart, Layers, LayoutDashboard, LogOut, Menu,
-  Search, SlidersHorizontal, UploadCloud, Users, X,
+  Keyboard, Search, SlidersHorizontal, UploadCloud, Users, X,
 } from 'lucide-react'
 import { ROLE_LABELS, can, useAuth } from '../auth.jsx'
 import Logo from './Logo.jsx'
 import CommandPalette from './CommandPalette.jsx'
+import ThemeToggle from './ThemeToggle.jsx'
 import { initials } from './ui.jsx'
 
 export const NAV = [
@@ -59,9 +60,9 @@ export default function AppShell({ children }) {
               <NavLink key={to} to={to} end={to === '/app'} title={collapsed ? label : undefined}
                 className={({ isActive }) => `group relative mb-0.5 flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors ${collapsed ? 'justify-center' : ''} ${isActive ? 'bg-signal/10 text-signal' : 'text-slate-400 hover:bg-ink-800 hover:text-slate-100'}`}>
                 {({ isActive }) => (<>
-                  {isActive && <span className="absolute left-0 top-2 bottom-2 w-0.5 rounded-full bg-signal" />}
-                  <Icon size={18} strokeWidth={1.8} />
-                  {!collapsed && <span>{label}</span>}
+                  {isActive && <span className="absolute left-0 top-2 bottom-2 w-0.5 rounded-full bg-signal shadow-glow animate-popIn" />}
+                  <Icon size={18} strokeWidth={1.8} className="shrink-0 transition-transform duration-200 group-hover:scale-110" />
+                  {!collapsed && <span className="transition-transform duration-200 group-hover:translate-x-0.5">{label}</span>}
                 </>)}
               </NavLink>
             ))}
@@ -88,6 +89,11 @@ export default function AppShell({ children }) {
 
   return (
     <div className="min-h-screen">
+      {/* ambient background glows (decorative) */}
+      <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden" aria-hidden="true">
+        <div className="absolute -top-40 right-[10%] h-[480px] w-[480px] rounded-full bg-signal/10 blur-[120px] animate-drift" />
+        <div className="absolute bottom-[-10%] left-[20%] h-[420px] w-[420px] rounded-full bg-indigo-500/10 blur-[120px] animate-drift [animation-delay:-9s]" />
+      </div>
       {/* desktop sidebar */}
       <aside className={`fixed inset-y-0 left-0 z-30 hidden lg:block border-r border-ink-700 bg-ink-900/95 transition-[width] duration-200 ${collapsed ? 'w-[76px]' : 'w-64'}`}>{sidebar}</aside>
       {/* mobile drawer */}
@@ -113,10 +119,13 @@ export default function AppShell({ children }) {
             <Search size={15} /><span className="flex-1 text-left">Jump to…</span><span className="kbd">Ctrl K</span>
           </button>
           <div className="hidden md:flex items-center gap-2 rounded-xl border border-ink-700 px-3 py-2 text-xs text-slate-400">
-            <span className="h-1.5 w-1.5 rounded-full bg-pass shadow-[0_0_8px_#34D399]" />System online
+            <span className="relative flex h-2 w-2"><span className="absolute inset-0 rounded-full bg-pass animate-pulseRing" /><span className="relative h-2 w-2 rounded-full bg-pass" /></span>System online
           </div>
+          <button onClick={() => window.dispatchEvent(new KeyboardEvent('keydown', { key: '?' }))} title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts"
+            className="hidden sm:grid h-9 w-9 place-items-center rounded-xl border border-ink-600 bg-ink-850 text-slate-400 transition hover:border-signal/50 hover:text-signal"><Keyboard size={16} /></button>
+          <ThemeToggle />
         </header>
-        <main className="mx-auto max-w-[1400px] px-4 py-8 sm:px-8">{children}</main>
+        <main key={location.pathname} className="mx-auto max-w-[1400px] px-4 py-8 sm:px-8 animate-pageIn">{children}</main>
       </div>
 
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} items={items} />
