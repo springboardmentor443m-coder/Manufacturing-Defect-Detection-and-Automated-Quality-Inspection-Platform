@@ -50,6 +50,8 @@
 **Technology:**
 - **Backend:** Python 3.12/3.13, FastAPI, SQLAlchemy, PyTorch 2.14 (CPU), torchvision, OpenCV and NumPy
 - **Frontend:** React 18, React Router, Tailwind CSS, Recharts and lucide icons
+  - **Theming:** light and dark mode through CSS variables (`palette.generated.css` mirrors Tailwind shades). `theme.jsx` handles the toggle (View Transitions circular reveal) and chart colours (`useChartTheme`). `data-theme="dark"` scopes keep image viewers dark. Text contrast is checked against WCAG AA.
+  - **Motion:** route transitions, a progress bar, cursor spotlight, scroll-reveal, count-up numbers and 3D tilt (`effects.js`). Everything respects `prefers-reduced-motion`.
 - **Infrastructure:** Docker, Nginx, PostgreSQL and GitHub Actions
 
 ## 3. The ML pipeline

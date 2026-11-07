@@ -11,7 +11,7 @@
 |---|---|:-:|---|
 | 1 | Validate defect detection accuracy and classification quality | ✅ | `backend/scripts/validate.py` → **[docs/VALIDATION_REPORT.md](docs/VALIDATION_REPORT.md)** (full MVTec test split, every metric in the brief) |
 | 2 | Optimise computer vision models and inspection performance | ✅ | Batched inference and shared classifier features: **199 → 118 ms/image (1.7×)**, with results checked to be identical |
-| 3 | Improve dashboard responsiveness and reporting quality | ✅ | SQL-aggregate batch summaries (**8 users: 947 → 163 ms**), loading pages only when opened (**landing JS 740 → 250 KB**), gzip, response-time headers |
+| 3 | Improve dashboard responsiveness and reporting quality | ✅ | SQL-aggregate batch summaries (**8 users: 947 → 163 ms**), loading pages only when opened (**landing JS 740 → 250 KB**), gzip, response-time headers, plus a **UI refresh**: light/dark theme, motion and interaction (section 7b) |
 | 4 | Deploy the platform using Docker and cloud environments | ✅ ready / ⏳ needs your cloud account | Production images, `docker-compose.prod.yml`, one-command **Azure** and **AWS** scripts, a VM installer, CI (see section 5) |
 | 5 | Prepare technical documentation and a presentation | ✅ | `docs/TECHNICAL_DOCUMENTATION.md`, `USER_GUIDE.md`, `API_REFERENCE.md` (generated), `DEPLOYMENT.md`, `PERFORMANCE.md`, and a **15-slide deck** in `docs/presentation/` |
 | 6 | Demonstrate the complete platform | ✅ script ready | **[docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md)**: a 12-minute walkthrough with what to show and say at each step |
@@ -132,6 +132,44 @@ The new ones cover:
 - `scripts/validate.py`, `scripts/benchmark.py` and `scripts/gen_api_docs.py` regenerate the reports, so the docs can't drift from reality
 - The Vite dev proxy uses `127.0.0.1` (avoids the Windows IPv6 delay)
 
+## 7b. UI refresh: light mode, motion and interaction
+
+Added after the milestone review, on the `ui-refresh` branch, then merged into `main`.
+
+| Area | What changed |
+|---|---|
+| **Light / dark theme** | Every colour is now a CSS variable. Light mode mirrors each Tailwind shade (300 ↔ 700…), so existing classes keep their contrast without rewriting pages (`palette.generated.css`). The **theme toggle** sits in the header, landing page and login page, or press **T**. It spreads the new theme out from the click point (View Transitions API), follows the OS setting until you choose, and is applied before first paint, so there's no flash. |
+| **Stays dark on purpose** | The image viewer, line-camera feed, review-queue images and landing hero (`data-theme="dark"` scopes), like photo and video tools |
+| **Charts** | Recharts reads theme colours from `useChartTheme()`, because SVG attributes can't use CSS variables. The gauge and sparkline use CSS variables, so they also follow local dark scopes. |
+| **Motion** | Pages fade in and a thin progress bar runs across the top on navigation. Soft background glows drift slowly. Cards have a cursor-following spotlight and glowing edge, and lift on hover. The sun/moon icon spins in. |
+| **Landing page** | Animated gradient headline, floating hero that tilts toward the cursor, scroll-reveal sections, a **results band that counts up** to the validated numbers, a scrolling strip of the 15 products, and a glowing call-to-action |
+| **Interactive severity calculator** | Four sliders and presets (including the brief's worked example). The score ring, level and decision update live, using the same formula as `services/severity.py`, with the confidence < 70 → REVIEW rule. |
+| **Keyboard** | **?** opens a shortcuts overlay. **G** then a letter jumps to a page: D dashboard, B batches, A analytics, R review, M monitor, P production, U upload, C camera. |
+| **Delight** | A confetti burst when the last part in the review queue is signed off |
+
+**Accessibility, measured not assumed:**
+- Light-mode text contrast was computed from the real palette values:
+  - headings 16.8:1
+  - body text 9.7:1
+  - secondary text 7.1:1
+  - chips 5.2–6.3:1
+  - button text 5.0:1
+- The first pass failed for the pass, warn and fail colours (3.0–3.5:1). They were deepened to emerald, amber and rose 700, and now reach **4.7–5.9:1**, meeting WCAG AA.
+- `prefers-reduced-motion` turns off every animation.
+
+**Checked in Chrome, in both themes:**
+- All 15 console pages: **no console errors and no failed requests**
+- Theme switch, results counters, calculator (the "Unsure model" preset gives 59.4 Medium → REVIEW), image viewer and shortcuts overlay
+
+That check found one real bug. The page-entrance animation left a `transform`/`filter` on `<main>` after it finished. In CSS that makes `<main>` the anchor box for `position: fixed` children, so the **image viewer and drawers were confined to the content area**, and lazy images never loaded. Entrance animations now use fill-mode `backwards`, which looks identical but leaves no styles behind.
+
+**Files:**
+- `frontend/src/theme.jsx`, `effects.js`, `palette.generated.css`
+- `components/ThemeToggle.jsx`, `RouteProgress.jsx`, `ShortcutsOverlay.jsx`
+- `tailwind.config.js` and `index.css` (variable-based palette, motion keyframes)
+- `main.jsx`, `AppShell.jsx`, `Landing.jsx`, `Login.jsx`
+- chart pages switched to `useChartTheme`
+
 ## 8. Files
 ```
 backend/app/main.py                    health/ready, timing middleware, gzip, production safety, v1.0.0
@@ -156,4 +194,4 @@ backend/models/validation.json, benchmark.json
 ```
 
 ## 9. After this milestone
-As planned, all milestone branches get merged into **`main`**, which becomes the default branch. The deploy scripts default to `BRANCH=main`.
+All milestone branches were merged into **`main`**, which is now the default branch. The UI refresh was merged afterwards, and its branch deleted. The deploy scripts default to `BRANCH=main`.

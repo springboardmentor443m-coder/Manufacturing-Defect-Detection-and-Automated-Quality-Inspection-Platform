@@ -10,6 +10,11 @@
 
 Sign in at `/login` with the account your admin created. The **Ctrl + K** command palette jumps to any page or batch.
 
+**Theme and shortcuts:**
+- **Theme:** click the sun/moon button (or press **T**) to switch between light and dark mode. Your choice is remembered; until you pick one, the app follows your computer's setting. Image viewers and the camera feed always stay dark, so defects are easy to see.
+- **Shortcuts:** press **?** for the full list. **G** then a letter jumps to a page: **D** dashboard, **B** batches, **A** analytics, **R** review queue, **M** monitor, **P** production report, **U** upload, **C** camera.
+- **Reduced motion:** if your system is set to reduce motion, the app turns its animations off.
+
 ---
 
 ## Typical workflow
