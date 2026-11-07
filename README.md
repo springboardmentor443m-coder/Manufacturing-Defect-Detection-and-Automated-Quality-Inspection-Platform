@@ -11,6 +11,8 @@ An AI-powered platform for manufacturing defect detection and quality inspection
 
 **Live demo:** https://visioninspect-five.vercel.app (frontend on Vercel, backend on Azure)
 
+> The Azure backend is **switched off between demos** to save student credit. To bring it back, follow **[SETUP.md](SETUP.md)**.
+
 ## Results at a glance
 
 | | |
