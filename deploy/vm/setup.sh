@@ -3,6 +3,7 @@
 #
 #   curl -fsSL https://raw.githubusercontent.com/<you>/infosysspringinternship/main/deploy/vm/setup.sh | bash
 #   # or, after cloning:  bash deploy/vm/setup.sh
+#   # or, with code already uploaded (private repo):  SKIP_CLONE=1 bash deploy/vm/setup.sh
 #
 # Afterwards copy the trained models (and optionally the MVTec dataset) from your machine:
 #   scp -r backend/models/*  <user>@<vm-ip>:~/visioninspect/backend/models/
@@ -19,8 +20,16 @@ if ! command -v docker >/dev/null; then
   sudo usermod -aG docker "$USER"
 fi
 
+echo "==> Swap (2 GB safety net for small VMs while images build)"
+if ! swapon --show | grep -q /swapfile; then
+  sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile >/dev/null && sudo swapon /swapfile
+  echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab >/dev/null
+fi
+
 echo "==> Getting the code ($BRANCH)"
-if [ -d "$APP_DIR/.git" ]; then
+if [ "${SKIP_CLONE:-0}" = "1" ]; then
+  echo "    using code already uploaded to $APP_DIR (private repo)"
+elif [ -d "$APP_DIR/.git" ]; then
   git -C "$APP_DIR" fetch --all && git -C "$APP_DIR" checkout "$BRANCH" && git -C "$APP_DIR" pull
 else
   git clone --branch "$BRANCH" "$REPO_URL" "$APP_DIR"

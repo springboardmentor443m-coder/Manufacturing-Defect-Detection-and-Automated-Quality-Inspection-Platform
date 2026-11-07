@@ -1,48 +1,69 @@
 #!/usr/bin/env bash
-# Deploy VisionInspect AI to an Azure VM with the Azure CLI.
+# Deploy VisionInspect AI to an Azure VM with the Azure CLI (works with Azure for Students).
 #
-# Prerequisites: `az login` (you do this yourself — it opens a browser), an active subscription.
+# Prerequisites: an active subscription and `az login` (you do this yourself — it opens a browser).
 #
-#   bash deploy/azure/deploy.sh                      # defaults below
-#   LOCATION=centralindia VM_SIZE=Standard_B2ms bash deploy/azure/deploy.sh
+#   bash deploy/azure/deploy.sh
+#   LOCATION=southindia VM_SIZE=Standard_B2ms DATA_CATEGORIES="bottle screw" bash deploy/azure/deploy.sh
 #
-# Cost note: Standard_B2ms (2 vCPU, 8 GB) is ~US$60/month while running. Stop it with
-#   az vm deallocate -g $RG -n $VM     and delete everything with   az group delete -n $RG
+# The repository is private, so the code is uploaded from this machine (git archive of HEAD)
+# instead of being cloned on the VM. Trained models are uploaded too, plus a small slice of the
+# MVTec dataset (DATA_CATEGORIES) so dataset import and the line camera work in the demo.
+#
+# Cost: Standard_B2s (2 vCPU, 4 GB) ≈ US$30/month while running — about 3 months on the $100 student
+# credit. STOP it between demos (disk only, a few cents a day):
+#   az vm deallocate -g visioninspect-rg -n visioninspect-vm      ·  start again: az vm start …
+# Delete everything:  az group delete -n visioninspect-rg
 set -euo pipefail
 
 RG="${RG:-visioninspect-rg}"
 LOCATION="${LOCATION:-centralindia}"
 VM="${VM:-visioninspect-vm}"
-VM_SIZE="${VM_SIZE:-Standard_B2ms}"     # 8 GB RAM: PyTorch + Postgres + Nginx comfortably
+VM_SIZE="${VM_SIZE:-Standard_B2s}"
 ADMIN_USER="${ADMIN_USER:-azureuser}"
-BRANCH="${BRANCH:-main}"
+DATA_CATEGORIES="${DATA_CATEGORIES:-bottle metal_nut screw}"
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+SSH_OPTS="-o StrictHostKeyChecking=accept-new -o ServerAliveInterval=30"
 
-az account show >/dev/null || { echo "Run 'az login' first."; exit 1; }
+az account show >/dev/null 2>&1 || { echo "Run 'az login' first."; exit 1; }
 echo "Subscription: $(az account show --query name -o tsv)"
 
 echo "==> Resource group $RG ($LOCATION)"
 az group create -n "$RG" -l "$LOCATION" -o none
 
-echo "==> VM $VM ($VM_SIZE, Ubuntu 24.04)"
-az vm create -g "$RG" -n "$VM" --image Ubuntu2404 --size "$VM_SIZE" \
-  --admin-username "$ADMIN_USER" --generate-ssh-keys --public-ip-sku Standard \
-  --os-disk-size-gb 64 -o none
-az vm open-port -g "$RG" -n "$VM" --port 80 --priority 1010 -o none
+if az vm show -g "$RG" -n "$VM" >/dev/null 2>&1; then
+  echo "==> VM $VM already exists — starting it and updating the code"
+  az vm start -g "$RG" -n "$VM" -o none
+else
+  echo "==> VM $VM ($VM_SIZE, Ubuntu 24.04, 64 GB disk)"
+  az vm create -g "$RG" -n "$VM" --image Ubuntu2404 --size "$VM_SIZE" \
+    --admin-username "$ADMIN_USER" --generate-ssh-keys --public-ip-sku Standard \
+    --os-disk-size-gb 64 -o none
+  az vm open-port -g "$RG" -n "$VM" --port 80 --priority 1010 -o none
+fi
 IP="$(az vm show -d -g "$RG" -n "$VM" --query publicIps -o tsv)"
 echo "    Public IP: $IP"
+for i in $(seq 1 30); do ssh $SSH_OPTS -o ConnectTimeout=10 "$ADMIN_USER@$IP" true 2>/dev/null && break; sleep 10; done
 
-echo "==> Installing Docker + the app on the VM"
-az vm run-command invoke -g "$RG" -n "$VM" --command-id RunShellScript \
-  --scripts "sudo -u $ADMIN_USER BRANCH=$BRANCH bash -c 'curl -fsSL https://raw.githubusercontent.com/tanishasharma1827/infosysspringinternship/$BRANCH/deploy/vm/setup.sh | bash'" \
-  --query "value[0].message" -o tsv | tail -n 5
+echo "==> Uploading code (git HEAD), trained models and dataset slice: $DATA_CATEGORIES"
+TMP="$(mktemp -d)"
+git -C "$ROOT" archive --format=tar.gz -o "$TMP/code.tgz" HEAD
+tar -C "$ROOT/backend" -czf "$TMP/models.tgz" --exclude='*.log' models
+DATA_ARGS=()
+for c in $DATA_CATEGORIES; do [ -d "$ROOT/data/mvtec_anomaly_detection/$c" ] && DATA_ARGS+=("mvtec_anomaly_detection/$c"); done
+[ ${#DATA_ARGS[@]} -gt 0 ] && tar -C "$ROOT/data" -czf "$TMP/data.tgz" "${DATA_ARGS[@]}"
+scp $SSH_OPTS "$TMP"/*.tgz "$ADMIN_USER@$IP:/tmp/"
+rm -rf "$TMP"
+ssh $SSH_OPTS "$ADMIN_USER@$IP" 'set -e; mkdir -p ~/visioninspect/backend ~/visioninspect/data
+  tar -xzf /tmp/code.tgz -C ~/visioninspect
+  tar -xzf /tmp/models.tgz -C ~/visioninspect/backend
+  [ -f /tmp/data.tgz ] && tar -xzf /tmp/data.tgz -C ~/visioninspect/data || true
+  rm -f /tmp/*.tgz'
 
-echo "==> Uploading trained models (backend/models)"
-scp -o StrictHostKeyChecking=accept-new -r "$ROOT/backend/models/"* "$ADMIN_USER@$IP:~/visioninspect/backend/models/"
-ssh "$ADMIN_USER@$IP" "cd ~/visioninspect && sudo docker compose -f docker-compose.prod.yml --env-file .env.production restart backend"
+echo "==> Installing Docker and starting the stack (first build ≈ 10 min)"
+ssh $SSH_OPTS "$ADMIN_USER@$IP" 'cd ~/visioninspect && SKIP_CLONE=1 bash deploy/vm/setup.sh'
 
 echo
 echo "Deployed:  http://$IP/"
 echo "Admin password:  ssh $ADMIN_USER@$IP 'grep FIRST_ADMIN_PASSWORD ~/visioninspect/.env.production'"
-echo "Optional — upload the MVTec dataset for import/camera features (5 GB):"
-echo "  rsync -a $ROOT/data/mvtec_anomaly_detection $ADMIN_USER@$IP:~/visioninspect/data/"
+echo "Stop between demos:  az vm deallocate -g $RG -n $VM"
