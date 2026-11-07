@@ -12,7 +12,7 @@
 | 1 | Validate defect detection accuracy and classification quality | ✅ | `backend/scripts/validate.py` → **[docs/VALIDATION_REPORT.md](docs/VALIDATION_REPORT.md)** (full MVTec test split, every metric in the brief) |
 | 2 | Optimise computer vision models and inspection performance | ✅ | Batched inference and shared classifier features: **199 → 118 ms/image (1.7×)**, with results checked to be identical |
 | 3 | Improve dashboard responsiveness and reporting quality | ✅ | SQL-aggregate batch summaries (**8 users: 947 → 163 ms**), loading pages only when opened (**landing JS 740 → 250 KB**), gzip, response-time headers, plus a **UI refresh**: light/dark theme, motion and interaction (section 7b) |
-| 4 | Deploy the platform using Docker and cloud environments | ✅ ready / ⏳ needs your cloud account | Production images, `docker-compose.prod.yml`, one-command **Azure** and **AWS** scripts, a VM installer, CI (see section 5) |
+| 4 | Deploy the platform using Docker and cloud environments | ✅ **live on Azure + Vercel** | Production images, `docker-compose.prod.yml`, one-command **Azure** and **AWS** scripts, a VM installer, CI (see section 5) |
 | 5 | Prepare technical documentation and a presentation | ✅ | `docs/TECHNICAL_DOCUMENTATION.md`, `USER_GUIDE.md`, `API_REFERENCE.md` (generated), `DEPLOYMENT.md`, `PERFORMANCE.md`, and a **15-slide deck** in `docs/presentation/` |
 | 6 | Demonstrate the complete platform | ✅ script ready | **[docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md)**: a 12-minute walkthrough with what to show and say at each step |
 
@@ -20,7 +20,7 @@
 
 | Criterion | Status |
 |---|:-:|
-| Fully deployed frontend and backend | ✅ Running locally (the dev stack plus a production build). The production Docker stack and cloud scripts are ready. **Cloud go-live needs `az login` or `aws configure` from you.** |
+| Fully deployed frontend and backend | ✅ **Live:** frontend on Vercel at **https://visioninspect-five.vercel.app** (HTTPS), with `/api` proxied to the backend stack (PostgreSQL, FastAPI, Nginx) on an **Azure for Students** VM (India South Central, Standard_B2s) at http://172.198.69.245. All containers are healthy, and the readiness check shows 3 detectors and 3 classifiers loaded. |
 | Model testing and validation completed | ✅ |
 | Documentation and presentation prepared | ✅ |
 | Successful end-to-end platform demonstration completed | ✅ Every flow was checked in the browser; the demo script is ready |

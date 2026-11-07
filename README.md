@@ -9,6 +9,8 @@ An AI-powered platform for manufacturing defect detection and quality inspection
 | 3 | 5–6 | Defect classification, severity scoring, quality control, analytics & SPC | ✅ see [MILESTONE_3.md](MILESTONE_3.md) |
 | 4 | 7–8 | Validation, optimisation, Docker & cloud deployment, CI, documentation, presentation | ✅ see [MILESTONE_4.md](MILESTONE_4.md) |
 
+**Live demo:** https://visioninspect-five.vercel.app (frontend on Vercel, backend on Azure)
+
 ## Results at a glance
 
 | | |

@@ -23,6 +23,25 @@ Browser ──► Nginx (web:80) ──/api──► FastAPI (backend:8000) ─�
 
 ---
 
+## Live deployment
+
+| Part | Where | URL |
+|---|---|---|
+| Website (React, HTTPS) | Vercel, Hobby plan (free) | **https://visioninspect-five.vercel.app** |
+| API, models and database | Azure for Students VM: `visioninspect-vm`, resource group `visioninspect-rg`, India South Central, Standard_B2s (2 vCPU, 4 GB) | http://172.198.69.245 (Vercel proxies `/api/*` here) |
+
+- **Admin password:** a random one generated on the VM. To read it:
+  `ssh -i ~/.ssh/visioninspect_azure azureuser@<ip> "grep FIRST_ADMIN_PASSWORD ~/visioninspect/.env.production"`
+- **Save credit:** run `az vm deallocate -g visioninspect-rg -n visioninspect-vm` between demos, and `az vm start …` to bring it back. The landing page on Vercel stays up while the VM is stopped.
+- **If the VM's IP changes** after a restart:
+  1. run `bash deploy/vercel/configure.sh http://<new-ip>`
+  2. then run `cd frontend && npx vercel deploy --prod`
+
+**What we learned on the student subscription:**
+- Only 5 regions are allowed, and every B-series size is blocked in Central India, so the VM runs in **India South Central**.
+- The Compute and Network providers had to be registered first.
+- Azure CLI's `--generate-ssh-keys` breaks on a Windows user name containing a space, so the script uses its own key.
+
 ## 1. Requirements
 
 - A Linux VM with **8 GB RAM** (PyTorch plus PostgreSQL plus Nginx), 2 vCPUs and a disk of **64 GB or more** (the dataset is 5 GB, plus Docker images).

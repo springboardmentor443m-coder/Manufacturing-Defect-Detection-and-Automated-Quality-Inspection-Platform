@@ -29,3 +29,5 @@ backend-server.err.log
 # Milestone 2 model artifacts (metrics.json files are committed)
 backend/models/**/*.pt
 backend/models/*.log
+deploy-azure.log
+vercel-login.log
