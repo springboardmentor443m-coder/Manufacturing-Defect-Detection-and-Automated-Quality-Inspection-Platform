@@ -1,0 +1,4 @@
+Model,Img_AUROC,Img_Prec,Img_Rec,Img_F1,Misses_FN,FalseAlarms_FP,Pixel_Dice_All,Dice_broken_large,Dice_broken_small,Dice_contamination
+U-Net v2 Frozen (Seed 42),1.0,1.0,1.0,1.0,0,0,0.9118,0.9221,0.9106,0.9027
+U-Net v2 3-Seed Ensemble,1.0,1.0,1.0,1.0,0,0,0.9101,0.9207,0.9147,0.8949
+PatchCore (wide_resnet50_2),1.0,1.0,1.0,1.0,0,0,0.7922,0.8283,0.7673,0.781

@@ -13,6 +13,7 @@ import {
   Users,
   FileBarChart2,
   Cpu,
+  FlaskConical,
 } from "lucide-react";
 
 interface NavItem {
@@ -39,6 +40,12 @@ const navigation: NavItem[] = [
     name: "Upload Images",
     href: "/upload",
     icon: Upload,
+    roles: ["quality_engineer", "supervisor", "admin"],
+  },
+  {
+    name: "Test-set Check",
+    href: "/test-check",
+    icon: FlaskConical,
     roles: ["quality_engineer", "supervisor", "admin"],
   },
   {

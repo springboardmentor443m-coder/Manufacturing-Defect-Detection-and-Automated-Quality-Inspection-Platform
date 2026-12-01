@@ -1,0 +1,6 @@
+category,defect_type,n_images,v1_raw_dice_050,v1_fair_dice_050,v1_fair_dice_030,v2_seed42_dice,v2_seed43_dice,v2_seed44_dice,v2_mean_dice,v2_std_dice,v1_fp_rate,v2_fp_rate
+bottle,broken_large,4,0.6542,0.6542,0.6721,0.9221,0.9114,0.9184,0.9173,0.0044,0.0000,0.0000
+bottle,broken_small,4,0.4853,0.4488,0.5495,0.9107,0.9021,0.9178,0.9102,0.0064,0.0000,0.0000
+bottle,contamination,4,0.371,0.371,0.3836,0.9028,0.8996,0.8887,0.897,0.006,0.0000,0.0000
+bottle,OVERALL_DEFECTIVE,12,0.5035,0.4913,0.5351,0.9118,0.9044,0.9083,0.9082,0.0031,0.0000,0.0000
+bottle,good (normal),31,-,-,-,-,-,-,-,-,0.0000 (thr 0.50) / 0.0000 (fair 0.30),0.0000 +/- 0.0000

@@ -1,0 +1,5 @@
+defect_type,n_images,mean_dice,mean_iou,n_dice_zero,n_empty_pred,fp_rate
+good,30,,,,,0.0
+broken_small,5,,,,,0.0
+broken_large,3,0.9091,0.8336,0.0,0.0,
+contamination,5,0.8996,0.8194,0.0,0.0,

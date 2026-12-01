@@ -1,7 +1,9 @@
+import json
 import math
 from pathlib import Path
 from typing import Any, List, Optional
 import cv2
+import httpx
 import numpy as np
 from fastapi import (
     APIRouter,
@@ -17,7 +19,9 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session, joinedload
 
 from app.api.deps import get_current_active_user, get_db, require_roles
-from app.models.inspection import Inspection, InspectionStatus
+from app.core.config import settings
+from app.models.defect import Defect
+from app.models.inspection import Inspection, InspectionDecision, InspectionStatus
 from app.models.product import Product
 from app.models.user import User
 from app.processing import (
@@ -27,6 +31,8 @@ from app.processing import (
     run_preprocessing_pipeline,
 )
 from app.schemas.inspection import (
+    BatchAnalyzeRequest,
+    BatchAnalyzeResponse,
     BatchUploadResponse,
     InspectionCreate,
     InspectionListResponse,
@@ -78,6 +84,8 @@ def _analyze_image_quality_safe(file_bytes: bytes) -> tuple[Optional[float], Opt
 async def upload_inspection_image(
     file: UploadFile = File(..., description="Inspection image file (JPG, PNG, BMP, TIFF, WebP)"),
     product_id: int = Form(..., description="Target manufactured product ID"),
+    ground_truth_label: Optional[str] = Form(None, description="Optional ground truth: normal or defective"),
+    ground_truth_defect_type: Optional[str] = Form(None, description="Optional ground truth defect type"),
     db: Session = Depends(get_db),
     storage: BaseStorageService = Depends(get_storage_service),
     current_user: User = Depends(
@@ -111,6 +119,9 @@ async def upload_inspection_image(
     # 4. Assess optical quality & extract features
     q_score, q_verdict, q_report = _analyze_image_quality_safe(file_bytes)
 
+    gt_label = ground_truth_label.strip().lower() if ground_truth_label else None
+    gt_defect = ground_truth_defect_type.strip() if ground_truth_defect_type else None
+
     # 5. Create inspection database record with metadata
     inspection = Inspection(
         product_id=product.id,
@@ -129,6 +140,8 @@ async def upload_inspection_image(
         quality_score=q_score,
         quality_verdict=q_verdict,
         quality_report=q_report,
+        ground_truth_label=gt_label,
+        ground_truth_defect_type=gt_defect,
         status=InspectionStatus.PENDING.value,
         decision=None,
         overall_severity=0.0,
@@ -151,6 +164,9 @@ async def upload_inspection_image(
 async def upload_inspection_images_batch(
     files: List[UploadFile] = File(..., description="List of image files to upload"),
     product_id: int = Form(..., description="Target manufactured product ID"),
+    ground_truth_label: Optional[str] = Form(None, description="Optional default ground truth label for all files"),
+    ground_truth_defect_type: Optional[str] = Form(None, description="Optional default defect type for all files"),
+    labels_json: Optional[str] = Form(None, description="Optional JSON map {filename: {label, defect_type}}"),
     db: Session = Depends(get_db),
     storage: BaseStorageService = Depends(get_storage_service),
     current_user: User = Depends(
@@ -168,6 +184,15 @@ async def upload_inspection_images_batch(
             detail=f"Product with ID {product_id} not found.",
         )
 
+    labels_map: dict[str, dict[str, Any]] = {}
+    if labels_json:
+        try:
+            parsed = json.loads(labels_json)
+            if isinstance(parsed, dict):
+                labels_map = parsed
+        except Exception:
+            pass
+
     successful_inspections: List[InspectionOut] = []
     error_items: List[UploadErrorItem] = []
 
@@ -183,6 +208,10 @@ async def upload_inspection_images_batch(
             )
 
             q_score, q_verdict, q_report = _analyze_image_quality_safe(file_bytes)
+
+            per_file_gt = labels_map.get(filename) or labels_map.get(Path(filename).name) or {}
+            gt_label = (per_file_gt.get("label") or ground_truth_label or "").strip().lower() or None
+            gt_defect = (per_file_gt.get("defect_type") or ground_truth_defect_type or "").strip() or None
 
             inspection = Inspection(
                 product_id=product.id,
@@ -201,6 +230,8 @@ async def upload_inspection_images_batch(
                 quality_score=q_score,
                 quality_verdict=q_verdict,
                 quality_report=q_report,
+                ground_truth_label=gt_label,
+                ground_truth_defect_type=gt_defect,
                 status=InspectionStatus.PENDING.value,
                 decision=None,
                 overall_severity=0.0,
@@ -506,3 +537,226 @@ def delete_inspection(
         "message": f"Inspection #{inspection_id} successfully deleted.",
         "id": inspection_id,
     }
+
+
+async def _run_ml_analysis_for_inspection(
+    inspection: Inspection,
+    db: Session,
+    storage: BaseStorageService,
+) -> Inspection:
+    """Call external ML inference service over HTTP and persist results + Defect rows."""
+    raw_bytes = storage.get(inspection.image_path)
+    filename = inspection.original_filename or f"insp_{inspection.id}.png"
+    mime = inspection.mime_type or "image/png"
+    base_url = settings.ML_INFERENCE_URL.rstrip("/")
+
+    try:
+        async with httpx.AsyncClient(timeout=settings.ML_INFERENCE_TIMEOUT_S) as client:
+            resp = await client.post(
+                f"{base_url}/predict",
+                files={"file": (filename, raw_bytes, mime)},
+            )
+            if resp.status_code >= 400:
+                detail = resp.json().get("detail", resp.text) if resp.text else f"HTTP {resp.status_code}"
+                raise HTTPException(
+                    status_code=status.HTTP_502_BAD_GATEWAY,
+                    detail=f"ML inference service error: {detail}",
+                )
+            ml_data = resp.json()
+
+            # Fetch and persist overlay images into backend storage so /uploads/... serves them directly
+            sku = inspection.product.sku if inspection.product else "default"
+            orig_stem = Path(filename).stem
+            overlays_in = ml_data.get("overlays", {})
+            saved_overlays: dict[str, Optional[str]] = {}
+            for key_url, key_path, suffix in [
+                ("unet_mask_url", "unet_mask_path", "unet_mask"),
+                ("patchcore_heatmap_url", "patchcore_heatmap_path", "patchcore_heatmap"),
+                ("combined_url", "combined_path", "combined"),
+            ]:
+                rel_u = overlays_in.get(key_url)
+                if rel_u:
+                    ov_resp = await client.get(f"{base_url}{rel_u}")
+                    if ov_resp.status_code == 200:
+                        stored_p = storage.save(
+                            file_bytes=ov_resp.content,
+                            original_filename=f"insp_{inspection.id}_{orig_stem}_{suffix}.png",
+                            content_type="image/png",
+                            subfolder=f"products/{sku}/overlays",
+                        )
+                        saved_overlays[key_path] = stored_p
+                        saved_overlays[key_url] = storage.get_url(stored_p)
+    except HTTPException:
+        raise
+    except (httpx.ConnectError, httpx.TimeoutException) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=f"ML inference service unavailable at {base_url}: {exc}",
+        )
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=f"Failed to communicate with ML inference service: {exc}",
+        )
+
+    # Map decision PASS/FAIL/REVIEW -> InspectionDecision enum values
+    ml_decision = str(ml_data.get("decision", "REVIEW")).upper()
+    if ml_decision == "PASS":
+        db_decision = InspectionDecision.PASS.value
+    elif ml_decision == "FAIL":
+        db_decision = InspectionDecision.FAIL.value
+    else:
+        db_decision = InspectionDecision.MANUAL_REVIEW.value
+
+    area_pct = float(ml_data.get("mask_area_percent", 0.0))
+    pc_score = float(ml_data.get("patchcore_score", 0.0))
+    if ml_decision == "PASS":
+        overall_sev = 0.0
+    else:
+        overall_sev = round(min(100.0, max(20.0, area_pct * 4.0 + pc_score * 0.5)), 2)
+
+    # Clear prior Defect rows if re-analyzing
+    db.query(Defect).filter(Defect.inspection_id == inspection.id).delete()
+
+    components = ml_data.get("components", [])
+    unet_ov_path = saved_overlays.get("unet_mask_path") or ml_data.get("overlays", {}).get("unet_mask_path")
+    for comp in components:
+        c_area_pct = float(comp.get("area_percent", 0.0))
+        c_conf = float(comp.get("max_prob", ml_data.get("unet_max_prob", 0.5)))
+        c_cent = comp.get("centroid", {"x": 128.0, "y": 128.0})
+        # Distance from image center (128, 128) -> higher location score closer to center
+        dist = math.sqrt((c_cent["x"] - 128.0) ** 2 + (c_cent["y"] - 128.0) ** 2)
+        loc_score = round(max(0.0, min(100.0, 100.0 - (dist / 181.0) * 50.0)), 2)
+        size_score = round(min(100.0, c_area_pct * 8.0), 2)
+        conf_score = round(c_conf * 100.0, 2)
+        dtype_score = 75.0 if ml_decision == "FAIL" else 50.0
+        sev_score = round(
+            size_score * 0.30 + loc_score * 0.25 + dtype_score * 0.25 + conf_score * 0.20,
+            2,
+        )
+        db.add(Defect(
+            inspection_id=inspection.id,
+            defect_type="bottle_anomaly" if ml_decision == "FAIL" else "unet_candidate",
+            confidence=min(1.0, max(0.0, c_conf)),
+            bounding_box=comp.get("bounding_box"),
+            segmentation_mask_path=unet_ov_path,
+            size_score=size_score,
+            location_score=loc_score,
+            defect_type_score=dtype_score,
+            confidence_score=conf_score,
+            severity_score=sev_score,
+        ))
+
+    # If PatchCore flagged an anomaly but U-Net produced 0 connected components, add 1 image-level Defect row
+    if ml_decision == "FAIL" and len(components) == 0:
+        db.add(Defect(
+            inspection_id=inspection.id,
+            defect_type="patchcore_anomaly",
+            confidence=0.9,
+            bounding_box=None,
+            segmentation_mask_path=saved_overlays.get("patchcore_heatmap_path"),
+            size_score=0.0,
+            location_score=50.0,
+            defect_type_score=80.0,
+            confidence_score=90.0,
+            severity_score=round(min(100.0, pc_score), 2),
+        ))
+
+    inspection.status = InspectionStatus.COMPLETED.value
+    inspection.decision = db_decision
+    inspection.overall_severity = overall_sev
+    inspection.ml_analysis = {
+        "decision_raw": ml_decision,
+        "patchcore_score": ml_data.get("patchcore_score"),
+        "patchcore_threshold": ml_data.get("patchcore_threshold"),
+        "patchcore_flag": ml_data.get("patchcore_flag"),
+        "unet_max_prob": ml_data.get("unet_max_prob"),
+        "unet_threshold": ml_data.get("unet_threshold"),
+        "unet_flag": ml_data.get("unet_flag"),
+        "mask_area_px": ml_data.get("mask_area_px"),
+        "mask_area_percent": ml_data.get("mask_area_percent"),
+        "bounding_box": ml_data.get("bounding_box"),
+        "centroid": ml_data.get("centroid"),
+        "connected_component_count": ml_data.get("connected_component_count"),
+        "out_of_domain": ml_data.get("out_of_domain"),
+        "out_of_domain_warning": ml_data.get("out_of_domain_warning"),
+        "model_scope": ml_data.get("model_scope"),
+        "model_versions": ml_data.get("model_versions"),
+        "inference_time_ms": ml_data.get("inference_time_ms"),
+        "overlays": saved_overlays,
+    }
+    db.commit()
+    db.refresh(inspection)
+    return inspection
+
+
+@router.post(
+    "/{inspection_id}/analyze",
+    response_model=InspectionOut,
+    summary="Run AI defect detection & segmentation analysis on an inspection",
+)
+async def analyze_inspection(
+    inspection_id: int,
+    db: Session = Depends(get_db),
+    storage: BaseStorageService = Depends(get_storage_service),
+    current_user: User = Depends(
+        require_roles("quality_engineer", "supervisor", "admin")
+    ),
+) -> Any:
+    inspection = (
+        db.query(Inspection)
+        .options(joinedload(Inspection.product), joinedload(Inspection.defects), joinedload(Inspection.reports))
+        .filter(Inspection.id == inspection_id)
+        .first()
+    )
+    if not inspection:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Inspection record not found.",
+        )
+
+    inspection = await _run_ml_analysis_for_inspection(inspection, db, storage)
+    return _enrich_inspection_out(inspection, storage)
+
+
+@router.post(
+    "/analyze/batch",
+    response_model=BatchAnalyzeResponse,
+    summary="Run AI defect analysis on multiple inspections",
+)
+async def analyze_inspections_batch(
+    payload: BatchAnalyzeRequest,
+    db: Session = Depends(get_db),
+    storage: BaseStorageService = Depends(get_storage_service),
+    current_user: User = Depends(
+        require_roles("quality_engineer", "supervisor", "admin")
+    ),
+) -> Any:
+    completed: List[InspectionOut] = []
+    errors: List[UploadErrorItem] = []
+
+    for insp_id in payload.inspection_ids:
+        inspection = (
+            db.query(Inspection)
+            .options(joinedload(Inspection.product), joinedload(Inspection.defects), joinedload(Inspection.reports))
+            .filter(Inspection.id == insp_id)
+            .first()
+        )
+        if not inspection:
+            errors.append(UploadErrorItem(filename=f"inspection_{insp_id}", error="Inspection not found"))
+            continue
+        try:
+            updated = await _run_ml_analysis_for_inspection(inspection, db, storage)
+            completed.append(_enrich_inspection_out(updated, storage))
+        except HTTPException as he:
+            errors.append(UploadErrorItem(filename=inspection.original_filename or f"inspection_{insp_id}", error=str(he.detail)))
+        except Exception as ex:
+            errors.append(UploadErrorItem(filename=inspection.original_filename or f"inspection_{insp_id}", error=str(ex)))
+
+    return BatchAnalyzeResponse(
+        total=len(payload.inspection_ids),
+        completed=len(completed),
+        failed=len(errors),
+        inspections=completed,
+        errors=errors,
+    )

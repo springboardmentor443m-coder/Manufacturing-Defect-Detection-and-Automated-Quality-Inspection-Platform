@@ -30,6 +30,8 @@ export default function UploadPage() {
   const [files, setFiles] = useState<FileUploadState[]>([]);
   const [isDragging, setIsDragging] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
+  const [groundTruthLabel, setGroundTruthLabel] = useState<string>("");
+  const [groundTruthDefectType, setGroundTruthDefectType] = useState<string>("");
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -112,6 +114,8 @@ export default function UploadPage() {
       const formData = new FormData();
       formData.append("file", fs.file);
       formData.append("product_id", String(selectedProductId));
+      if (groundTruthLabel) formData.append("ground_truth_label", groundTruthLabel);
+      if (groundTruthDefectType.trim()) formData.append("ground_truth_defect_type", groundTruthDefectType.trim());
 
       try {
         const result = await apiUpload<Inspection>("/inspections/upload", formData, {
@@ -244,6 +248,36 @@ export default function UploadPage() {
           <p className="mt-2 inline-flex items-center gap-1 rounded-full border border-slate-700 bg-slate-800 px-3 py-1 text-[11px] font-mono text-slate-400">
             <FileImage className="h-3 w-3" /> JPG · PNG · BMP · TIFF · WebP
           </p>
+        </div>
+
+        {/* Optional Ground Truth Labels */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-xl border border-slate-800 bg-slate-900/60 p-4">
+          <div>
+            <label className="block text-xs font-medium text-slate-400 mb-1">
+              Optional Ground-Truth Label (for evaluation)
+            </label>
+            <select
+              value={groundTruthLabel}
+              onChange={(e) => setGroundTruthLabel(e.target.value)}
+              className="w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-xs text-white"
+            >
+              <option value="">Unspecified</option>
+              <option value="normal">Normal (good)</option>
+              <option value="defective">Defective</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-slate-400 mb-1">
+              Optional Ground-Truth Defect Type
+            </label>
+            <input
+              type="text"
+              placeholder="e.g. broken_large, broken_small, contamination"
+              value={groundTruthDefectType}
+              onChange={(e) => setGroundTruthDefectType(e.target.value)}
+              className="w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-xs text-white placeholder:text-slate-500"
+            />
+          </div>
         </div>
 
         {/* File Queue */}

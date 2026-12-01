@@ -1,0 +1,2 @@
+seed,best_epoch,best_threshold,best_min_area,dice_defective,iou_defective,fp_rate_normal,empty_defective_preds,selection_score,peak_vram_mib,avg_epoch_time_s
+43,26,0.3,100,0.8987,0.8171,0.0,0,0.8987,785.1,12.8

@@ -89,7 +89,10 @@ DEFAULT_CFG = {
     "min_component_area_start": 150,
     "amp": True,
     "tta": True,
+    "category": "bottle",
+    "allow_flip": True,
     "out_dir": "ml/outputs/bottle/unet_v2",
+    "strict_min_epochs_checkpoint": False,
     "version": "2.0-256",
 }
 
@@ -135,7 +138,7 @@ def setup_device():
 # ──────────────────────────────────────────────────────────────────────────────
 # 2. DATA AUGMENTATION (REFLECTION PADDING)
 # ──────────────────────────────────────────────────────────────────────────────
-def build_augmentation(image_size: int, is_train: bool):
+def build_augmentation(image_size: int, is_train: bool, allow_flip: bool = True):
     """
     Builds data augmentation pipeline using Albumentations.
     Uses cv2.BORDER_REFLECT_101 for any operation that pads,
@@ -145,11 +148,16 @@ def build_augmentation(image_size: int, is_train: bool):
     import cv2
 
     if is_train:
-        transforms = A.Compose([
+        ops = [
             A.SmallestMaxSize(max_size=image_size + 32, interpolation=cv2.INTER_LINEAR),
             A.RandomCrop(height=image_size, width=image_size),
-            A.HorizontalFlip(p=0.5),
-            A.VerticalFlip(p=0.5),
+        ]
+        if allow_flip:
+            ops.extend([
+                A.HorizontalFlip(p=0.5),
+                A.VerticalFlip(p=0.5),
+            ])
+        ops.extend([
             A.RandomRotate90(p=0.5),
             A.ShiftScaleRotate(
                 shift_limit=0.05,
@@ -160,7 +168,8 @@ def build_augmentation(image_size: int, is_train: bool):
             ),
             A.RandomBrightnessContrast(brightness_limit=0.15, contrast_limit=0.15, p=0.4),
             A.Normalize(mean=(0.485, 0.456, 0.406), std=(0.229, 0.224, 0.225)),
-        ], additional_targets={"mask": "mask"})
+        ])
+        transforms = A.Compose(ops, additional_targets={"mask": "mask"})
     else:
         transforms = A.Compose([
             A.Resize(height=image_size, width=image_size, interpolation=cv2.INTER_LINEAR),
@@ -175,10 +184,10 @@ def build_augmentation(image_size: int, is_train: bool):
 class BottleDatasetV2(Dataset):
     """Protocol B Dataset with Albumentations augmentation & reflection padding."""
 
-    def __init__(self, manifest_path: Path, image_size: int, is_train: bool = False):
+    def __init__(self, manifest_path: Path, image_size: int, is_train: bool = False, allow_flip: bool = True):
         self.df = pd.read_csv(manifest_path)
         self.image_size = image_size
-        self.transform = build_augmentation(image_size, is_train)
+        self.transform = build_augmentation(image_size, is_train, allow_flip=allow_flip)
         for col in ("image_path", "is_anomaly"):
             if col not in self.df.columns:
                 raise ValueError(f"Manifest {manifest_path} missing column '{col}'")
@@ -385,14 +394,19 @@ def compute_val_metrics_v2(all_probs: list[np.ndarray],
 # ──────────────────────────────────────────────────────────────────────────────
 # 7. TTA (TEST-TIME AUGMENTATION) INFERENCE
 # ──────────────────────────────────────────────────────────────────────────────
-def tta_predict(model, imgs: torch.Tensor, device, use_amp: bool) -> torch.Tensor:
+def tta_predict(model, imgs: torch.Tensor, device, use_amp: bool, allow_flip: bool = True) -> torch.Tensor:
     model.eval()
-    variants = [
-        imgs,
-        torch.flip(imgs, dims=[3]),
-        torch.flip(imgs, dims=[2]),
-        torch.flip(imgs, dims=[2, 3]),
-    ]
+    if allow_flip:
+        variants = [
+            imgs,
+            torch.flip(imgs, dims=[3]),
+            torch.flip(imgs, dims=[2]),
+            torch.flip(imgs, dims=[2, 3]),
+        ]
+    else:
+        # Rotation-only TTA (0, 90, 180, 270 deg) preserves chirality for flip-sensitive categories
+        variants = [torch.rot90(imgs, k=i, dims=[2, 3]) for i in range(4)]
+
     probs_sum = None
     with torch.no_grad():
         for i, var in enumerate(variants):
@@ -400,12 +414,16 @@ def tta_predict(model, imgs: torch.Tensor, device, use_amp: bool) -> torch.Tenso
             with torch.amp.autocast("cuda", enabled=use_amp):
                 logits = model(var)
             probs = torch.sigmoid(logits).cpu()
-            if i == 1:
-                probs = torch.flip(probs, dims=[3])
-            elif i == 2:
-                probs = torch.flip(probs, dims=[2])
-            elif i == 3:
-                probs = torch.flip(probs, dims=[2, 3])
+            if allow_flip:
+                if i == 1:
+                    probs = torch.flip(probs, dims=[3])
+                elif i == 2:
+                    probs = torch.flip(probs, dims=[2])
+                elif i == 3:
+                    probs = torch.flip(probs, dims=[2, 3])
+            else:
+                if i > 0:
+                    probs = torch.rot90(probs, k=-i, dims=[2, 3])
 
             probs_sum = probs if probs_sum is None else probs_sum + probs
 
@@ -414,11 +432,11 @@ def tta_predict(model, imgs: torch.Tensor, device, use_amp: bool) -> torch.Tenso
     return probs_sum / 4.0
 
 
-def tta_predict_loader(model, loader, device, use_amp: bool):
+def tta_predict_loader(model, loader, device, use_amp: bool, allow_flip: bool = True):
     all_probs, all_masks, all_labels, all_fnames, all_defect_types = [], [], [], [], []
     model.eval()
     for imgs, masks, labels, fnames, defect_types in loader:
-        probs = tta_predict(model, imgs, device, use_amp)
+        probs = tta_predict(model, imgs, device, use_amp, allow_flip=allow_flip)
         for i in range(imgs.size(0)):
             all_probs.append(probs[i, 0].numpy())
             all_masks.append(masks[i, 0].numpy())
@@ -583,7 +601,10 @@ def run_seed_training(seed: int, cfg: dict, batch_size: int, device, cuda_avail:
     H = W = image_size
     interior = make_interior_mask(H, W, border_margin)
 
-    out_dir = PROJECT_ROOT / cfg["out_dir"] / f"seed_{seed}"
+    if cfg.get("out_dir_override"):
+        out_dir = PROJECT_ROOT / cfg["out_dir_override"]
+    else:
+        out_dir = PROJECT_ROOT / cfg["out_dir"] / f"seed_{seed}"
     out_dir.mkdir(parents=True, exist_ok=True)
 
     print("\n" + "=" * 65)
@@ -601,12 +622,14 @@ def run_seed_training(seed: int, cfg: dict, batch_size: int, device, cuda_avail:
     if cuda_avail:
         torch.cuda.manual_seed_all(seed)
 
-    manifest_train = PROJECT_ROOT / "ml/manifests/manifest_bottle_train.csv"
-    manifest_val = PROJECT_ROOT / "ml/manifests/manifest_bottle_val.csv"
-    manifest_test = PROJECT_ROOT / "ml/manifests/manifest_bottle_test.csv"
+    category = cfg.get("category", "bottle")
+    allow_flip = cfg.get("allow_flip", True)
+    manifest_train = PROJECT_ROOT / f"ml/manifests/manifest_{category}_train.csv"
+    manifest_val = PROJECT_ROOT / f"ml/manifests/manifest_{category}_val.csv"
+    manifest_test = PROJECT_ROOT / f"ml/manifests/manifest_{category}_test.csv"
 
-    train_ds = BottleDatasetV2(manifest_train, image_size=image_size, is_train=True)
-    val_ds = BottleDatasetV2(manifest_val, image_size=image_size, is_train=False)
+    train_ds = BottleDatasetV2(manifest_train, image_size=image_size, is_train=True, allow_flip=allow_flip)
+    val_ds = BottleDatasetV2(manifest_val, image_size=image_size, is_train=False, allow_flip=allow_flip)
 
     train_labels = train_ds.df["is_anomaly"].astype(int).values
     class_counts = np.bincount(train_labels)
@@ -674,7 +697,7 @@ def run_seed_training(seed: int, cfg: dict, batch_size: int, device, cuda_avail:
         scheduler.step(epoch)
 
         all_probs, all_masks_v, all_labels_v, all_fnames_v, all_defect_types_v = tta_predict_loader(
-            model, val_loader, device, use_amp)
+            model, val_loader, device, use_amp, allow_flip=allow_flip)
 
         d30 = compute_val_metrics_v2(all_probs, all_masks_v, all_labels_v, 0.30, interior,
                                      cfg["min_component_area_start"])["dice_def"]
@@ -705,7 +728,8 @@ def run_seed_training(seed: int, cfg: dict, batch_size: int, device, cuda_avail:
         print(f"{epoch:4d} | {train_loss:7.4f} | {d30:7.4f} | {d40:7.4f} | {d50:7.4f} | "
               f"{m35['fp_rate']:6.4f} | {score:6.4f} | {ep_time:4.0f}s | {peak_vram_mib:5.0f}M")
 
-        if score > best_score:
+        is_eligible = (epoch >= cfg["min_epochs"]) if cfg.get("strict_min_epochs_checkpoint", False) else True
+        if is_eligible and (score > best_score or not best_ckpt.exists()):
             best_score = score
             torch.save({
                 "epoch": epoch,
@@ -717,6 +741,9 @@ def run_seed_training(seed: int, cfg: dict, batch_size: int, device, cuda_avail:
             }, best_ckpt)
             patience_counter = 0
             print(f"       -> [Saved best checkpoint epoch={epoch} score={score:.4f}]")
+        elif not is_eligible and score > best_score:
+            print(f"       -> [Candidate epoch={epoch} score={score:.4f} - waiting for min_epochs={cfg['min_epochs']}]")
+            patience_counter = 0
         else:
             patience_counter += 1
             if epoch >= cfg["min_epochs"] and patience_counter >= cfg["patience"]:
@@ -728,7 +755,7 @@ def run_seed_training(seed: int, cfg: dict, batch_size: int, device, cuda_avail:
     model.load_state_dict(ckpt["model_state_dict"])
 
     all_probs, all_masks_v, all_labels_v, all_fnames_v, all_defect_types_v = tta_predict_loader(
-        model, val_loader, device, use_amp)
+        model, val_loader, device, use_amp, allow_flip=allow_flip)
 
     best_thr, best_min_area, _ = tune_threshold_and_area(
         all_probs, all_masks_v, all_labels_v,
@@ -795,13 +822,13 @@ def run_seed_training(seed: int, cfg: dict, batch_size: int, device, cuda_avail:
     (out_dir / "config.json").write_text(json.dumps(seed_config, indent=2, default=str), encoding="utf-8")
 
     print("\n-- 2-Image Test Smoke Check (No Metrics Recorded) --")
-    test_ds = BottleDatasetV2(manifest_test, image_size=image_size, is_train=False)
+    test_ds = BottleDatasetV2(manifest_test, image_size=image_size, is_train=False, allow_flip=allow_flip)
     smoke_loader = DataLoader(test_ds, batch_size=2, shuffle=False, num_workers=0, collate_fn=collate_fn)
     smoke_dir = out_dir / "test_smoke"
     smoke_dir.mkdir(exist_ok=True)
     with torch.no_grad():
         imgs_test, _, _, fnames_test, _ = next(iter(smoke_loader))
-        probs_test = tta_predict(model, imgs_test, device, use_amp)
+        probs_test = tta_predict(model, imgs_test, device, use_amp, allow_flip=allow_flip)
         preds_test = (probs_test > best_thr).float()
         for idx in range(min(2, preds_test.size(0))):
             pred_arr = (preds_test[idx, 0].numpy() * 255).astype(np.uint8)
@@ -853,6 +880,10 @@ def main():
     parser = argparse.ArgumentParser(description="U-Net v2 Bottle Training (Phase 4A-v2)")
     parser.add_argument("--config", type=str, default="ml/configs/bottle_unet_v2_256.json",
                         help="Path to JSON config file")
+    parser.add_argument("--category", type=str, default=None,
+                        help="MVTec category name (e.g. bottle, metal_nut). Overrides config.")
+    parser.add_argument("--no-flip", action="store_true",
+                        help="Disable horizontal/vertical flip augmentation and flip-based TTA.")
     parser.add_argument("--seed", type=int, default=None,
                         help="Run a specific random seed (e.g. 42, 43, 44). If omitted, runs all seeds in config.")
     parser.add_argument("--epochs", type=int, default=None,
@@ -861,6 +892,10 @@ def main():
                         help="Override mini-batch size.")
     parser.add_argument("--no-amp", action="store_true",
                         help="Disable automatic mixed precision.")
+    parser.add_argument("--out-dir", type=str, default=None,
+                        help="Override output directory (e.g. ml/outputs/bottle/unet_v2/seed_42_full).")
+    parser.add_argument("--strict-min-epochs", action="store_true",
+                        help="Strictly require epoch >= min_epochs before checkpoint is eligible for best.ckpt saving.")
     args = parser.parse_args()
 
     cfg = load_config(args.config)
@@ -873,6 +908,16 @@ def main():
         cfg["batch_size"] = args.batch_size
     if args.no_amp:
         cfg["amp"] = False
+    if args.out_dir is not None:
+        cfg["out_dir_override"] = args.out_dir
+    if args.strict_min_epochs:
+        cfg["strict_min_epochs_checkpoint"] = True
+    if args.category is not None:
+        cfg["category"] = args.category
+        if args.out_dir is None:
+            cfg["out_dir"] = f"ml/outputs/{args.category}/unet_v2"
+    if args.no_flip or cfg.get("category") == "metal_nut":
+        cfg["allow_flip"] = False
 
     device, cuda_avail, dev_name, total_vram_mib = setup_device()
     use_amp = cuda_avail and cfg["amp"]

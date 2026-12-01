@@ -145,7 +145,23 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 
 ---
 
-### 3. Set Up & Start Frontend
+### 3. Start the ML Inference Service (Port 8001)
+
+Open a new terminal in the repository root and run the frozen `bottle` inference service inside the ML `.venv`:
+
+```powershell
+# One-command PowerShell launcher:
+.\start_inference_service.ps1
+
+# Or manually:
+.venv\Scripts\python.exe -m uvicorn ml.inference_service.app:app --host 0.0.0.0 --port 8001
+```
+
+- ML Health Check: [http://localhost:8001/health](http://localhost:8001/health) (verifies SHA-256 hashes of both frozen checkpoints at startup).
+
+---
+
+### 4. Set Up & Start Frontend
 
 Open a new terminal tab and navigate into `frontend`:
 ```powershell

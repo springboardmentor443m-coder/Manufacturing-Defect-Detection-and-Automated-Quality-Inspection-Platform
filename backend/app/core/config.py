@@ -48,6 +48,10 @@ class Settings(BaseSettings):
     # Storage & Uploads
     UPLOAD_DIR: str = "uploads"
     MAX_UPLOAD_SIZE_MB: int = 20
+
+    # ML Inference Service (Phase 5)
+    ML_INFERENCE_URL: str = "http://localhost:8001"
+    ML_INFERENCE_TIMEOUT_S: float = 30.0
     ALLOWED_IMAGE_EXTENSIONS: List[str] = [
         ".jpg",
         ".jpeg",

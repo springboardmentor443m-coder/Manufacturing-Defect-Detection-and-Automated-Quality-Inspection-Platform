@@ -14,6 +14,7 @@ Usage:
 """
 
 import hashlib
+import io
 import json
 import sys
 from pathlib import Path
@@ -21,8 +22,10 @@ from pathlib import Path
 # Ensure UTF-8 output on Windows consoles/pipes
 if sys.platform == "win32":
     try:
-        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-        sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+        if isinstance(sys.stdout, io.TextIOWrapper):
+            sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+        if isinstance(sys.stderr, io.TextIOWrapper):
+            sys.stderr.reconfigure(encoding="utf-8", errors="replace")
     except Exception:
         pass
 
@@ -279,7 +282,9 @@ def main():
 
     # ── Section 2: Load Finished Seeds & Evaluate Defect Breakdown ──
     unet_v2_dir = PROJECT_ROOT / "ml/outputs/bottle/unet_v2"
-    seed_dirs = sorted([d for d in unet_v2_dir.iterdir() if d.is_dir() and d.name.startswith("seed_")])
+    s42_dir = unet_v2_dir / "seed_42_full" if (unet_v2_dir / "seed_42_full" / "best.ckpt").is_file() else unet_v2_dir / "seed_42"
+    candidate_seeds = [s42_dir, unet_v2_dir / "seed_43", unet_v2_dir / "seed_44"]
+    seed_dirs = [d for d in candidate_seeds if d.is_dir() and (d / "best.ckpt").is_file()]
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     val_ds = ValDatasetV2(val_p, image_size=256)

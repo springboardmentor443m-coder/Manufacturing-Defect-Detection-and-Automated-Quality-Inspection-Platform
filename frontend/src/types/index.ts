@@ -137,6 +137,34 @@ export interface PreprocessResponse {
   quality_report: QualityReport;
 }
 
+export interface MLAnalysis {
+  decision_raw?: 'PASS' | 'FAIL' | 'REVIEW';
+  patchcore_score?: number;
+  patchcore_threshold?: number;
+  patchcore_flag?: boolean;
+  unet_max_prob?: number;
+  unet_threshold?: number;
+  unet_flag?: boolean;
+  mask_area_px?: number;
+  mask_area_percent?: number;
+  bounding_box?: { xmin: number; ymin: number; xmax: number; ymax: number } | null;
+  centroid?: { x: number; y: number } | null;
+  connected_component_count?: number;
+  out_of_domain?: boolean;
+  out_of_domain_warning?: string | null;
+  model_scope?: string;
+  model_versions?: { unet?: string; patchcore?: string };
+  inference_time_ms?: { unet_ms?: number; patchcore_ms?: number; total_ms?: number };
+  overlays?: {
+    unet_mask_url?: string;
+    patchcore_heatmap_url?: string;
+    combined_url?: string;
+    unet_mask_path?: string;
+    patchcore_heatmap_path?: string;
+    combined_path?: string;
+  };
+}
+
 export interface Inspection {
   id: number;
   product_id: number;
@@ -154,6 +182,9 @@ export interface Inspection {
   quality_report?: QualityReport | null;
   preprocessing_config?: Record<string, any> | null;
   extra_metadata?: Record<string, any> | null;
+  ground_truth_label?: string | null;
+  ground_truth_defect_type?: string | null;
+  ml_analysis?: MLAnalysis | null;
   status: 'pending' | 'processing' | 'completed' | 'failed';
   decision: 'pass' | 'fail' | 'rework' | 'manual_review' | null;
   overall_severity: number;
@@ -162,6 +193,14 @@ export interface Inspection {
   updated_at: string;
   defects?: Defect[];
   reports?: Report[];
+}
+
+export interface BatchAnalyzeResponse {
+  total: number;
+  completed: number;
+  failed: number;
+  inspections: Inspection[];
+  errors: UploadErrorItem[];
 }
 
 export interface InspectionListResponse {

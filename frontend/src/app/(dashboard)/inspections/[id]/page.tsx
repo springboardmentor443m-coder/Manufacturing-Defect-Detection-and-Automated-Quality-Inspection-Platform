@@ -47,8 +47,10 @@ export default function InspectionDetailPage() {
   const [showFullImage, setShowFullImage] = useState(false);
   const [fullImageUrl, setFullImageUrl] = useState<string | null>(null);
 
-  // View mode: 'side_by_side' | 'original' | 'processed' | 'edges'
-  const [viewMode, setViewMode] = useState<"side_by_side" | "original" | "processed" | "edges">("side_by_side");
+  // View mode: 'side_by_side' | 'original' | 'processed' | 'edges' | 'ai_overlays'
+  const [viewMode, setViewMode] = useState<"side_by_side" | "original" | "processed" | "edges" | "ai_overlays">("side_by_side");
+  const [aiOverlayMode, setAiOverlayMode] = useState<"combined" | "unet" | "patchcore" | "original">("combined");
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
 
   // Preprocessing config state & panel toggle
   const [showPipelineControls, setShowPipelineControls] = useState(false);
@@ -130,6 +132,27 @@ export default function InspectionDetailPage() {
       setError(err?.message || "Failed to run preprocessing");
     } finally {
       setIsPreprocessing(false);
+    }
+  };
+
+  const handleAnalyzeAI = async () => {
+    if (!inspection) return;
+    setIsAnalyzing(true);
+    setError(null);
+    setSuccessMsg(null);
+    try {
+      const updated = await apiRequest<Inspection>(`/inspections/${inspection.id}/analyze`, {
+        method: "POST",
+      });
+      setInspection(updated);
+      setViewMode("ai_overlays");
+      setAiOverlayMode("combined");
+      setSuccessMsg(`AI Analysis complete — Decision: ${updated.ml_analysis?.decision_raw || updated.decision?.toUpperCase()}`);
+      setTimeout(() => setSuccessMsg(null), 5000);
+    } catch (err: any) {
+      setError(err?.message || "Failed to run AI analysis");
+    } finally {
+      setIsAnalyzing(false);
     }
   };
 
@@ -247,6 +270,25 @@ export default function InspectionDetailPage() {
   return (
     <ProtectedRoute allowedRoles={["quality_engineer", "supervisor", "admin"]}>
       <div className="space-y-6">
+        {/* Model Scope Banner */}
+        <div className="flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-200">
+          <AlertCircle className="h-4 w-4 shrink-0 text-amber-400" />
+          <span>
+            <strong>Model Scope Notice:</strong> Trained and validated on MVTec AD bottle images only. Results on other products or camera setups are not reliable.
+          </span>
+        </div>
+
+        {/* Out-of-Domain Warning */}
+        {inspection.ml_analysis?.out_of_domain && (
+          <div className="flex items-center gap-2 rounded-lg border border-rose-500/40 bg-rose-500/15 px-4 py-3 text-xs text-rose-200">
+            <ShieldAlert className="h-5 w-5 shrink-0 text-rose-400" />
+            <div>
+              <strong className="text-rose-300">Out-of-Domain Image Warning:</strong>{" "}
+              {inspection.ml_analysis.out_of_domain_warning || "PatchCore score is far outside the bottle validation range."}
+            </div>
+          </div>
+        )}
+
         {/* Alerts */}
         {error && (
           <div className="flex items-center gap-2 rounded-lg border border-rose-500/30 bg-rose-500/10 p-4 text-xs text-rose-300">
@@ -295,6 +337,15 @@ export default function InspectionDetailPage() {
               <Sliders className="h-3.5 w-3.5 text-sky-400" />
               <span>Pipeline Settings</span>
               {showPipelineControls ? <ChevronUp className="h-3.5 w-3.5 ml-1" /> : <ChevronDown className="h-3.5 w-3.5 ml-1" />}
+            </button>
+
+            <button
+              onClick={handleAnalyzeAI}
+              disabled={isAnalyzing}
+              className="flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white shadow-lg shadow-emerald-600/20 hover:bg-emerald-500 disabled:opacity-50 transition"
+            >
+              <Cpu className={`h-3.5 w-3.5 ${isAnalyzing ? "animate-pulse" : ""}`} />
+              {isAnalyzing ? "Analyzing..." : "Analyze"}
             </button>
 
             <button
@@ -640,6 +691,19 @@ export default function InspectionDetailPage() {
         {/* View Switcher Tabs */}
         <div className="flex items-center justify-between border-b border-slate-800 pb-2">
           <div className="flex items-center gap-1 sm:gap-2">
+            {inspection.ml_analysis && (
+              <button
+                onClick={() => setViewMode("ai_overlays")}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition ${
+                  viewMode === "ai_overlays"
+                    ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/40"
+                    : "text-slate-400 hover:text-white hover:bg-slate-800"
+                }`}
+              >
+                <Cpu className="h-3.5 w-3.5" />
+                AI Overlays &amp; Metrics
+              </button>
+            )}
             <button
               onClick={() => setViewMode("side_by_side")}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition ${
@@ -693,7 +757,144 @@ export default function InspectionDetailPage() {
         </div>
 
         {/* Image Display Area */}
-        {viewMode === "side_by_side" ? (
+        {viewMode === "ai_overlays" && inspection.ml_analysis ? (
+          <div className="space-y-4">
+            {/* Overlay Mode Toggles */}
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900/60 p-3">
+              <div className="flex flex-wrap items-center gap-2">
+                {(
+                  [
+                    { id: "combined", label: "Combined Overlay" },
+                    { id: "unet", label: "U-Net Mask Overlay" },
+                    { id: "patchcore", label: "PatchCore Heatmap" },
+                    { id: "original", label: "Original Image" },
+                  ] as const
+                ).map((t) => (
+                  <button
+                    key={t.id}
+                    onClick={() => setAiOverlayMode(t.id)}
+                    className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+                      aiOverlayMode === t.id
+                        ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40"
+                        : "bg-slate-800 text-slate-400 hover:text-white"
+                    }`}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+              {(() => {
+                const rawDec = inspection.ml_analysis?.decision_raw || (inspection.decision === "pass" ? "PASS" : inspection.decision === "fail" ? "FAIL" : "REVIEW");
+                const cls =
+                  rawDec === "PASS"
+                    ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40"
+                    : rawDec === "FAIL"
+                    ? "bg-rose-500/20 text-rose-300 border-rose-500/40"
+                    : "bg-amber-500/20 text-amber-300 border-amber-500/40";
+                return (
+                  <span className={`rounded-full border px-3 py-1 text-xs font-bold tracking-wider ${cls}`}>
+                    DECISION: {rawDec}
+                  </span>
+                );
+              })()}
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+              {/* Visual Overlay Box */}
+              <div className="lg:col-span-2 rounded-xl border border-slate-800 bg-slate-950 flex items-center justify-center min-h-[400px] p-4">
+                {(() => {
+                  const ov = inspection.ml_analysis?.overlays;
+                  const targetSrc =
+                    aiOverlayMode === "original"
+                      ? originalImgSrc
+                      : aiOverlayMode === "unet"
+                      ? getImageUrl(ov?.unet_mask_url)
+                      : aiOverlayMode === "patchcore"
+                      ? getImageUrl(ov?.patchcore_heatmap_url)
+                      : getImageUrl(ov?.combined_url);
+                  return targetSrc ? (
+                    <img
+                      src={targetSrc}
+                      alt={aiOverlayMode}
+                      className="max-h-[480px] w-auto object-contain cursor-pointer rounded"
+                      onClick={() => openFullscreen(targetSrc)}
+                    />
+                  ) : (
+                    <span className="text-xs text-slate-500">Overlay image unavailable</span>
+                  );
+                })()}
+              </div>
+
+              {/* AI Metrics Panel */}
+              <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4 space-y-3 text-xs">
+                <h3 className="text-sm font-semibold text-white border-b border-slate-800 pb-2">
+                  Bottle AI Inspection Metrics
+                </h3>
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="rounded-lg bg-slate-950/60 p-2.5 border border-slate-800">
+                    <div className="text-slate-400">PatchCore Score</div>
+                    <div className="text-base font-bold text-white font-mono">
+                      {inspection.ml_analysis.patchcore_score?.toFixed(2) ?? "—"}
+                    </div>
+                    <div className="text-[10px] text-slate-500">
+                      Thr: {inspection.ml_analysis.patchcore_threshold} ({inspection.ml_analysis.patchcore_flag ? "FLAG" : "OK"})
+                    </div>
+                  </div>
+                  <div className="rounded-lg bg-slate-950/60 p-2.5 border border-slate-800">
+                    <div className="text-slate-400">U-Net Max Prob</div>
+                    <div className="text-base font-bold text-white font-mono">
+                      {inspection.ml_analysis.unet_max_prob?.toFixed(4) ?? "—"}
+                    </div>
+                    <div className="text-[10px] text-slate-500">
+                      Thr: {inspection.ml_analysis.unet_threshold} ({inspection.ml_analysis.unet_flag ? "FLAG" : "OK"})
+                    </div>
+                  </div>
+                  <div className="rounded-lg bg-slate-950/60 p-2.5 border border-slate-800">
+                    <div className="text-slate-400">Mask Area</div>
+                    <div className="text-base font-bold text-white font-mono">
+                      {inspection.ml_analysis.mask_area_px ?? 0} px
+                    </div>
+                    <div className="text-[10px] text-slate-500">
+                      {inspection.ml_analysis.mask_area_percent?.toFixed(2) ?? "0.00"}% of image
+                    </div>
+                  </div>
+                  <div className="rounded-lg bg-slate-950/60 p-2.5 border border-slate-800">
+                    <div className="text-slate-400">Components</div>
+                    <div className="text-base font-bold text-white font-mono">
+                      {inspection.ml_analysis.connected_component_count ?? 0}
+                    </div>
+                    <div className="text-[10px] text-slate-500">min 100 px, 4px margin</div>
+                  </div>
+                </div>
+                <div className="space-y-1.5 pt-2 border-t border-slate-800 font-mono text-[11px] text-slate-300">
+                  <div>
+                    <span className="text-slate-500">BBox:</span>{" "}
+                    {inspection.ml_analysis.bounding_box
+                      ? `[${inspection.ml_analysis.bounding_box.xmin}, ${inspection.ml_analysis.bounding_box.ymin}, ${inspection.ml_analysis.bounding_box.xmax}, ${inspection.ml_analysis.bounding_box.ymax}]`
+                      : "None"}
+                  </div>
+                  <div>
+                    <span className="text-slate-500">Centroid:</span>{" "}
+                    {inspection.ml_analysis.centroid
+                      ? `(${inspection.ml_analysis.centroid.x}, ${inspection.ml_analysis.centroid.y})`
+                      : "None"}
+                  </div>
+                  <div>
+                    <span className="text-slate-500">Latency:</span>{" "}
+                    {inspection.ml_analysis.inference_time_ms?.total_ms ?? "—"} ms (U-Net{" "}
+                    {inspection.ml_analysis.inference_time_ms?.unet_ms ?? "—"} ms, PC{" "}
+                    {inspection.ml_analysis.inference_time_ms?.patchcore_ms ?? "—"} ms)
+                  </div>
+                  <div>
+                    <span className="text-slate-500">Models:</span> U-Net{" "}
+                    {inspection.ml_analysis.model_versions?.unet ?? "—"} | PatchCore{" "}
+                    {inspection.ml_analysis.model_versions?.patchcore ?? "—"}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        ) : viewMode === "side_by_side" ? (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* Original Box */}
             <div className="rounded-xl border border-slate-800 bg-slate-900/60 overflow-hidden flex flex-col">

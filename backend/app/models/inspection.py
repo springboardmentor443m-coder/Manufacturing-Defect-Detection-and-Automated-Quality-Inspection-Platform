@@ -39,6 +39,11 @@ class Inspection(Base):
     quality_report = Column(JSON, nullable=True)
     preprocessing_config = Column(JSON, nullable=True)
 
+    # Phase 5: Ground Truth & ML Analysis
+    ground_truth_label = Column(String(50), nullable=True)
+    ground_truth_defect_type = Column(String(100), nullable=True)
+    ml_analysis = Column(JSON, nullable=True)
+
     status = Column(
         String(50),
         nullable=False,

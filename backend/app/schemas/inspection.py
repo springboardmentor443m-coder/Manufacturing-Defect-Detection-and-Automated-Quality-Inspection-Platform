@@ -47,6 +47,11 @@ class InspectionBase(BaseModel):
     quality_report: Optional[Dict[str, Any]] = None
     preprocessing_config: Optional[Dict[str, Any]] = None
 
+    # Phase 5 Fields
+    ground_truth_label: Optional[str] = None
+    ground_truth_defect_type: Optional[str] = None
+    ml_analysis: Optional[Dict[str, Any]] = None
+
 
 class InspectionCreate(BaseModel):
     product_id: int
@@ -69,6 +74,11 @@ class InspectionUpdate(BaseModel):
     quality_verdict: Optional[str] = None
     quality_report: Optional[Dict[str, Any]] = None
     preprocessing_config: Optional[Dict[str, Any]] = None
+
+    # Phase 5 Fields
+    ground_truth_label: Optional[str] = None
+    ground_truth_defect_type: Optional[str] = None
+    ml_analysis: Optional[Dict[str, Any]] = None
 
 
 class InspectionOut(InspectionBase):
@@ -131,3 +141,15 @@ class PreprocessResponse(BaseModel):
     quality_score: float
     pipeline_metadata: Dict[str, Any]
     quality_report: Dict[str, Any]
+
+
+class BatchAnalyzeRequest(BaseModel):
+    inspection_ids: List[int] = Field(..., min_length=1)
+
+
+class BatchAnalyzeResponse(BaseModel):
+    total: int
+    completed: int
+    failed: int
+    inspections: List[InspectionOut]
+    errors: List[UploadErrorItem]

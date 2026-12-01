@@ -58,6 +58,8 @@ ml/checkpoints/
 *.weights
 *.h5
 *.ckpt
+*.npz
+ml/inference_service/outputs/
 
 # Uploads
 uploads/

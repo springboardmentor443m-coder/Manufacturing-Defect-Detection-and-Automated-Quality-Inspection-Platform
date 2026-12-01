@@ -50,7 +50,19 @@ def init_db_if_needed():
     """Ensure tables and seed users exist if using SQLite fallback."""
     if "sqlite" in active_url:
         import app.models  # noqa: F401 - ensure all models are registered
+        from sqlalchemy import inspect as sa_inspect, text
         Base.metadata.create_all(bind=engine)
+        # Ensure Phase 5 columns exist on existing SQLite DBs
+        insp = sa_inspect(engine)
+        if insp.has_table("inspections"):
+            cols = {c["name"] for c in insp.get_columns("inspections")}
+            with engine.begin() as conn:
+                if "ground_truth_label" not in cols:
+                    conn.execute(text("ALTER TABLE inspections ADD COLUMN ground_truth_label VARCHAR(50)"))
+                if "ground_truth_defect_type" not in cols:
+                    conn.execute(text("ALTER TABLE inspections ADD COLUMN ground_truth_defect_type VARCHAR(100)"))
+                if "ml_analysis" not in cols:
+                    conn.execute(text("ALTER TABLE inspections ADD COLUMN ml_analysis JSON"))
         # Check if users need seeding
         db = SessionLocal()
         try:

@@ -1,0 +1,143 @@
+{
+  "n_test": 32,
+  "n_normal": 20,
+  "n_defective": 12,
+  "patchcore_auroc": 1.0,
+  "patchcore_auroc_ci95": [
+    1.0,
+    1.0
+  ],
+  "unet_auroc": 1.0,
+  "unet_auroc_ci95": [
+    1.0,
+    1.0
+  ],
+  "rules": [
+    {
+      "rule": "Rule A (PatchCore only)",
+      "tp": 12,
+      "fp": 0,
+      "tn": 20,
+      "fn": 0,
+      "precision": 1.0,
+      "precision_ci": [
+        0.7575059933447592,
+        1.0
+      ],
+      "recall": 1.0,
+      "recall_ci": [
+        0.7575059933447592,
+        1.0
+      ],
+      "f1": 1.0,
+      "far": 0.0,
+      "far_ci": [
+        0.0,
+        0.16112515805281938
+      ]
+    },
+    {
+      "rule": "Rule B (U-Net only)",
+      "tp": 12,
+      "fp": 1,
+      "tn": 19,
+      "fn": 0,
+      "precision": 0.9230769230769231,
+      "precision_ci": [
+        0.6668604907890041,
+        0.9862895787574435
+      ],
+      "recall": 1.0,
+      "recall_ci": [
+        0.7575059933447592,
+        1.0
+      ],
+      "f1": 0.96,
+      "far": 0.05,
+      "far_ci": [
+        0.008881448800795402,
+        0.23613119344674205
+      ]
+    },
+    {
+      "rule": "Rule C (Either OR)",
+      "tp": 12,
+      "fp": 1,
+      "tn": 19,
+      "fn": 0,
+      "precision": 0.9230769230769231,
+      "precision_ci": [
+        0.6668604907890041,
+        0.9862895787574435
+      ],
+      "recall": 1.0,
+      "recall_ci": [
+        0.7575059933447592,
+        1.0
+      ],
+      "f1": 0.96,
+      "far": 0.05,
+      "far_ci": [
+        0.008881448800795402,
+        0.23613119344674205
+      ]
+    },
+    {
+      "rule": "Rule D (Both AND)",
+      "tp": 12,
+      "fp": 0,
+      "tn": 20,
+      "fn": 0,
+      "precision": 1.0,
+      "precision_ci": [
+        0.7575059933447592,
+        1.0
+      ],
+      "recall": 1.0,
+      "recall_ci": [
+        0.7575059933447592,
+        1.0
+      ],
+      "f1": 1.0,
+      "far": 0.0,
+      "far_ci": [
+        0.0,
+        0.16112515805281938
+      ]
+    }
+  ],
+  "unet_pixel_dice_mean": 0.8907583333333332,
+  "unet_pixel_dice_std": 0.07211923527896161,
+  "unet_pixel_iou_mean": 0.8104666666666667,
+  "unet_empty_preds": 0,
+  "patchcore_pixel_dice_mean": 0.6625333333333332,
+  "patchcore_pixel_dice_std": 0.1584792432956302,
+  "patchcore_pixel_iou_mean": 0.5130916666666666,
+  "patchcore_empty_preds": 0,
+  "per_defect_type": {
+    "broken_large": {
+      "unet_dice": 0.8968499999999999,
+      "unet_iou": 0.815225,
+      "pc_dice": 0.745475,
+      "pc_iou": 0.5953999999999999
+    },
+    "broken_small": {
+      "unet_dice": 0.883675,
+      "unet_iou": 0.79985,
+      "pc_dice": 0.74735,
+      "pc_iou": 0.5985499999999999
+    },
+    "contamination": {
+      "unet_dice": 0.89175,
+      "unet_iou": 0.816325,
+      "pc_dice": 0.494775,
+      "pc_iou": 0.345325
+    }
+  },
+  "system": {
+    "unet_ms_per_img": 37.80996874999687,
+    "patchcore_ms_per_img": 32.846278124878836,
+    "pipeline_ms_per_img": 70.72275624994973,
+    "peak_vram_mib": 721.19091796875
+  }
+}

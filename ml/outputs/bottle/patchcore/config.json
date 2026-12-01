@@ -1,0 +1,73 @@
+{
+  "anomalib_version": "2.7.1",
+  "torch_version": "2.14.1+cu126",
+  "seed": 42,
+  "protocol": "Protocol B custom split",
+  "manifest_hashes": {
+    "train_sha256": "a1dac10768e1aff787f27597b902bb0f04cdef0e9d93cc3d64532ac4f91f09f3",
+    "val_sha256": "c3c104b56591ee14fffca05bd51479c48e703ad775eae78b5f24f9a8fc5b8cff",
+    "test_sha256": "465f01f17d8b79b5d44f3c991c82733559db087ad16e7f0a60dfc8085f3d334e"
+  },
+  "settings": {
+    "backbone": "wide_resnet50_2",
+    "layers": [
+      "layer2",
+      "layer3"
+    ],
+    "coreset_sampling_ratio": 0.1,
+    "num_neighbors": 9,
+    "image_size": [
+      256,
+      256
+    ],
+    "center_crop": null,
+    "batch_size": 8,
+    "border_margin_px": 4
+  },
+  "memory_bank_shape": [
+    18227,
+    1536
+  ],
+  "fit_time_s": 91.03,
+  "peak_vram_mib": 2233.0,
+  "score_calibration_note": "PatchCore anomaly scores are uncalibrated nearest-neighbor Euclidean distances, NOT calibrated probabilities.",
+  "validation_metrics": {
+    "image_level": {
+      "auroc": 1.0,
+      "chosen_threshold": 41.922311782836914,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "misses_fn": 0,
+      "false_alarms_fp": 0
+    },
+    "pixel_level": {
+      "chosen_threshold": 38.4844,
+      "min_component_area": 100,
+      "dice_defective": 0.7921955679532181,
+      "iou_defective": 0.6605388810208778,
+      "fp_rate_normal": 0.0,
+      "empty_preds": 0,
+      "per_defect_type": {
+        "broken_large": {
+          "n_images": 4,
+          "mean_dice": 0.8283059661264472,
+          "mean_iou": 0.7074533626582198,
+          "image_recall": 1.0
+        },
+        "broken_small": {
+          "n_images": 4,
+          "mean_dice": 0.767327804613422,
+          "mean_iou": 0.6247529792750117,
+          "image_recall": 1.0
+        },
+        "contamination": {
+          "n_images": 4,
+          "mean_dice": 0.7809529331197851,
+          "mean_iou": 0.6494103011294016,
+          "image_recall": 1.0
+        }
+      }
+    }
+  }
+}
