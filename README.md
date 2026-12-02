@@ -155,45 +155,14 @@ Borderline scores, model disagreement, unknown defect type, border-touching defe
 
 ## Results
 
-### 1. Trained Bottle Models (Validation Split, $N = 43$: 31 Normal, 12 Defective)
-Logged in [registry.json](ml/models/registry.json):
+Frozen `bottle` model results on the held-out test set (`32` images: `20` normal, `12` defective; full details in [RESULTS.md](ml/outputs/bottle/test_eval/RESULTS.md)):
 
-| Model | Backbone / Setup | Image AUROC | Defective Pixel Dice | Defective Pixel IoU | Normal FP Rate |
-| :--- | :--- | :---: | :---: | :---: | :---: |
-| **U-Net v1** (`bottle_unet`) | `resnet18`, `256×256`, thr `0.50` | — | `0.2865` | `0.1672` | `0.0000` |
-| **U-Net v2 (3-seed mean)** | `resnet34`, `256×256`, 4px border margin | — | `0.9082 ± 0.0031` | `0.8334 ± 0.0050` | `0.0000` |
-| **U-Net v2 Frozen** (`seed_42`, epoch 46) | `resnet34`, thr `0.40`, min area `100`, 4-view TTA | `1.0000` | `0.9118` | `0.8395` | `0.0000` |
-| **PatchCore Frozen** | `wide_resnet50_2` (`layer2`/`layer3`), coreset `0.1`, img thr `41.9223`, pix thr `38.4844` | `1.0000` | `0.7922` | `0.6605` | `0.0000` |
-
-### 2. Frozen Held-Out Test Evaluation (`bottle`, Protocol B, $N = 32$)
-Evaluated once on [manifest_bottle_test.csv](ml/manifests/manifest_bottle_test.csv) (`20` normal, `12` defective: `4` `broken_large`, `4` `broken_small`, `4` `contamination`). Full report in [RESULTS.md](ml/outputs/bottle/test_eval/RESULTS.md).
-
-| Model / Rule | Image AUROC | Precision | Recall | F1 | Normal False-Alarm Rate | Defective Pixel Dice | Defective Pixel IoU |
+| Model / Rule | Image AUROC | Precision | Recall | F1 | False-Alarm Rate | Defective Pixel Dice | Defective Pixel IoU |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **PatchCore Frozen** *(Rule A)* | `1.0000` | `1.0000` | `1.0000` | `1.0000` | `0.0000` (`0/20`) | `0.6625 ± 0.1585` | `0.5131 ± 0.1508` |
-| **U-Net v2 Frozen** *(Rule B)* | `1.0000` | `0.9231` | `1.0000` | `0.9600` | `0.0500` (`1/20`) | `0.8908 ± 0.0721` | `0.8105 ± 0.1142` |
-| **Combined (Both AND)** *(Rule D)* | — | `1.0000` | `1.0000` | `1.0000` | `0.0000` (`0/20`) | — | — |
-
-Per-defect-type pixel segmentation on held-out test ($n = 4$ each):
-- **`broken_large`:** U-Net v2 Dice `0.8968` (IoU `0.8152`) | PatchCore Dice `0.7455` (IoU `0.5954`)
-- **`broken_small`:** U-Net v2 Dice `0.8837` (IoU `0.7998`) | PatchCore Dice `0.7473` (IoU `0.5985`)
-- **`contamination`:** U-Net v2 Dice `0.8918` (IoU `0.8163`) | PatchCore Dice `0.4948` (IoU `0.3453`)
-
-- **Inference Latency (post warm-up, RTX 3050 6GB):** U-Net v2 (4-view TTA) `37.81 ms/img`, PatchCore `32.85 ms/img`, combined pipeline `70.72 ms/img`, peak GPU VRAM `721.2 MiB`.
-- **95% Wilson CI note:** With `12` defective and `20` normal test images, `1.0000` recall has a 95% Wilson CI of `[0.758, 1.000]` and `0.0000` false-alarm rate has `[0.000, 0.161]`.
-
-### 3. Phase 6 Severity & Decision Validation (`manifest_bottle_val.csv`, `6` Defective + `6` Normal)
-Verified end-to-end via `python ml/verify_phase6_e2e.py` (validation split only):
-
-| Defect Type | `guide_mode` Severity | `pdf_mode` Severity | Level | Final Decision |
-| :--- | :---: | :---: | :--- | :--- |
-| `broken_large` (`012.png`, `015.png`) | `85.34`, `86.67` | `87.12`, `87.53` | Critical | `REJECT` |
-| `broken_small` (`004.png`, `007.png`) | `70.60`, `65.41` | `76.53`, `67.32` | High | `REWORK` |
-| `contamination` (`000.png`, `005.png`) | `79.89`, `82.09` | `78.31`, `83.95` | High / Critical | `REWORK` / `REJECT` |
-| `good` (`6` normal bottles) | `0.00` | `0.00` | Low | `PASS` |
-
-- **Unit tests:** `9/9` passed in [test_quality_engine.py](backend/tests/test_quality_engine.py) (including PDF worked example `90.15` vs printed `88`, area monotonicity, edge cases, and YAML validation).
-- **Review queue & audit log:** Unlabeled defective validation samples routed to `/review-queue` (`type_unknown`), confirmed by `quality_engineer` and overridden by `supervisor`, with immutable `DecisionAuditLog` entries recorded.
+| **PatchCore** *(Individual — Rule A)* | `1.0000` | `1.0000` | `1.0000` | `1.0000` | `0.0000` (`0/20`) | `0.6625 ± 0.1585` | `0.5131 ± 0.1508` |
+| **U-Net v2** *(Individual — Rule B)* | `1.0000` | `0.9231` | `1.0000` | `0.9600` | `0.0500` (`1/20`) | `0.8908 ± 0.0721` | `0.8105 ± 0.1142` |
+| **Combined (PatchCore OR U-Net)** *(Rule C)* | — | `0.9231` | `1.0000` | `0.9600` | `0.0500` (`1/20`) | — | — |
+| **Combined (PatchCore AND U-Net)** *(Rule D)* | — | `1.0000` | `1.0000` | `1.0000` | `0.0000` (`0/20`) | — | — |
 
 ---
 
