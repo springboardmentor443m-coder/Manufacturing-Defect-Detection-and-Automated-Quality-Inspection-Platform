@@ -1,0 +1,128 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VisionInspect AI | Quality Inspection</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <header class="navbar">
+        <div class="logo">
+            <span class="logo-icon">V</span>
+            <span>VisionInspect <strong>AI</strong></span>
+        </div>
+        <div class="status">
+            <span class="status-dot"></span>
+            AI Inspection System
+        </div>
+    </header>
+
+    <main class="container">
+
+        <section class="hero">
+            <p class="eyebrow">INTELLIGENT MANUFACTURING</p>
+            <h1>AI-Powered Quality Inspection</h1>
+            <p class="subtitle">
+                Detect manufacturing defects automatically using
+                machine learning and computer vision.
+            </p>
+        </section>
+
+        <section class="inspection-card">
+
+            <div class="section-heading">
+                <h2>Product Inspection</h2>
+                <p>Upload a product image to begin inspection.</p>
+            </div>
+
+            <form id="inspectionForm">
+
+                <label for="product">Select Product</label>
+
+                <select id="product" required>
+                    <option value="">Choose a product</option>
+                    <option value="bottle">Bottle</option>
+                    <option value="cable">Cable</option>
+                </select>
+
+                <label>Upload Product Image</label>
+
+                <div class="upload-area" id="uploadArea">
+                    <input
+                        type="file"
+                        id="imageFile"
+                        accept=".jpg,.jpeg,.png,.bmp"
+                        hidden
+                    >
+
+                    <div id="uploadContent">
+                        <div class="upload-icon">↑</div>
+                        <h3>Click to upload an image</h3>
+                        <p>PNG, JPG or JPEG</p>
+                    </div>
+
+                    <img id="imagePreview" alt="Selected product preview">
+                    <p id="fileName"></p>
+                </div>
+
+                <button type="submit" id="inspectButton">
+                    Inspect Product →
+                </button>
+
+            </form>
+
+            <div id="loading" class="loading hidden">
+                Analyzing product image...
+            </div>
+
+            <div id="errorMessage" class="error hidden"></div>
+
+            <section id="resultSection" class="result hidden">
+                <h2>Inspection Result</h2>
+                <p id="resultProduct"></p>
+                <h3 id="prediction"></h3>
+                <p id="anomalyScore"></p>
+                <span id="predictionBadge"></span>
+            </section>
+
+        </section>
+
+        <section class="info-section">
+            <h2>How It Works</h2>
+
+            <div class="info-grid">
+                <div class="info-card">
+                    <span>01</span>
+                    <h3>Upload</h3>
+                    <p>Select a Bottle or Cable image.</p>
+                </div>
+
+                <div class="info-card">
+                    <span>02</span>
+                    <h3>Analyze</h3>
+                    <p>Machine learning analyzes the image.</p>
+                </div>
+
+                <div class="info-card">
+                    <span>03</span>
+                    <h3>Inspect</h3>
+                    <p>Receive a Normal or Defective result.</p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer>
+        <p>VisionInspect AI | Manufacturing Defect Detection System</p>
+        <p>Powered by Machine Learning & Computer Vision</p>
+    </footer>
+
+    <script src="script.js"></script>
+
+</body>
+</html>

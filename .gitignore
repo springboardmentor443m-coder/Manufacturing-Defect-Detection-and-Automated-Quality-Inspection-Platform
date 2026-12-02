@@ -1,0 +1,34 @@
+
+# Python virtual environment
+.venv/
+venv/
+
+# Python cache files
+__pycache__/
+*.pyc
+*.pyo
+
+# Jupyter temporary files
+.ipynb_checkpoints/
+
+# Temporary uploaded images
+backend/uploads/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE settings
+.vscode/
+
+# Temporary files
+*.tmp
+*.log
+
+# Raw datasets
+MVTec_AD/
+datasets/*
+
+# Extracted machine learning features
+extracted_features/

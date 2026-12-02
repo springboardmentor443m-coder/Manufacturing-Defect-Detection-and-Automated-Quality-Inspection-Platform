@@ -1,0 +1,386 @@
+
+/* =====================================
+   1. GLOBAL STYLES
+===================================== */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: "Segoe UI", Arial, sans-serif;
+    background: #f3f6fb;
+    color: #17243a;
+    min-height: 100vh;
+}
+
+/* =====================================
+   2. NAVIGATION BAR
+===================================== */
+
+.navbar {
+    background: #101d35;
+    color: white;
+    padding: 18px 8%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 21px;
+    font-weight: 600;
+}
+
+.logo strong {
+    color: #48c6b5;
+}
+
+.logo-icon {
+    background: #48c6b5;
+    color: #101d35;
+    width: 38px;
+    height: 38px;
+    display: grid;
+    place-items: center;
+    border-radius: 10px;
+    font-weight: bold;
+    font-size: 23px;
+}
+
+.status {
+    color: #d3e0ee;
+    font-size: 13px;
+}
+
+.status-dot {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    background: #48c6b5;
+    border-radius: 50%;
+    margin-right: 7px;
+}
+
+/* =====================================
+   3. MAIN CONTAINER
+===================================== */
+
+.container {
+    max-width: 1050px;
+    margin: auto;
+    padding: 55px 22px;
+}
+
+/* =====================================
+   4. HERO SECTION
+===================================== */
+
+.hero {
+    text-align: center;
+    margin-bottom: 38px;
+}
+
+.eyebrow {
+    color: #159b91;
+    font-weight: 700;
+    font-size: 12px;
+    letter-spacing: 2px;
+    margin-bottom: 15px;
+}
+
+.hero h1 {
+    font-size: clamp(28px, 5vw, 42px);
+    color: #101d35;
+    margin-bottom: 15px;
+}
+
+.subtitle {
+    color: #64748b;
+    font-size: 16px;
+    line-height: 1.7;
+    max-width: 650px;
+    margin: auto;
+}
+
+/* =====================================
+   5. INSPECTION CARD
+===================================== */
+
+.inspection-card {
+    background: white;
+    padding: 35px;
+    border-radius: 16px;
+    box-shadow: 0 8px 35px rgba(20, 40, 70, 0.07);
+    max-width: 720px;
+    margin: auto;
+}
+
+.section-heading {
+    margin-bottom: 28px;
+}
+
+.section-heading h2 {
+    font-size: 23px;
+    margin-bottom: 8px;
+}
+
+.section-heading p {
+    color: #718096;
+    font-size: 14px;
+}
+
+form label {
+    display: block;
+    font-weight: 600;
+    margin: 20px 0 10px;
+    font-size: 14px;
+}
+
+select {
+    width: 100%;
+    padding: 14px;
+    border: 1px solid #dbe3ed;
+    border-radius: 9px;
+    background: white;
+    font-size: 15px;
+    outline: none;
+}
+
+select:focus {
+    border-color: #159b91;
+}
+
+/* =====================================
+   6. IMAGE UPLOAD AREA
+===================================== */
+
+.upload-area {
+    border: 2px dashed #b9cbdc;
+    border-radius: 12px;
+    min-height: 190px;
+    padding: 25px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    text-align: center;
+    transition: 0.2s ease;
+    background: #f8fafc;
+}
+
+.upload-area:hover {
+    border-color: #159b91;
+    background: #f0fbf9;
+}
+
+.upload-icon {
+    font-size: 32px;
+    color: #159b91;
+    margin-bottom: 12px;
+}
+
+.upload-area h3 {
+    font-size: 16px;
+    margin-bottom: 8px;
+}
+
+.upload-area p {
+    color: #8291a5;
+    font-size: 13px;
+}
+
+#imagePreview {
+    display: none;
+    max-width: 100%;
+    max-height: 220px;
+    object-fit: contain;
+    border-radius: 8px;
+    margin-top: 15px;
+}
+
+#fileName {
+    margin-top: 10px;
+    overflow-wrap: anywhere;
+}
+
+/* =====================================
+   7. INSPECT BUTTON
+===================================== */
+
+#inspectButton {
+    width: 100%;
+    margin-top: 25px;
+    padding: 15px;
+    border: none;
+    border-radius: 9px;
+    background: #159b91;
+    color: white;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+#inspectButton:hover {
+    background: #107d76;
+    transform: translateY(-1px);
+}
+
+#inspectButton:disabled {
+    background: #94a3b8;
+    cursor: not-allowed;
+    transform: none;
+}
+
+/* =====================================
+   8. LOADING AND ERROR
+===================================== */
+
+.loading {
+    text-align: center;
+    color: #159b91;
+    font-weight: 600;
+    padding: 22px;
+}
+
+.error {
+    margin-top: 18px;
+    padding: 14px;
+    background: #fff0f0;
+    color: #b42318;
+    border-radius: 8px;
+    font-size: 14px;
+}
+
+.hidden {
+    display: none !important;
+}
+
+/* =====================================
+   9. PREDICTION RESULT
+===================================== */
+
+.result {
+    margin-top: 28px;
+    padding: 25px;
+    background: #f8fafc;
+    border: 1px solid #e1e9f1;
+    border-radius: 12px;
+    text-align: center;
+}
+
+.result h2 {
+    margin-bottom: 15px;
+}
+
+.result h3 {
+    font-size: 28px;
+    margin: 12px 0;
+}
+
+#resultProduct,
+#anomalyScore {
+    color: #64748b;
+    margin: 8px 0;
+}
+
+#predictionBadge {
+    display: inline-block;
+    padding: 7px 17px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+/* =====================================
+   10. HOW IT WORKS
+===================================== */
+
+.info-section {
+    margin-top: 65px;
+    text-align: center;
+}
+
+.info-section h2 {
+    font-size: 25px;
+    margin-bottom: 25px;
+}
+
+.info-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+}
+
+.info-card {
+    background: white;
+    padding: 25px;
+    border-radius: 12px;
+    text-align: left;
+    box-shadow: 0 5px 20px rgba(20, 40, 70, 0.04);
+}
+
+.info-card span {
+    color: #159b91;
+    font-size: 22px;
+    font-weight: 700;
+}
+
+.info-card h3 {
+    margin: 12px 0 8px;
+}
+
+.info-card p {
+    color: #718096;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+/* =====================================
+   11. FOOTER
+===================================== */
+
+footer {
+    background: #101d35;
+    color: #c4d1e0;
+    text-align: center;
+    padding: 25px;
+    font-size: 13px;
+    line-height: 1.8;
+    margin-top: 35px;
+}
+
+/* =====================================
+   12. RESPONSIVE DESIGN
+===================================== */
+
+@media (max-width: 650px) {
+    .navbar {
+        padding: 15px 5%;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+
+    .status {
+        font-size: 11px;
+    }
+
+    .container {
+        padding: 35px 15px;
+    }
+
+    .inspection-card {
+        padding: 22px;
+    }
+
+    .info-grid {
+        grid-template-columns: 1fr;
+    }
+}
