@@ -148,9 +148,13 @@ class PatchCoreFeatureExtractor(nn.Module):
         is_explicit_path = (self._checkpoint_path is not None)
         try:
             logger.info("Loading authorized ResNet18 checkpoint from: %s", resolved_path)
-            state_dict = torch.load(resolved_path, map_location="cpu")
+            state_dict = torch.load(resolved_path, map_location="cpu", weights_only=True)
+            if not isinstance(state_dict, dict) or not state_dict:
+                raise ValueError(
+                    f"Checkpoint payload at '{resolved_path}' must be a non-empty state_dict dictionary."
+                )
             backbone = models.resnet18(weights=None)
-            backbone.load_state_dict(state_dict)
+            backbone.load_state_dict(state_dict, strict=True)
             self._is_pretrained = True
             self._weight_status = (
                 WeightStatus.PRETRAINED_OFFLINE if is_explicit_path else WeightStatus.PRETRAINED_CACHED

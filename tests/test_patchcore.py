@@ -59,6 +59,22 @@ from src.models.patchcore import (
     compute_image_auroc,
     compute_pixel_ap,
     compute_pixel_auroc,
+    # Calibration & Decision Policy exports
+    CalibrationConfig,
+    CalibrationError,
+    CalibrationResult,
+    CategoryThreshold,
+    InspectionDecision,
+    InvalidCalibrationDataError,
+    InvalidThresholdError,
+    PatchCoreDecisionPolicy,
+    PatchCoreThresholdCalibrator,
+    # Unified Inspection Service exports
+    ArtifactIntegrityError,
+    InspectionServiceError,
+    PatchCoreInspectionResult,
+    PatchCoreInspectionService,
+    ServiceNotReadyError,
 )
 
 
@@ -1583,6 +1599,858 @@ class TestPatchCoreEvaluationPipeline:
             assert loaded["mean_image_auroc"] is None
             assert "bottle" in loaded["categories"]
             assert loaded["categories"]["bottle"]["model_artifact_sha256"] == "abc123def456"
+
+
+# =====================================================================
+# 8. Calibration & Decision Policy Tests
+# =====================================================================
+
+class TestPatchCoreCalibration:
+    """Comprehensive unit tests for PatchCore threshold calibration and decision policy."""
+
+    def test_calibration_config_bounds(self) -> None:
+        """Verifies CalibrationConfig validates target FPR bounds and quantile methods."""
+        # Valid configs
+        cfg1 = CalibrationConfig(nominal_fpr_target=0.01, quantile_method="linear")
+        assert cfg1.nominal_fpr_target == 0.01
+        assert cfg1.quantile_method == "linear"
+
+        cfg2 = CalibrationConfig(nominal_fpr_target=0.05, quantile_method="higher")
+        assert cfg2.nominal_fpr_target == 0.05
+
+        # Invalid alpha <= 0
+        with pytest.raises(InvalidThresholdError, match="nominal_fpr_target"):
+            CalibrationConfig(nominal_fpr_target=0.0)
+
+        with pytest.raises(InvalidThresholdError, match="nominal_fpr_target"):
+            CalibrationConfig(nominal_fpr_target=-0.05)
+
+        # Invalid alpha >= 1
+        with pytest.raises(InvalidThresholdError, match="nominal_fpr_target"):
+            CalibrationConfig(nominal_fpr_target=1.0)
+
+        with pytest.raises(InvalidThresholdError, match="nominal_fpr_target"):
+            CalibrationConfig(nominal_fpr_target=1.05)
+
+        # Invalid quantile method
+        with pytest.raises(InvalidThresholdError, match="quantile_method"):
+            CalibrationConfig(nominal_fpr_target=0.01, quantile_method="invalid_method")
+
+    def test_calibrator_invalid_category_rejection(self) -> None:
+        """Verifies calibrator strictly rejects unapproved categories."""
+        calibrator = PatchCoreThresholdCalibrator()
+        scores = [1.0, 2.0, 3.0]
+
+        with pytest.raises(InvalidCalibrationDataError, match="invalid"):
+            calibrator.compute_threshold_from_scores(category="hazelnut", scores=scores)
+
+        with pytest.raises(InvalidCalibrationDataError, match="invalid"):
+            calibrator.compute_threshold_from_scores(category="zipper", scores=scores)
+
+        with pytest.raises(InvalidCalibrationDataError, match="invalid"):
+            calibrator.compute_threshold_from_scores(category="", scores=scores)
+
+    def test_calibrator_empty_and_single_sample(self) -> None:
+        """Verifies calibrator handles empty and single-sample score lists."""
+        calibrator = PatchCoreThresholdCalibrator()
+
+        # Empty scores must fail
+        with pytest.raises(InvalidCalibrationDataError, match="empty"):
+            calibrator.compute_threshold_from_scores(category="bottle", scores=[])
+
+        # Single sample is valid
+        res = calibrator.compute_threshold_from_scores(category="bottle", scores=[4.25])
+        assert res.num_calibration_samples == 1
+        assert res.threshold == pytest.approx(4.25)
+        assert res.score_min == pytest.approx(4.25)
+        assert res.score_max == pytest.approx(4.25)
+        assert res.score_mean == pytest.approx(4.25)
+        assert res.score_std == pytest.approx(0.0)
+
+    def test_calibrator_non_finite_scores_rejection(self) -> None:
+        """Verifies calibrator rejects sequences containing NaN or Inf."""
+        calibrator = PatchCoreThresholdCalibrator()
+
+        with pytest.raises(InvalidCalibrationDataError, match="non-finite"):
+            calibrator.compute_threshold_from_scores(
+                category="metal_nut",
+                scores=[1.0, float("nan"), 3.0],
+            )
+
+        with pytest.raises(InvalidCalibrationDataError, match="non-finite"):
+            calibrator.compute_threshold_from_scores(
+                category="metal_nut",
+                scores=[1.0, float("inf"), 3.0],
+            )
+
+        with pytest.raises(InvalidCalibrationDataError, match="non-finite"):
+            calibrator.compute_threshold_from_scores(
+                category="metal_nut",
+                scores=[-float("inf"), 2.0, 3.0],
+            )
+
+    def test_quantile_methods_ordering(self) -> None:
+        """Verifies that lower <= linear <= higher holds for quantile estimation."""
+        scores = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0]
+
+        calib_lower = PatchCoreThresholdCalibrator(
+            CalibrationConfig(nominal_fpr_target=0.05, quantile_method="lower")
+        )
+        calib_linear = PatchCoreThresholdCalibrator(
+            CalibrationConfig(nominal_fpr_target=0.05, quantile_method="linear")
+        )
+        calib_higher = PatchCoreThresholdCalibrator(
+            CalibrationConfig(nominal_fpr_target=0.05, quantile_method="higher")
+        )
+
+        thresh_lower = calib_lower.compute_threshold_from_scores("tile", scores).threshold
+        thresh_linear = calib_linear.compute_threshold_from_scores("tile", scores).threshold
+        thresh_higher = calib_higher.compute_threshold_from_scores("tile", scores).threshold
+
+        assert thresh_lower <= thresh_linear <= thresh_higher
+        assert thresh_lower == 9.0
+        assert thresh_higher == 10.0
+        assert thresh_linear == pytest.approx(9.55)
+
+    def test_calibration_determinism(self) -> None:
+        """Verifies that calibration is strictly deterministic given the same inputs."""
+        import numpy as np
+        rng = np.random.default_rng(42)
+        scores = rng.normal(loc=3.0, scale=0.25, size=45).tolist()
+
+        calibrator = PatchCoreThresholdCalibrator(CalibrationConfig(nominal_fpr_target=0.01))
+        res1 = calibrator.compute_threshold_from_scores("bottle", scores)
+        res2 = calibrator.compute_threshold_from_scores("bottle", scores)
+
+        assert res1.threshold == res2.threshold
+        assert res1.score_mean == res2.score_mean
+        assert res1.score_std == res2.score_std
+        assert res1.validation_exceedance_rate == res2.validation_exceedance_rate
+
+    def test_json_serialization_roundtrip(self) -> None:
+        """Verifies CalibrationResult serialization and deserialization preserves all metadata."""
+        import tempfile
+        from pathlib import Path
+
+        thresh_bottle = CategoryThreshold(
+            category="bottle",
+            threshold=3.6533,
+            nominal_fpr_target=0.01,
+            quantile_method="linear",
+            num_calibration_samples=42,
+            score_min=2.712,
+            score_max=3.697,
+            score_mean=3.129,
+            score_std=0.227,
+            validation_exceedance_rate=0.0238,
+            calibrated_at_utc="2026-11-30T12:00:00+00:00",
+            model_artifact_sha256="abc856d",
+            statistical_limitations="Empirical step 2.38%",
+        )
+
+        calib_result = CalibrationResult(
+            calibration_id="test_calib_result",
+            calibrated_at_utc="2026-11-30T12:00:00+00:00",
+            dataset_split="val",
+            protocol="Protocol A",
+            config=CalibrationConfig(nominal_fpr_target=0.01, quantile_method="linear"),
+            category_thresholds={"bottle": thresh_bottle},
+            metadata={"source_manifest": "val_manifest.json"},
+        )
+
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            out_file = Path(tmp_dir) / "calibration.json"
+            calib_result.save_json(out_file)
+            assert out_file.is_file()
+
+            loaded = CalibrationResult.load_json(out_file)
+            assert loaded.calibration_id == calib_result.calibration_id
+            assert loaded.dataset_split == "val"
+            assert loaded.protocol == "Protocol A"
+            assert loaded.config.nominal_fpr_target == 0.01
+            assert loaded.config.quantile_method == "linear"
+            assert "bottle" in loaded.category_thresholds
+
+            t_loaded = loaded.category_thresholds["bottle"]
+            assert t_loaded.category == "bottle"
+            assert t_loaded.threshold == pytest.approx(3.6533)
+            assert t_loaded.num_calibration_samples == 42
+            assert t_loaded.model_artifact_sha256 == "abc856d"
+            assert t_loaded.statistical_limitations == "Empirical step 2.38%"
+
+    def test_decision_policy_evaluation(self) -> None:
+        """Verifies operational decision policy logic and boundary conditions."""
+        thresholds = {
+            "bottle": 3.65,
+            "metal_nut": 4.65,
+            "tile": 4.60,
+        }
+        policy = PatchCoreDecisionPolicy(thresholds)
+
+        # Normal score (below threshold)
+        dec_normal = policy.evaluate("bottle", 3.10)
+        assert isinstance(dec_normal, InspectionDecision)
+        assert dec_normal.category == "bottle"
+        assert dec_normal.anomaly_score == pytest.approx(3.10)
+        assert dec_normal.threshold == pytest.approx(3.65)
+        assert dec_normal.is_anomaly is False
+        assert dec_normal.confidence_margin == pytest.approx(-0.55)
+
+        # Anomaly score (above threshold)
+        dec_anom = policy.evaluate("bottle", 5.20)
+        assert dec_anom.is_anomaly is True
+        assert dec_anom.confidence_margin == pytest.approx(1.55)
+
+        # Boundary condition (exact threshold equality) -> normal
+        dec_boundary = policy.evaluate("bottle", 3.65)
+        assert dec_boundary.is_anomaly is False
+        assert dec_boundary.confidence_margin == pytest.approx(0.0)
+
+        # Unknown category rejection
+        with pytest.raises(InvalidThresholdError, match="Unknown category"):
+            policy.evaluate("wood", 2.0)
+
+        # Uncalibrated category query
+        partial_policy = PatchCoreDecisionPolicy({"bottle": 3.65})
+        with pytest.raises(InvalidThresholdError, match="No calibrated threshold configured"):
+            partial_policy.evaluate("tile", 2.0)
+
+        # Non-finite score rejection
+        with pytest.raises(InvalidThresholdError, match="non-finite"):
+            policy.evaluate("bottle", float("nan"))
+
+    def test_manifest_leakage_safeguards(self) -> None:
+        """Verifies calibrator rejects test manifests and anomalous records."""
+        calibrator = PatchCoreThresholdCalibrator()
+
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            # 1. Reject manifest with 'test' in filename
+            test_manifest = Path(tmp_dir) / "test_manifest.json"
+            test_manifest.write_text('{"split_name": "test", "records": []}', encoding="utf-8")
+
+            with pytest.raises(InvalidCalibrationDataError, match="Attempted to calibrate using test manifest"):
+                calibrator.calibrate_from_validation(
+                    models={},
+                    val_manifest_path=test_manifest,
+                    dataset_root=tmp_dir,
+                )
+
+            # 2. Reject manifest with anomalous records
+            contaminated_manifest = Path(tmp_dir) / "val_manifest.json"
+            contaminated_data = {
+                "split_name": "val",
+                "protocol": "Protocol A",
+                "records": [
+                    {
+                        "category": "bottle",
+                        "image_path": "bottle/broken_large/000.png",
+                        "mask_path": "bottle/ground_truth/broken_large/000_mask.png",
+                        "is_anomalous": True,
+                    }
+                ],
+            }
+            import json
+            contaminated_manifest.write_text(json.dumps(contaminated_data), encoding="utf-8")
+
+            with pytest.raises(InvalidCalibrationDataError, match="exclusively normal"):
+                calibrator.calibrate_from_validation(
+                    models={},
+                    val_manifest_path=contaminated_manifest,
+                    dataset_root=tmp_dir,
+                )
+
+    def test_model_immutability_during_calibration(self) -> None:
+        """Verifies calibration does not modify model weights, memory banks, or parameters."""
+        import hashlib
+        model = PatchCoreModel(category="bottle", pretrained=False)
+        # Populate with dummy training data
+        torch.manual_seed(42)
+        dummy_patches = torch.randn(20, 384)
+        model.memory_bank.add(dummy_patches, category="bottle")
+
+        # Hash memory bank tensor
+        bank_hash_before = hashlib.sha256(
+            model.memory_bank.embeddings.numpy().tobytes()
+        ).hexdigest()
+
+        # Extract model state dict hash
+        state_bytes_before = b"".join(
+            p.detach().cpu().numpy().tobytes()
+            for p in model.feature_extractor.parameters()
+        )
+        state_hash_before = hashlib.sha256(state_bytes_before).hexdigest()
+
+        # Run calibration compute_threshold_from_scores
+        calibrator = PatchCoreThresholdCalibrator()
+        scores = [2.5, 2.8, 3.1, 3.4, 3.6]
+        thresh = calibrator.compute_threshold_from_scores("bottle", scores)
+        assert thresh.threshold > 0.0
+
+        # Verify state is completely unchanged
+        bank_hash_after = hashlib.sha256(
+            model.memory_bank.embeddings.numpy().tobytes()
+        ).hexdigest()
+        state_bytes_after = b"".join(
+            p.detach().cpu().numpy().tobytes()
+            for p in model.feature_extractor.parameters()
+        )
+        state_hash_after = hashlib.sha256(state_bytes_after).hexdigest()
+
+        assert bank_hash_before == bank_hash_after
+        assert state_hash_before == state_hash_after
+
+
+# =====================================================================
+# 9. Unified Inspection Service & Integration Hardening Tests
+# =====================================================================
+
+class TestPatchCoreIntegrationHardening:
+    """Unit and isolated integration tests for hardened calibration & PatchCoreInspectionService."""
+
+    @staticmethod
+    def _build_synthetic_service(
+        tmp_path: Path,
+        *,
+        thresholds: dict[str, float] | None = None,
+        override_checksums: dict[str, str] | None = None,
+    ) -> tuple[PatchCoreInspectionService, dict[str, PatchCoreModel], dict[str, str]]:
+        """Creates a deterministic synthetic 3-category inspection service with matching checksums."""
+        import hashlib
+        torch.manual_seed(7)
+        shared_ext = PatchCoreFeatureExtractor(pretrained=False, device="cpu")
+
+        cat_thresholds = thresholds or {
+            "bottle": 2.0,
+            "metal_nut": 5.0,
+            "tile": 8.0,
+        }
+        models: dict[str, PatchCoreModel] = {}
+        checksums: dict[str, str] = {}
+        thresh_objs: dict[str, CategoryThreshold] = {}
+
+        # Populate distinct memory banks per category so cross-category routing is observable
+        offsets = {"bottle": 0.0, "metal_nut": 3.0, "tile": 6.0}
+        for cat in APPROVED_CATEGORIES:
+            m = PatchCoreModel(
+                category=cat,
+                feature_extractor=shared_ext,
+                sampling_ratio=0.1,
+                device="cpu",
+            )
+            torch.manual_seed(100 + len(cat))
+            patches = torch.full((24, 384), offsets[cat]) + 0.05 * torch.randn(24, 384)
+            m.memory_bank.add(patches, category=cat)
+            m._is_fitted = True
+
+            art_path = tmp_path / f"patchcore_{cat}.pt"
+            m.save(art_path)
+            sha = hashlib.sha256(art_path.read_bytes()).hexdigest()
+            checksums[cat] = override_checksums[cat] if (override_checksums and cat in override_checksums) else sha
+            models[cat] = m
+
+            t_val = float(cat_thresholds[cat])
+            thresh_objs[cat] = CategoryThreshold(
+                category=cat,
+                threshold=t_val,
+                nominal_fpr_target=0.01,
+                quantile_method="linear",
+                num_calibration_samples=42,
+                score_min=t_val - 1.0,
+                score_max=t_val + 0.1,
+                score_mean=t_val - 0.5,
+                score_std=0.2,
+                validation_exceedance_rate=0.0238,
+                calibrated_at_utc="2026-12-01T00:00:00+00:00",
+                model_artifact_sha256=sha,
+                statistical_limitations="Synthetic unit test calibration fixture.",
+            )
+
+        calib = CalibrationResult(
+            calibration_id="synthetic_unit_calib",
+            calibrated_at_utc="2026-12-01T00:00:00+00:00",
+            dataset_split="val",
+            protocol="Protocol A",
+            config=CalibrationConfig(nominal_fpr_target=0.01, quantile_method="linear"),
+            category_thresholds=thresh_objs,
+        )
+        service = PatchCoreInspectionService(
+            models=models,
+            calibration=calib,
+            model_checksums=checksums,
+            feature_extractor=shared_ext,
+            allow_unpretrained_for_testing=True,
+        )
+        return service, models, checksums
+
+    def test_calibration_json_dual_schema_compatibility(self, tmp_path: Path) -> None:
+        """Verifies CalibrationResult.load_json loads both compact deployable and full report schemas."""
+        import json
+
+        compact_payload = {
+            "version": "1.0.0",
+            "protocol": "Protocol A",
+            "dataset_split": "val",
+            "calibrated_at_utc": "2026-11-30T12:45:06+00:00",
+            "nominal_fpr_target": 0.01,
+            "quantile_method": "linear",
+            "categories": {
+                cat: {
+                    "threshold": idx + 3.5,
+                    "num_calibration_samples": 42 + idx,
+                    "validation_exceedance_rate": 0.023,
+                    "score_mean": 3.1,
+                    "score_std": 0.2,
+                    "score_min": 2.7,
+                    "score_max": 3.7,
+                    "model_artifact_sha256": f"{cat}_sha256",
+                }
+                for idx, cat in enumerate(APPROVED_CATEGORIES)
+            },
+            "reference_comparison_5pct_thresholds": {
+                "bottle": 3.52,
+                "metal_nut": 4.45,
+                "tile": 4.36,
+            },
+        }
+        compact_p = tmp_path / "calibrated_thresholds.json"
+        compact_p.write_text(json.dumps(compact_payload), encoding="utf-8")
+
+        loaded = CalibrationResult.load_json(compact_p, require_all_approved=True)
+        assert set(loaded.category_thresholds.keys()) == set(APPROVED_CATEGORIES)
+        assert loaded.category_thresholds["bottle"].threshold == pytest.approx(3.5)
+        assert loaded.category_thresholds["metal_nut"].threshold == pytest.approx(4.5)
+        assert loaded.category_thresholds["tile"].threshold == pytest.approx(5.5)
+        assert loaded.category_thresholds["bottle"].model_artifact_sha256 == "bottle_sha256"
+        assert "1/N" in loaded.category_thresholds["bottle"].statistical_limitations
+        assert "reference_comparison_5pct_thresholds" in loaded.metadata
+
+    def test_calibration_rejects_empty_missing_unknown_and_nonfinite(self, tmp_path: Path) -> None:
+        """Verifies CalibrationResult.load_json & PatchCoreDecisionPolicy never fail silently."""
+        import json
+
+        # 1. Empty categories mapping must raise
+        empty_p = tmp_path / "empty_cats.json"
+        empty_p.write_text(
+            json.dumps({
+                "version": "1.0.0",
+                "protocol": "Protocol A",
+                "dataset_split": "val",
+                "calibrated_at_utc": "2026-12-01T00:00:00+00:00",
+                "nominal_fpr_target": 0.01,
+                "quantile_method": "linear",
+                "categories": {},
+            }),
+            encoding="utf-8",
+        )
+        with pytest.raises(InvalidCalibrationDataError, match="non-empty"):
+            CalibrationResult.load_json(empty_p)
+
+        # 2. Missing category when require_all_approved=True
+        partial_p = tmp_path / "partial.json"
+        partial_p.write_text(
+            json.dumps({
+                "version": "1.0.0",
+                "protocol": "Protocol A",
+                "dataset_split": "val",
+                "calibrated_at_utc": "2026-12-01T00:00:00+00:00",
+                "nominal_fpr_target": 0.01,
+                "quantile_method": "linear",
+                "categories": {
+                    "bottle": {
+                        "threshold": 3.6,
+                        "num_calibration_samples": 42,
+                        "validation_exceedance_rate": 0.023,
+                        "score_mean": 3.1,
+                        "score_std": 0.2,
+                        "score_min": 2.7,
+                        "score_max": 3.7,
+                    }
+                },
+            }),
+            encoding="utf-8",
+        )
+        with pytest.raises(InvalidCalibrationDataError, match="missing approved categories"):
+            CalibrationResult.load_json(partial_p, require_all_approved=True)
+
+        # 3. Unknown category rejection
+        unknown_p = tmp_path / "unknown.json"
+        unknown_p.write_text(
+            json.dumps({
+                "protocol": "Protocol A",
+                "dataset_split": "val",
+                "calibrated_at_utc": "2026-12-01T00:00:00+00:00",
+                "nominal_fpr_target": 0.01,
+                "quantile_method": "linear",
+                "categories": {
+                    "wood": {
+                        "threshold": 3.6,
+                        "num_calibration_samples": 42,
+                        "validation_exceedance_rate": 0.023,
+                        "score_mean": 3.1,
+                        "score_std": 0.2,
+                        "score_min": 2.7,
+                        "score_max": 3.7,
+                    }
+                },
+            }),
+            encoding="utf-8",
+        )
+        with pytest.raises(InvalidCalibrationDataError, match="unapproved category"):
+            CalibrationResult.load_json(unknown_p)
+
+        # 4. NaN, +Inf, -Inf thresholds rejected on load and CategoryThreshold construction
+        for bad_val in [float("nan"), float("inf"), float("-inf")]:
+            nan_p = tmp_path / "bad_thresh.json"
+            nan_p.write_text(
+                json.dumps({
+                    "protocol": "Protocol A",
+                    "dataset_split": "val",
+                    "calibrated_at_utc": "2026-12-01T00:00:00+00:00",
+                    "nominal_fpr_target": 0.01,
+                    "quantile_method": "linear",
+                    "categories": {
+                        "bottle": {
+                            "threshold": bad_val,
+                            "num_calibration_samples": 42,
+                            "validation_exceedance_rate": 0.023,
+                            "score_mean": 3.1,
+                            "score_std": 0.2,
+                            "score_min": 2.7,
+                            "score_max": 3.7,
+                        }
+                    },
+                }),
+                encoding="utf-8",
+            )
+            with pytest.raises(InvalidThresholdError, match="finite"):
+                CalibrationResult.load_json(nan_p)
+
+            with pytest.raises(InvalidThresholdError, match="finite"):
+                CategoryThreshold(
+                    category="bottle",
+                    threshold=bad_val,
+                    nominal_fpr_target=0.01,
+                    quantile_method="linear",
+                    num_calibration_samples=42,
+                    score_min=2.5,
+                    score_max=3.5,
+                    score_mean=3.0,
+                    score_std=0.2,
+                    validation_exceedance_rate=0.02,
+                    calibrated_at_utc="2026-12-01T00:00:00+00:00",
+                )
+
+        # 5. Empty PatchCoreDecisionPolicy rejection
+        with pytest.raises(InvalidThresholdError, match="empty"):
+            PatchCoreDecisionPolicy({})
+
+    def test_service_rejects_random_backbone_and_checksum_mismatch(self, tmp_path: Path) -> None:
+        """Verifies service blocks unpretrained fallback and SHA-256 mismatches."""
+        # 1. Default allow_unpretrained_for_testing=False must reject pretrained=False models
+        shared_ext = PatchCoreFeatureExtractor(pretrained=False, device="cpu")
+        models = {}
+        checksums = {}
+        thresh_objs = {}
+        for cat in APPROVED_CATEGORIES:
+            m = PatchCoreModel(category=cat, feature_extractor=shared_ext, sampling_ratio=0.1)
+            m.memory_bank.add(torch.randn(10, 384), category=cat)
+            m._is_fitted = True
+            models[cat] = m
+            sha = f"sha_{cat}"
+            checksums[cat] = sha
+            thresh_objs[cat] = CategoryThreshold(
+                category=cat,
+                threshold=3.5,
+                nominal_fpr_target=0.01,
+                quantile_method="linear",
+                num_calibration_samples=42,
+                score_min=2.5,
+                score_max=3.7,
+                score_mean=3.1,
+                score_std=0.2,
+                validation_exceedance_rate=0.02,
+                calibrated_at_utc="2026-12-01T00:00:00+00:00",
+                model_artifact_sha256=sha,
+            )
+        calib = CalibrationResult(
+            calibration_id="c1",
+            calibrated_at_utc="2026-12-01T00:00:00+00:00",
+            dataset_split="val",
+            protocol="Protocol A",
+            config=CalibrationConfig(),
+            category_thresholds=thresh_objs,
+        )
+
+        with pytest.raises(PretrainedWeightsUnavailableError, match="random-weight fallback is prohibited"):
+            PatchCoreInspectionService(
+                models=models,
+                calibration=calib,
+                model_checksums=checksums,
+                feature_extractor=shared_ext,
+            )
+
+        # 2. Checksum mismatch must raise ArtifactIntegrityError
+        bad_checksums = dict(checksums)
+        bad_checksums["tile"] = "0000_tampered_sha256"
+        with pytest.raises(ArtifactIntegrityError, match="SHA-256 mismatch"):
+            PatchCoreInspectionService(
+                models=models,
+                calibration=calib,
+                model_checksums=bad_checksums,
+                feature_extractor=shared_ext,
+                allow_unpretrained_for_testing=True,
+            )
+
+        # 3. from_artifacts fails startup when pretrained ResNet18 checkpoint is unavailable
+        missing_ckpt = tmp_path / "missing_resnet18.pth"
+        import json
+        model_paths = {}
+        cal_cats = {}
+        for cat in APPROVED_CATEGORIES:
+            p = tmp_path / f"patchcore_{cat}.pt"
+            models[cat].save(p)
+            import hashlib
+            sha = hashlib.sha256(p.read_bytes()).hexdigest()
+            model_paths[cat] = p
+            cal_cats[cat] = {
+                "threshold": 3.5,
+                "num_calibration_samples": 42,
+                "validation_exceedance_rate": 0.023,
+                "score_mean": 3.1,
+                "score_std": 0.2,
+                "score_min": 2.7,
+                "score_max": 3.7,
+                "model_artifact_sha256": sha,
+            }
+        cal_p = tmp_path / "calibrated_thresholds.json"
+        cal_p.write_text(
+            json.dumps({
+                "version": "1.0.0",
+                "protocol": "Protocol A",
+                "dataset_split": "val",
+                "calibrated_at_utc": "2026-12-01T00:00:00+00:00",
+                "nominal_fpr_target": 0.01,
+                "quantile_method": "linear",
+                "categories": cal_cats,
+            }),
+            encoding="utf-8",
+        )
+        with pytest.raises(PretrainedWeightsUnavailableError):
+            PatchCoreInspectionService.from_artifacts(
+                model_paths=model_paths,
+                calibration_path=cal_p,
+                checkpoint_path=missing_ckpt,
+            )
+
+        # 4. Feature extractor explicitly uses weights_only=True and blocks unsafe checkpoint pickles
+        class _MaliciousPayload:
+            def __reduce__(self):
+                return (eval, ("1 + 1",))
+
+        evil_ckpt = tmp_path / "evil_resnet18.pth"
+        torch.save({"malicious": _MaliciousPayload()}, evil_ckpt)
+        with pytest.raises(PretrainedWeightsUnavailableError, match="Failed to load checkpoint"):
+            PatchCoreFeatureExtractor(pretrained=True, checkpoint_path=evil_ckpt)
+
+    def test_service_missing_and_corrupt_artifact_handling(self, tmp_path: Path) -> None:
+        """Verifies from_artifacts fails safely on missing/corrupt models or missing categories."""
+        missing_paths = {
+            cat: tmp_path / f"nonexistent_{cat}.pt" for cat in APPROVED_CATEGORIES
+        }
+        with pytest.raises(FileNotFoundError, match="missing"):
+            PatchCoreInspectionService.from_artifacts(
+                model_paths=missing_paths,
+                calibration_path=tmp_path / "calib.json",
+            )
+
+        # Missing category key in model_paths
+        partial_paths = {"bottle": tmp_path / "b.pt"}
+        (tmp_path / "b.pt").write_bytes(b"dummy")
+        with pytest.raises(ServiceNotReadyError, match="missing model_paths"):
+            PatchCoreInspectionService.from_artifacts(
+                model_paths=partial_paths,
+                calibration_path=tmp_path / "calib.json",
+            )
+
+    def test_service_routing_preprocessing_output_and_immutability(self, tmp_path: Path) -> None:
+        """Verifies category routing, PIL/bytes/Path/Tensor inputs, structured output, and immutability."""
+        import hashlib
+        import io
+        from PIL import Image
+
+        service, models, checksums = self._build_synthetic_service(tmp_path)
+
+        # Unknown category rejection
+        dummy_img = Image.new("RGB", (300, 300), color=(128, 128, 128))
+        with pytest.raises(InvalidCategoryError, match="Unknown category"):
+            service.inspect(dummy_img, "wood")
+        with pytest.raises(InvalidCategoryError, match="non-empty"):
+            service.inspect(dummy_img, "")
+
+        # Snapshot hashes of memory banks & extractor params before inference
+        bank_hashes_before = {
+            c: hashlib.sha256(models[c].memory_bank.embeddings.numpy().tobytes()).hexdigest()
+            for c in APPROVED_CATEGORIES
+        }
+        ext_hash_before = hashlib.sha256(
+            b"".join(p.detach().cpu().numpy().tobytes() for p in service.feature_extractor.parameters())
+        ).hexdigest()
+
+        # Run across PIL, PNG bytes, Path, and grayscale image
+        buf = io.BytesIO()
+        dummy_img.save(buf, format="PNG")
+        img_bytes = buf.getvalue()
+        img_file = tmp_path / "sample.png"
+        img_file.write_bytes(img_bytes)
+
+        res_bottle = service.inspect(dummy_img, "bottle")
+        res_metal = service.inspect(img_bytes, "metal_nut")
+        res_tile = service.inspect(img_file, "tile")
+        res_gray = service.inspect(Image.new("L", (256, 256), color=100), "bottle")
+
+        # Validate structured output contract
+        for cat, res in [("bottle", res_bottle), ("metal_nut", res_metal), ("tile", res_tile)]:
+            assert isinstance(res, PatchCoreInspectionResult)
+            assert res.category == cat
+            assert isinstance(res.anomaly_score, float)
+            assert res.threshold == pytest.approx({"bottle": 2.0, "metal_nut": 5.0, "tile": 8.0}[cat])
+            assert res.is_anomaly is (res.anomaly_score > res.threshold)
+            assert res.confidence_margin == pytest.approx(res.anomaly_score - res.threshold)
+            assert tuple(res.heatmap.shape) == (256, 256)
+            assert res.heatmap.dtype == torch.float32
+            assert res.model_artifact_sha256 == checksums[cat]
+            assert res.decision_policy == "CALIBRATED_NOMINAL_QUANTILE"
+            assert "acceptance" in res.caveat.lower()
+            assert res.statistical_caveat == res.caveat
+            out_dict = res.to_dict(include_heatmap=False)
+            assert "disposition" not in out_dict
+            for forbidden in ("PASS", "REVIEW", "REJECT"):
+                assert forbidden not in str(out_dict.values())
+
+        # Routing verification: distinct memory bank offsets yield different anomaly scores across categories
+        assert res_bottle.anomaly_score != res_metal.anomaly_score
+        assert res_metal.anomaly_score != res_tile.anomaly_score
+        assert res_gray.category == "bottle"
+
+        # Determinism check
+        res_bottle_2 = service.inspect(dummy_img, "bottle")
+        assert res_bottle.anomaly_score == res_bottle_2.anomaly_score
+        assert torch.equal(res_bottle.heatmap, res_bottle_2.heatmap)
+
+        # Caller heatmap mutation must not affect subsequent calls or internal state
+        res_bottle.heatmap.fill_(999.0)
+        res_bottle_3 = service.inspect(dummy_img, "bottle")
+        assert res_bottle_3.anomaly_score == res_bottle_2.anomaly_score
+        assert torch.equal(res_bottle_3.heatmap, res_bottle_2.heatmap)
+
+        # Invalid tensor rejection
+        with pytest.raises(InvalidInputTensorError):
+            service.inspect(torch.randn(2, 3, 256, 256), "bottle")
+
+        # Verify model weights & memory banks untouched
+        ext_hash_after = hashlib.sha256(
+            b"".join(p.detach().cpu().numpy().tobytes() for p in service.feature_extractor.parameters())
+        ).hexdigest()
+        assert ext_hash_before == ext_hash_after
+        for c in APPROVED_CATEGORIES:
+            bh = hashlib.sha256(models[c].memory_bank.embeddings.numpy().tobytes()).hexdigest()
+            assert bh == bank_hashes_before[c]
+
+    def test_service_concurrent_readonly_inference_synthetic(self, tmp_path: Path) -> None:
+        """Verifies thread-safe deterministic concurrent inspection across categories."""
+        import concurrent.futures
+        from PIL import Image
+
+        service, _, _ = self._build_synthetic_service(tmp_path)
+        inputs = {
+            "bottle": Image.new("RGB", (256, 256), color=(10, 20, 30)),
+            "metal_nut": Image.new("RGB", (256, 256), color=(120, 130, 140)),
+            "tile": Image.new("RGB", (256, 256), color=(200, 210, 220)),
+        }
+        refs = {cat: service.inspect(img, cat) for cat, img in inputs.items()}
+
+        def task(idx: int):
+            cat = APPROVED_CATEGORIES[idx % len(APPROVED_CATEGORIES)]
+            out = service.inspect(inputs[cat], cat)
+            ref = refs[cat]
+            return (
+                out.category == cat,
+                abs(out.anomaly_score - ref.anomaly_score),
+                float((out.heatmap - ref.heatmap).abs().max().item()),
+                out.is_anomaly == ref.is_anomaly,
+            )
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
+            results = list(pool.map(task, range(24)))
+
+        assert all(r[0] and r[3] for r in results)
+        assert max(r[1] for r in results) == 0.0
+        assert max(r[2] for r in results) == 0.0
+
+    def test_real_artifacts_service_integration_and_validation_images(self) -> None:
+        """Isolated integration test loading actual saved artifacts and Protocol A validation images."""
+        import concurrent.futures
+        import json
+
+        model_paths = PatchCoreInspectionService.DEFAULT_MODEL_PATHS
+        thresh_path = Path("artifacts/models/patchcore/calibrated_thresholds.json")
+        report_path = Path("artifacts/reports/patchcore_calibration_report.json")
+        val_manifest_path = Path("data/splits/protocol_a_patchcore/val_manifest.json")
+        dataset_root = Path("data/raw/mvtec_ad")
+
+        # Load via calibrated_thresholds.json (Blocker 1 verification)
+        service = PatchCoreInspectionService.from_artifacts(
+            model_paths=model_paths,
+            calibration_path=thresh_path,
+            device="cpu",
+        )
+        # Also verify report JSON loads compatibly
+        report_calib = CalibrationResult.load_json(report_path, require_all_approved=True)
+        for cat in APPROVED_CATEGORIES:
+            assert service.calibration.category_thresholds[cat].threshold == pytest.approx(
+                report_calib.category_thresholds[cat].threshold
+            )
+
+        assert service.is_ready
+        status = service.get_status()
+        assert status["shared_feature_extractor"] is True
+        assert status["is_pretrained"] is True
+        assert status["weight_status"] == WeightStatus.PRETRAINED_CACHED.value
+
+        # Run single-call inspect() on 1 normal validation image per category (ZERO test data)
+        val_data = json.loads(val_manifest_path.read_text(encoding="utf-8"))
+        assert val_data["split_name"] == "val"
+        samples = {}
+        for cat in APPROVED_CATEGORIES:
+            rec = next(r for r in val_data["records"] if r["category"] == cat and not r["is_anomalous"])
+            samples[cat] = dataset_root / rec["image_path"]
+
+        refs = {}
+        for cat in APPROVED_CATEGORIES:
+            r1 = service.inspect(samples[cat], cat)
+            r2 = service.inspect(samples[cat], cat)
+            assert r1.category == cat
+            assert r1.anomaly_score == r2.anomaly_score
+            assert torch.equal(r1.heatmap, r2.heatmap)
+            assert tuple(r1.heatmap.shape) == (256, 256)
+            assert r1.model_artifact_sha256 == report_calib.category_thresholds[cat].model_artifact_sha256
+            refs[cat] = r1
+
+        # Concurrent multi-category check on real artifacts
+        def worker(i: int):
+            cat = APPROVED_CATEGORIES[i % len(APPROVED_CATEGORIES)]
+            res = service.inspect(samples[cat], cat)
+            ref = refs[cat]
+            return (
+                res.anomaly_score == ref.anomaly_score
+                and torch.equal(res.heatmap, ref.heatmap)
+                and res.is_anomaly == ref.is_anomaly
+            )
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+            assert all(pool.map(worker, range(12)))
+
+
 
 
 

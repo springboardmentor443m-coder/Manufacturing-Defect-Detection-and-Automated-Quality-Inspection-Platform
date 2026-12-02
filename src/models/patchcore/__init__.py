@@ -8,6 +8,17 @@ Provides modular, category-isolated unsupervised anomaly detection components:
 - PatchCoreModel: High-level unified orchestrator for fitting, inference, evaluation, and safe serialization.
 """
 
+from .calibration import (
+    CalibrationConfig,
+    CalibrationError,
+    CalibrationResult,
+    CategoryThreshold,
+    InspectionDecision,
+    InvalidCalibrationDataError,
+    InvalidThresholdError,
+    PatchCoreDecisionPolicy,
+    PatchCoreThresholdCalibrator,
+)
 from .coreset import (
     BaseCoresetSampler,
     CoresetError,
@@ -35,6 +46,13 @@ from .feature_extractor import (
     PatchCoreFeatureExtractor,
     PretrainedWeightsUnavailableError,
     WeightStatus,
+)
+from .inspection_service import (
+    ArtifactIntegrityError,
+    InspectionServiceError,
+    PatchCoreInspectionResult,
+    PatchCoreInspectionService,
+    ServiceNotReadyError,
 )
 from .memory_bank import (
     CategoryMismatchError,
@@ -116,4 +134,20 @@ __all__ = [
     "EvaluationError",
     "InvalidEvaluationDataError",
     "MetricComputationError",
+    # Calibration & Decision Policy
+    "CalibrationConfig",
+    "CategoryThreshold",
+    "InspectionDecision",
+    "CalibrationResult",
+    "PatchCoreThresholdCalibrator",
+    "PatchCoreDecisionPolicy",
+    "CalibrationError",
+    "InvalidCalibrationDataError",
+    "InvalidThresholdError",
+    # Unified Inspection Service
+    "PatchCoreInspectionService",
+    "PatchCoreInspectionResult",
+    "InspectionServiceError",
+    "ServiceNotReadyError",
+    "ArtifactIntegrityError",
 ]

@@ -28,6 +28,9 @@ class AugmentationConfig:
     contrast_jitter: float = 0.1
     allow_vertical_flip: bool = True     # False for upright objects like 'bottle'
     allow_rotation_90: bool = True       # True for isotropic textures like 'tile'
+    normalized_input: bool = True        # Input tensor is ImageNet-normalized; de-normalize before [0,1] jitter
+    mean: Tuple[float, float, float] = (0.485, 0.456, 0.406)
+    std: Tuple[float, float, float] = (0.229, 0.224, 0.225)
 
 
 CATEGORY_AUGMENTATION_RULES: dict[str, dict[str, bool]] = {
@@ -68,50 +71,80 @@ class SynchronizedAugmentor:
             self.allow_vertical_flip = self.config.allow_vertical_flip
             self.allow_rotation_90 = self.config.allow_rotation_90
 
+        self._mean_tensor = torch.tensor(self.config.mean, dtype=torch.float32).view(3, 1, 1)
+        self._std_tensor = torch.tensor(self.config.std, dtype=torch.float32).view(3, 1, 1)
+
+    def set_seed(self, seed: int) -> None:
+        """Re-seeds the augmentor RNG (useful for deterministic DataLoader worker initialization)."""
+        self.rng = random.Random(seed)
+
     def transform(
         self,
         image: torch.Tensor,
         mask: Optional[torch.Tensor] = None,
+        rng: Optional[random.Random] = None,
     ) -> Tuple[torch.Tensor, Optional[torch.Tensor]]:
         """Applies synchronized geometric and image-only color augmentations.
 
         Args:
             image: Image tensor of shape (3, H, W).
             mask: Optional binary mask tensor of shape (1, H, W) with values in {0.0, 1.0}.
+            rng: Optional external random.Random generator for worker-isolated reproducibility.
 
         Returns:
             Tuple of (augmented_image, augmented_mask).
         """
+        active_rng = rng if rng is not None else self.rng
         img_out = image.clone()
         mask_out = mask.clone() if mask is not None else None
 
         # 1. Synchronized Horizontal Flip
-        if self.rng.random() < self.config.horizontal_flip_prob:
+        if active_rng.random() < self.config.horizontal_flip_prob:
             img_out = TF.hflip(img_out)
             if mask_out is not None:
                 mask_out = TF.hflip(mask_out)
 
         # 2. Synchronized Vertical Flip (if permitted by category)
-        if self.allow_vertical_flip and (self.rng.random() < self.config.vertical_flip_prob):
+        if self.allow_vertical_flip and (active_rng.random() < self.config.vertical_flip_prob):
             img_out = TF.vflip(img_out)
             if mask_out is not None:
                 mask_out = TF.vflip(mask_out)
 
-        # 3. Synchronized 90-Degree Incremental Rotation
-        if self.allow_rotation_90 and (self.rng.random() < self.config.rotation_90_prob):
-            angle = self.rng.choice([90, 180, 270])
-            img_out = TF.rotate(img_out, angle, interpolation=TF.InterpolationMode.BILINEAR)
+        # 3. Synchronized 90-Degree Incremental Rotation (exact grid permutation via rot90)
+        if self.allow_rotation_90 and (active_rng.random() < self.config.rotation_90_prob):
+            k = active_rng.choice([1, 2, 3])
+            img_out = torch.rot90(img_out, k=k, dims=(-2, -1))
             if mask_out is not None:
-                mask_out = TF.rotate(mask_out, angle, interpolation=TF.InterpolationMode.NEAREST)
+                mask_out = torch.rot90(mask_out, k=k, dims=(-2, -1))
 
         # 4. Color transformations (Image strictly; MASK UNTOUCHED)
-        if self.config.brightness_jitter > 0:
-            factor = 1.0 + self.rng.uniform(-self.config.brightness_jitter, self.config.brightness_jitter)
-            img_out = TF.adjust_brightness(img_out, factor)
+        # De-normalize to [0, 1] before torchvision brightness/contrast adjustments so
+        # floating-point clamping inside torchvision never destroys negative normalized values.
+        has_photometric = (self.config.brightness_jitter > 0) or (self.config.contrast_jitter > 0)
+        if has_photometric:
+            if self.config.normalized_input:
+                mean_t = self._mean_tensor.to(device=img_out.device, dtype=img_out.dtype)
+                std_t = self._std_tensor.to(device=img_out.device, dtype=img_out.dtype)
+                img_domain = (img_out * std_t + mean_t).clamp(0.0, 1.0)
+            else:
+                img_domain = img_out.clamp(0.0, 1.0)
 
-        if self.config.contrast_jitter > 0:
-            factor = 1.0 + self.rng.uniform(-self.config.contrast_jitter, self.config.contrast_jitter)
-            img_out = TF.adjust_contrast(img_out, factor)
+            if self.config.brightness_jitter > 0:
+                factor = 1.0 + active_rng.uniform(
+                    -self.config.brightness_jitter, self.config.brightness_jitter
+                )
+                img_domain = TF.adjust_brightness(img_domain, factor)
+
+            if self.config.contrast_jitter > 0:
+                factor = 1.0 + active_rng.uniform(
+                    -self.config.contrast_jitter, self.config.contrast_jitter
+                )
+                img_domain = TF.adjust_contrast(img_domain, factor)
+
+            if self.config.normalized_input:
+                img_out = (img_domain - mean_t) / std_t
+            else:
+                img_out = img_domain
 
         # 5. Guarantee binary label preservation on mask
         if mask_out is not None:
