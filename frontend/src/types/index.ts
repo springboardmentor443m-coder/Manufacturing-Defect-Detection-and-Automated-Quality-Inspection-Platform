@@ -41,6 +41,12 @@ export interface Defect {
   defect_type_score: number;
   confidence_score: number;
   severity_score: number;
+  area_px?: number | null;
+  area_percent?: number | null;
+  centroid?: { x: number; y: number } | null;
+  is_border_touching?: boolean | null;
+  severity_mode?: string | null;
+  severity_level?: 'Low' | 'Medium' | 'High' | 'Critical' | string | null;
   created_at: string;
 }
 
@@ -185,6 +191,10 @@ export interface Inspection {
   ground_truth_label?: string | null;
   ground_truth_defect_type?: string | null;
   ml_analysis?: MLAnalysis | null;
+  severity_level?: 'Low' | 'Medium' | 'High' | 'Critical' | string | null;
+  severity_mode?: string | null;
+  decision_config_version?: string | null;
+  quality_decision?: QualityDecision | null;
   status: 'pending' | 'processing' | 'completed' | 'failed';
   decision: 'pass' | 'fail' | 'rework' | 'manual_review' | null;
   overall_severity: number;
@@ -222,4 +232,87 @@ export interface BatchUploadResponse {
   failed: number;
   inspections: Inspection[];
   errors: UploadErrorItem[];
+}
+
+export interface QualityComponentScore {
+  component_index: number;
+  area_px: number;
+  area_percent: number;
+  bounding_box?: { xmin: number; ymin: number; xmax: number; ymax: number } | null;
+  centroid?: { x: number; y: number } | null;
+  max_prob?: number;
+  dominant_zone: string;
+  zone_overlaps?: Record<string, number>;
+  border_touching: boolean;
+  sub_scores: {
+    size: number;
+    location: number;
+    defect_type: number;
+    confidence?: number | null;
+  };
+  severity_score: number;
+  severity_level: string;
+}
+
+export interface QualityDecision {
+  final_decision: 'PASS' | 'REWORK' | 'REVIEW' | 'REJECT' | string;
+  base_candidate: string;
+  severity_score: number;
+  severity_level: 'Low' | 'Medium' | 'High' | 'Critical' | string;
+  severity_mode: 'guide_mode' | 'pdf_mode' | string;
+  sub_scores: {
+    size: number;
+    location: number;
+    defect_type: number;
+    confidence?: number | null;
+  };
+  resolved_defect_type: string;
+  type_unknown: boolean;
+  border_touching: boolean;
+  dominant_zone: string;
+  components: QualityComponentScore[];
+  review_triggers: string[];
+  reasons: string[];
+  recommended_action: string;
+  config_version: string;
+  decided_at: string;
+  manual_review?: {
+    action: string;
+    previous_decision: string;
+    new_decision: string;
+    comment: string;
+    reviewer_id: number;
+    reviewer_email: string;
+    reviewer_role: string;
+    reviewed_at: string;
+  };
+}
+
+export interface DecisionAuditLog {
+  id: number;
+  inspection_id: number;
+  action: string;
+  previous_decision?: string | null;
+  new_decision: string;
+  severity_score?: number | null;
+  severity_level?: string | null;
+  severity_mode?: string | null;
+  config_version?: string | null;
+  actor_type: string;
+  actor_user_id?: number | null;
+  actor_role?: string | null;
+  comment?: string | null;
+  inputs_snapshot?: Record<string, any> | null;
+  outputs_snapshot?: Record<string, any> | null;
+  created_at: string;
+}
+
+export interface ReviewQueueResponse {
+  total: number;
+  items: Inspection[];
+}
+
+export interface DecisionConfigOut {
+  config: Record<string, any>;
+  yaml_text: string;
 }

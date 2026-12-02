@@ -52,6 +52,12 @@ class InspectionBase(BaseModel):
     ground_truth_defect_type: Optional[str] = None
     ml_analysis: Optional[Dict[str, Any]] = None
 
+    # Phase 6 Fields
+    severity_level: Optional[str] = None
+    severity_mode: Optional[str] = None
+    decision_config_version: Optional[str] = None
+    quality_decision: Optional[Dict[str, Any]] = None
+
 
 class InspectionCreate(BaseModel):
     product_id: int
@@ -79,6 +85,12 @@ class InspectionUpdate(BaseModel):
     ground_truth_label: Optional[str] = None
     ground_truth_defect_type: Optional[str] = None
     ml_analysis: Optional[Dict[str, Any]] = None
+
+    # Phase 6 Fields
+    severity_level: Optional[str] = None
+    severity_mode: Optional[str] = None
+    decision_config_version: Optional[str] = None
+    quality_decision: Optional[Dict[str, Any]] = None
 
 
 class InspectionOut(InspectionBase):
@@ -153,3 +165,46 @@ class BatchAnalyzeResponse(BaseModel):
     failed: int
     inspections: List[InspectionOut]
     errors: List[UploadErrorItem]
+
+
+class ReviewActionRequest(BaseModel):
+    action: str = Field(..., pattern="^(confirm|override|resolve)$")
+    decision: str = Field(..., pattern="^(PASS|REWORK|REVIEW|REJECT)$")
+    comment: str = Field(..., min_length=3, max_length=1000)
+
+
+class AuditLogOut(BaseModel):
+    id: int
+    inspection_id: int
+    action: str
+    previous_decision: Optional[str] = None
+    new_decision: str
+    severity_score: Optional[float] = None
+    severity_level: Optional[str] = None
+    severity_mode: Optional[str] = None
+    config_version: Optional[str] = None
+    actor_type: str
+    actor_user_id: Optional[int] = None
+    actor_role: Optional[str] = None
+    comment: Optional[str] = None
+    inputs_snapshot: Optional[Dict[str, Any]] = None
+    outputs_snapshot: Optional[Dict[str, Any]] = None
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+class ReviewQueueResponse(BaseModel):
+    total: int
+    items: List[InspectionOut]
+
+
+class DecisionConfigOut(BaseModel):
+    config: Dict[str, Any]
+    yaml_text: str
+
+
+class DecisionConfigUpdateRequest(BaseModel):
+    config: Optional[Dict[str, Any]] = None
+    yaml_text: Optional[str] = None

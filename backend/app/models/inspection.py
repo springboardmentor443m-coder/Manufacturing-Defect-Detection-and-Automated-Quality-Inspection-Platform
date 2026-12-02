@@ -44,6 +44,12 @@ class Inspection(Base):
     ground_truth_defect_type = Column(String(100), nullable=True)
     ml_analysis = Column(JSON, nullable=True)
 
+    # Phase 6: Severity & Decision Engine
+    severity_level = Column(String(30), nullable=True, index=True)
+    severity_mode = Column(String(30), nullable=True)
+    decision_config_version = Column(String(50), nullable=True)
+    quality_decision = Column(JSON, nullable=True)
+
     status = Column(
         String(50),
         nullable=False,
@@ -66,3 +72,4 @@ class Inspection(Base):
     creator = relationship("User", back_populates="inspections")
     defects = relationship("Defect", back_populates="inspection", cascade="all, delete-orphan")
     reports = relationship("Report", back_populates="inspection", cascade="all, delete-orphan")
+    audit_logs = relationship("DecisionAuditLog", back_populates="inspection", cascade="all, delete-orphan")

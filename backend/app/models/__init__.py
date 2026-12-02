@@ -4,6 +4,7 @@ from app.models.product import Product
 from app.models.inspection import Inspection, InspectionStatus, InspectionDecision
 from app.models.defect import Defect
 from app.models.report import Report
+from app.models.audit_log import DecisionAuditLog
 
 __all__ = [
     "Base",
@@ -15,4 +16,5 @@ __all__ = [
     "InspectionDecision",
     "Defect",
     "Report",
+    "DecisionAuditLog",
 ]

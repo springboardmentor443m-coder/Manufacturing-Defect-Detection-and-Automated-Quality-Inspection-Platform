@@ -14,6 +14,8 @@ import {
   FileBarChart2,
   Cpu,
   FlaskConical,
+  ClipboardCheck,
+  SlidersHorizontal,
 } from "lucide-react";
 
 interface NavItem {
@@ -65,6 +67,18 @@ const navigation: NavItem[] = [
     href: "/reports",
     icon: FileBarChart2,
     roles: ["supervisor", "admin"],
+  },
+  {
+    name: "Review Queue",
+    href: "/review-queue",
+    icon: ClipboardCheck,
+    roles: ["quality_engineer", "supervisor", "admin"],
+  },
+  {
+    name: "Decision Rules",
+    href: "/admin/decision-config",
+    icon: SlidersHorizontal,
+    roles: ["admin"],
   },
 ];
 

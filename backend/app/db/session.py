@@ -11,13 +11,18 @@ logger = logging.getLogger("uvicorn.error")
 
 
 def is_postgres_reachable(url: str, timeout: float = 0.8) -> bool:
-    """Quick socket probe to check if the PostgreSQL server is accepting connections."""
+    """Probe TCP socket and PostgreSQL credentials; fall back cleanly to SQLite if unusable."""
     try:
         parsed = urlparse(url)
         host = parsed.hostname or "127.0.0.1"
         port = parsed.port or 5432
         with socket.create_connection((host, port), timeout=timeout):
-            return True
+            pass
+        import psycopg
+        pg_url = url.replace("postgresql+psycopg://", "postgresql://", 1)
+        with psycopg.connect(pg_url, connect_timeout=2) as conn:
+            conn.execute("SELECT 1")
+        return True
     except Exception:
         return False
 
@@ -63,6 +68,29 @@ def init_db_if_needed():
                     conn.execute(text("ALTER TABLE inspections ADD COLUMN ground_truth_defect_type VARCHAR(100)"))
                 if "ml_analysis" not in cols:
                     conn.execute(text("ALTER TABLE inspections ADD COLUMN ml_analysis JSON"))
+                if "severity_level" not in cols:
+                    conn.execute(text("ALTER TABLE inspections ADD COLUMN severity_level VARCHAR(20)"))
+                if "severity_mode" not in cols:
+                    conn.execute(text("ALTER TABLE inspections ADD COLUMN severity_mode VARCHAR(30)"))
+                if "decision_config_version" not in cols:
+                    conn.execute(text("ALTER TABLE inspections ADD COLUMN decision_config_version VARCHAR(50)"))
+                if "quality_decision" not in cols:
+                    conn.execute(text("ALTER TABLE inspections ADD COLUMN quality_decision JSON"))
+        if insp.has_table("defects"):
+            defect_cols = {c["name"] for c in insp.get_columns("defects")}
+            with engine.begin() as conn:
+                if "area_px" not in defect_cols:
+                    conn.execute(text("ALTER TABLE defects ADD COLUMN area_px INTEGER"))
+                if "area_percent" not in defect_cols:
+                    conn.execute(text("ALTER TABLE defects ADD COLUMN area_percent FLOAT"))
+                if "centroid" not in defect_cols:
+                    conn.execute(text("ALTER TABLE defects ADD COLUMN centroid JSON"))
+                if "is_border_touching" not in defect_cols:
+                    conn.execute(text("ALTER TABLE defects ADD COLUMN is_border_touching BOOLEAN DEFAULT 0"))
+                if "severity_mode" not in defect_cols:
+                    conn.execute(text("ALTER TABLE defects ADD COLUMN severity_mode VARCHAR(30)"))
+                if "severity_level" not in defect_cols:
+                    conn.execute(text("ALTER TABLE defects ADD COLUMN severity_level VARCHAR(20)"))
         # Check if users need seeding
         db = SessionLocal()
         try:

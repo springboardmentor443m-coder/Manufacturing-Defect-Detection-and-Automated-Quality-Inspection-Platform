@@ -3,8 +3,9 @@
 import React, { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import ProtectedRoute from "@/components/ProtectedRoute";
+import { useAuth } from "@/context/AuthContext";
 import { apiRequest, getImageUrl } from "@/lib/api";
-import { Inspection, PreprocessingConfig, PreprocessResponse, QualityReport } from "@/types";
+import { DecisionAuditLog, Inspection, PreprocessingConfig, PreprocessResponse, QualityReport } from "@/types";
 import {
   ArrowLeft,
   AlertCircle,
@@ -33,14 +34,22 @@ import {
   Eye,
   Columns,
   Cpu,
+  ClipboardCheck,
+  History,
 } from "lucide-react";
 
 export default function InspectionDetailPage() {
   const params = useParams();
   const router = useRouter();
+  const { user } = useAuth();
   const inspectionId = params.id as string;
 
   const [inspection, setInspection] = useState<Inspection | null>(null);
+  const [auditLogs, setAuditLogs] = useState<DecisionAuditLog[]>([]);
+  const [reviewAction, setReviewAction] = useState<"confirm" | "override" | "resolve">("confirm");
+  const [reviewDecision, setReviewDecision] = useState<"PASS" | "REWORK" | "REVIEW" | "REJECT">("PASS");
+  const [reviewComment, setReviewComment] = useState("");
+  const [isSubmittingReview, setIsSubmittingReview] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
@@ -80,8 +89,12 @@ export default function InspectionDetailPage() {
       setLoading(true);
       setError(null);
       try {
-        const data = await apiRequest<Inspection>(`/inspections/${inspectionId}`);
+        const [data, logs] = await Promise.all([
+          apiRequest<Inspection>(`/inspections/${inspectionId}`),
+          apiRequest<DecisionAuditLog[]>(`/quality/inspections/${inspectionId}/audit-logs`).catch(() => []),
+        ]);
         setInspection(data);
+        setAuditLogs(logs);
       } catch (err: any) {
         setError(err?.message || "Failed to load inspection");
       } finally {
@@ -145,14 +158,48 @@ export default function InspectionDetailPage() {
         method: "POST",
       });
       setInspection(updated);
+      const freshLogs = await apiRequest<DecisionAuditLog[]>(`/quality/inspections/${inspection.id}/audit-logs`).catch(() => []);
+      setAuditLogs(freshLogs);
       setViewMode("ai_overlays");
       setAiOverlayMode("combined");
-      setSuccessMsg(`AI Analysis complete — Decision: ${updated.ml_analysis?.decision_raw || updated.decision?.toUpperCase()}`);
+      setSuccessMsg(`AI Analysis complete — Decision: ${updated.quality_decision?.final_decision || updated.ml_analysis?.decision_raw || updated.decision?.toUpperCase()}`);
       setTimeout(() => setSuccessMsg(null), 5000);
     } catch (err: any) {
       setError(err?.message || "Failed to run AI analysis");
     } finally {
       setIsAnalyzing(false);
+    }
+  };
+
+  const handleSubmitReview = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!inspection) return;
+    if (reviewComment.trim().length < 3) {
+      setError("Please enter a mandatory review comment (at least 3 characters).");
+      return;
+    }
+    setIsSubmittingReview(true);
+    setError(null);
+    setSuccessMsg(null);
+    try {
+      const updated = await apiRequest<Inspection>(`/quality/inspections/${inspection.id}/review`, {
+        method: "POST",
+        body: JSON.stringify({
+          action: reviewAction,
+          decision: reviewDecision,
+          comment: reviewComment.trim(),
+        }),
+      });
+      setInspection(updated);
+      const freshLogs = await apiRequest<DecisionAuditLog[]>(`/quality/inspections/${inspection.id}/audit-logs`).catch(() => []);
+      setAuditLogs(freshLogs);
+      setReviewComment("");
+      setSuccessMsg(`Review (${reviewAction}) saved -> Decision: ${reviewDecision}`);
+      setTimeout(() => setSuccessMsg(null), 5000);
+    } catch (err: any) {
+      setError(err?.message || "Failed to submit review decision");
+    } finally {
+      setIsSubmittingReview(false);
     }
   };
 
@@ -1350,6 +1397,150 @@ export default function InspectionDetailPage() {
               </div>
             </div>
 
+            {/* Quality Severity & Decision Engine Breakdown */}
+            {inspection.quality_decision && (
+              <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-5 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
+                  <div>
+                    <h3 className="text-sm font-semibold text-white">
+                      Severity Scoring &amp; Quality Decision Engine
+                    </h3>
+                    <p className="text-[11px] text-slate-400">
+                      Mode: <span className="font-mono text-sky-300">{inspection.quality_decision.severity_mode}</span>{" "}
+                      • Config v<span className="font-mono text-slate-200">{inspection.quality_decision.config_version}</span>
+                      {inspection.quality_decision.dominant_zone && (
+                        <> • Dominant Zone: <span className="text-slate-200">{inspection.quality_decision.dominant_zone}</span></>
+                      )}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`rounded-full border px-3 py-1 text-xs font-bold ${
+                        inspection.quality_decision.severity_level === "Critical"
+                          ? "bg-rose-500/20 text-rose-300 border-rose-500/40"
+                          : inspection.quality_decision.severity_level === "High"
+                          ? "bg-amber-500/20 text-amber-300 border-amber-500/40"
+                          : inspection.quality_decision.severity_level === "Medium"
+                          ? "bg-indigo-500/20 text-indigo-300 border-indigo-500/40"
+                          : "bg-emerald-500/20 text-emerald-300 border-emerald-500/40"
+                      }`}
+                    >
+                      {inspection.quality_decision.severity_level.toUpperCase()} ({inspection.quality_decision.severity_score.toFixed(1)}/100)
+                    </span>
+                    <span className="rounded-full border border-slate-700 bg-slate-800 px-3 py-1 text-xs font-bold text-white">
+                      FINAL: {inspection.quality_decision.final_decision}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Sub-score Bar Chart */}
+                <div className="space-y-2.5">
+                  {[
+                    { label: "Size Score", val: inspection.quality_decision.sub_scores.size, color: "bg-sky-500" },
+                    { label: "Location Score", val: inspection.quality_decision.sub_scores.location, color: "bg-indigo-500" },
+                    {
+                      label: `Defect Type (${inspection.quality_decision.resolved_defect_type})`,
+                      val: inspection.quality_decision.sub_scores.defect_type,
+                      color: inspection.quality_decision.type_unknown ? "bg-amber-500" : "bg-purple-500",
+                    },
+                    ...(inspection.quality_decision.sub_scores.confidence !== null &&
+                    inspection.quality_decision.sub_scores.confidence !== undefined
+                      ? [
+                          {
+                            label: "Model Confidence (pdf_mode)",
+                            val: inspection.quality_decision.sub_scores.confidence,
+                            color: "bg-teal-500",
+                          },
+                        ]
+                      : []),
+                  ].map((item) => (
+                    <div key={item.label} className="space-y-1 text-xs">
+                      <div className="flex justify-between text-slate-300">
+                        <span>{item.label}</span>
+                        <span className="font-mono font-semibold">{item.val.toFixed(1)} / 100</span>
+                      </div>
+                      <div className="h-2 w-full rounded-full bg-slate-800 overflow-hidden">
+                        <div
+                          className={`h-full rounded-full transition-all ${item.color}`}
+                          style={{ width: `${Math.min(100, Math.max(0, item.val))}%` }}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Recommendation & Reasons */}
+                <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-3 text-xs space-y-2">
+                  <div className="font-semibold text-sky-300">
+                    Action: {inspection.quality_decision.recommended_action}
+                  </div>
+                  {inspection.quality_decision.review_triggers.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {inspection.quality_decision.review_triggers.map((tr) => (
+                        <span
+                          key={tr}
+                          className="rounded bg-amber-500/20 border border-amber-500/40 px-2 py-0.5 text-[10px] font-mono text-amber-300"
+                        >
+                          Trigger: {tr}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  <ul className="list-disc pl-4 space-y-1 text-slate-300">
+                    {inspection.quality_decision.reasons.map((r, i) => (
+                      <li key={i}>{r}</li>
+                    ))}
+                  </ul>
+                </div>
+
+                {/* Manual Review Action Form */}
+                <form onSubmit={handleSubmitReview} className="rounded-lg border border-slate-800 bg-slate-950/40 p-3 space-y-3 text-xs">
+                  <div className="flex items-center gap-2 font-semibold text-white">
+                    <ClipboardCheck className="h-4 w-4 text-indigo-400" />
+                    Manual Quality Review Action
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <select
+                      value={reviewAction}
+                      onChange={(e) => setReviewAction(e.target.value as any)}
+                      className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-white"
+                    >
+                      <option value="confirm">Confirm System Recommendation</option>
+                      <option value="override">Override Decision</option>
+                      {(user?.role === "supervisor" || user?.role === "admin") && (
+                        <option value="resolve">Resolve Model Disagreement (Supervisor)</option>
+                      )}
+                    </select>
+                    <select
+                      value={reviewDecision}
+                      onChange={(e) => setReviewDecision(e.target.value as any)}
+                      className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-white"
+                    >
+                      <option value="PASS">PASS</option>
+                      <option value="REWORK">REWORK</option>
+                      <option value="REVIEW">REVIEW</option>
+                      <option value="REJECT">REJECT</option>
+                    </select>
+                  </div>
+                  <textarea
+                    rows={2}
+                    required
+                    value={reviewComment}
+                    onChange={(e) => setReviewComment(e.target.value)}
+                    placeholder="Mandatory review rationale / disposition comment..."
+                    className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-white placeholder-slate-500"
+                  />
+                  <button
+                    type="submit"
+                    disabled={isSubmittingReview}
+                    className="rounded-lg bg-indigo-600 px-4 py-1.5 font-semibold text-white hover:bg-indigo-500 disabled:opacity-50 transition"
+                  >
+                    {isSubmittingReview ? "Saving..." : "Submit Review & Log Audit"}
+                  </button>
+                </form>
+              </div>
+            )}
+
             {/* Defects List */}
             {inspection.defects && inspection.defects.length > 0 && (
               <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-5 space-y-3">
@@ -1357,20 +1548,59 @@ export default function InspectionDetailPage() {
                   Detected Defects ({inspection.defects.length})
                 </h3>
                 {inspection.defects.map((d) => (
-                  <div key={d.id} className="rounded-lg border border-slate-800 bg-slate-800/50 p-3 text-xs space-y-1">
-                    <div className="flex items-center justify-between">
+                  <div key={d.id} className="rounded-lg border border-slate-800 bg-slate-800/50 p-3 text-xs space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
                       <span className="font-semibold text-white uppercase">{d.defect_type}</span>
-                      <span className={`font-bold ${getSeverityColor(d.severity_score)}`}>
-                        {d.severity_score.toFixed(1)}
-                      </span>
+                      <div className="flex items-center gap-1.5">
+                        {d.is_border_touching && (
+                          <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] text-amber-300">
+                            Border
+                          </span>
+                        )}
+                        <span className={`font-bold ${getSeverityColor(d.severity_score)}`}>
+                          {d.severity_level || ""} {d.severity_score.toFixed(1)}
+                        </span>
+                      </div>
                     </div>
                     <div className="text-slate-400">
-                      Confidence: {(d.confidence * 100).toFixed(1)}% •
-                      Size: {d.size_score.toFixed(0)} •
-                      Location: {d.location_score.toFixed(0)}
+                      Area: {d.area_px ?? 0} px ({(d.area_percent ?? 0).toFixed(2)}%) • Size: {d.size_score.toFixed(0)} • Loc: {d.location_score.toFixed(0)} • Type: {d.defect_type_score.toFixed(0)}
+                      {d.confidence_score !== null && d.confidence_score !== undefined ? ` • Conf: ${d.confidence_score.toFixed(0)}` : ""}
                     </div>
                   </div>
                 ))}
+              </div>
+            )}
+
+            {/* Decision Audit History */}
+            {auditLogs.length > 0 && (
+              <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-5 space-y-3">
+                <h3 className="text-sm font-semibold text-white border-b border-slate-800 pb-2 flex items-center gap-2">
+                  <History className="h-4 w-4 text-sky-400" />
+                  Audit History ({auditLogs.length})
+                </h3>
+                <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
+                  {auditLogs.map((log) => (
+                    <div key={log.id} className="rounded-lg border border-slate-800 bg-slate-950/60 p-2.5 text-[11px] space-y-1">
+                      <div className="flex items-center justify-between text-slate-300">
+                        <span className="font-semibold uppercase text-sky-300">
+                          {log.action} • {log.new_decision}
+                        </span>
+                        <span className="text-slate-500">
+                          {new Date(log.created_at).toLocaleString()}
+                        </span>
+                      </div>
+                      <div className="text-slate-400">
+                        Actor: {log.actor_role || log.actor_type}
+                        {log.previous_decision ? ` • Prev: ${log.previous_decision}` : ""}
+                        {log.severity_score !== null && log.severity_score !== undefined
+                          ? ` • Sev: ${log.severity_score.toFixed(1)} (${log.severity_level || "—"})`
+                          : ""}
+                        {log.config_version ? ` • v${log.config_version}` : ""}
+                      </div>
+                      {log.comment && <p className="text-slate-300 italic">{log.comment}</p>}
+                    </div>
+                  ))}
+                </div>
               </div>
             )}
           </div>

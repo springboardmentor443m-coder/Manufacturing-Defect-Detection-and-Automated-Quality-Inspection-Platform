@@ -13,6 +13,12 @@ class DefectBase(BaseModel):
     defect_type_score: Optional[float] = 0.0
     confidence_score: Optional[float] = 0.0
     severity_score: Optional[float] = 0.0
+    area_px: Optional[int] = None
+    area_percent: Optional[float] = None
+    centroid: Optional[Dict[str, Any]] = None
+    is_border_touching: Optional[bool] = False
+    severity_mode: Optional[str] = None
+    severity_level: Optional[str] = None
 
 
 class DefectCreate(DefectBase):

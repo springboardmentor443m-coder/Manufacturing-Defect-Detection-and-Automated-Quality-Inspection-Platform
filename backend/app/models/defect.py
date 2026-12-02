@@ -1,4 +1,4 @@
-from sqlalchemy import Column, DateTime, Float, ForeignKey, Integer, JSON, String
+from sqlalchemy import Boolean, Column, DateTime, Float, ForeignKey, Integer, JSON, String
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 from app.db.base_class import Base
@@ -23,6 +23,14 @@ class Defect(Base):
     defect_type_score = Column(Float, default=0.0, nullable=False)
     confidence_score = Column(Float, default=0.0, nullable=False)
     severity_score = Column(Float, default=0.0, nullable=False, index=True)
+
+    # Phase 6 component details
+    area_px = Column(Integer, nullable=True)
+    area_percent = Column(Float, nullable=True)
+    centroid = Column(JSON, nullable=True)
+    is_border_touching = Column(Boolean, default=False, nullable=False)
+    severity_mode = Column(String(30), nullable=True)
+    severity_level = Column(String(30), nullable=True)
 
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 

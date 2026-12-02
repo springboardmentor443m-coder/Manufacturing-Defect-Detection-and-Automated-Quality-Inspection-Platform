@@ -77,8 +77,8 @@ class BottleDataset(Dataset):
     def __len__(self):
         return len(self.df)
 
-    def __getitem__(self, idx):
-        row = self.df.iloc[idx]
+    def __getitem__(self, index: int):
+        row = self.df.iloc[index]
         img = self._load_img(row["image_path"])
 
         mask_val = row.get("mask_path", "")
@@ -96,14 +96,14 @@ class BottleDataset(Dataset):
         with Image.open(path) as img:
             img = img.convert("RGB")
             if img.size != (self.image_size, self.image_size):
-                img = img.resize((self.image_size, self.image_size), Image.BILINEAR)
+                img = img.resize((self.image_size, self.image_size), Image.Resampling.BILINEAR)
             return np.asarray(img, dtype=np.float32) / 255.0
 
     def _load_mask(self, path: str) -> np.ndarray:
         with Image.open(path) as mask:
             mask = mask.convert("L")
             if mask.size != (self.image_size, self.image_size):
-                mask = mask.resize((self.image_size, self.image_size), Image.NEAREST)
+                mask = mask.resize((self.image_size, self.image_size), Image.Resampling.NEAREST)
             arr = np.asarray(mask, dtype=np.float32)
             return (arr > 0).astype(np.float32)
 
@@ -228,6 +228,7 @@ def sanity_test(model, dataset, device, lr: float, use_amp: bool):
         if step % 25 == 0 or step == 99:
             print(f"  Step {step:3d}/100 | Loss: {last_loss:.4f}")
 
+    assert first_loss is not None and last_loss is not None, "Sanity test loader yielded no batches."
     if last_loss >= first_loss - 0.04:
         print(f"\n[FAIL] Sanity test failed! Loss did not drop significantly: {first_loss:.4f} -> {last_loss:.4f}")
         sys.exit(1)
@@ -354,7 +355,7 @@ def generate_gallery(model, val_dataset, device, threshold: float, out_dir: Path
     green_patch = mpatches.Patch(color="green", label="Predicted Defect")
     fig.legend(handles=[red_patch, green_patch], loc="lower center", ncol=2, fontsize=10, frameon=False)
     fig.suptitle(f"Validation Sample Gallery (Worst Predictions First) - Threshold {threshold:.2f}", fontsize=12)
-    plt.tight_layout(rect=[0, 0.03, 1, 0.97])
+    plt.tight_layout(rect=(0.0, 0.03, 1.0, 0.97))
 
     gallery_path = gallery_dir / "validation_gallery.png"
     plt.savefig(gallery_path, dpi=120, bbox_inches="tight")
@@ -444,11 +445,11 @@ def main():
     train_labels = train_ds.df["is_anomaly"].astype(int).values
     class_counts = np.bincount(train_labels)  # [n_normal, n_defective]
     class_weights = 1.0 / np.maximum(class_counts, 1)
-    sample_weights = torch.tensor(class_weights[train_labels], dtype=torch.float)
+    sample_weights_list: list[float] = [float(w) for w in class_weights[train_labels]]
 
     sampler = WeightedRandomSampler(
-        weights=sample_weights,
-        num_samples=len(sample_weights),
+        weights=sample_weights_list,
+        num_samples=len(sample_weights_list),
         replacement=True
     )
     sampling_ratio_doc = f"Class counts normal={class_counts[0]}, defective={class_counts[1]}. Balanced ~50:50 per batch."
@@ -538,7 +539,7 @@ def main():
                 scaler.update()
                 train_loss += loss.item() * imgs.size(0)
 
-            train_loss /= len(train_loader.dataset)
+            train_loss /= len(train_ds)
 
             # Validation
             model.eval()
@@ -559,7 +560,7 @@ def main():
                     all_masks.append(masks.cpu())
                     all_labels.append(labels)
 
-            val_loss /= len(val_loader.dataset)
+            val_loss /= len(val_ds)
             epoch_time = time.time() - t_start
 
             # Metrics at default threshold 0.50

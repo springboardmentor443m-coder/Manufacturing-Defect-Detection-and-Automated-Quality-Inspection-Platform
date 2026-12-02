@@ -20,10 +20,12 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.api.deps import get_current_active_user, get_db, require_roles
 from app.core.config import settings
+from app.models.audit_log import DecisionAuditLog
 from app.models.defect import Defect
 from app.models.inspection import Inspection, InspectionDecision, InspectionStatus
 from app.models.product import Product
 from app.models.user import User
+from app.quality.decision import evaluate_quality_decision
 from app.processing import (
     PreprocessingConfig,
     assess_image_quality,
@@ -599,74 +601,64 @@ async def _run_ml_analysis_for_inspection(
             detail=f"Failed to communicate with ML inference service: {exc}",
         )
 
-    # Map decision PASS/FAIL/REVIEW -> InspectionDecision enum values
-    ml_decision = str(ml_data.get("decision", "REVIEW")).upper()
-    if ml_decision == "PASS":
+    # Phase 6: Run YAML-configurable severity scoring & quality decision engine
+    q_result = evaluate_quality_decision(
+        ml_data=ml_data,
+        defect_type_label=inspection.ground_truth_defect_type,
+    )
+    final_dec = str(q_result.get("final_decision", "REVIEW")).upper()
+    if final_dec == "PASS":
         db_decision = InspectionDecision.PASS.value
-    elif ml_decision == "FAIL":
+    elif final_dec == "REJECT":
         db_decision = InspectionDecision.FAIL.value
+    elif final_dec == "REWORK":
+        db_decision = InspectionDecision.REWORK.value
     else:
         db_decision = InspectionDecision.MANUAL_REVIEW.value
 
-    area_pct = float(ml_data.get("mask_area_percent", 0.0))
-    pc_score = float(ml_data.get("patchcore_score", 0.0))
-    if ml_decision == "PASS":
-        overall_sev = 0.0
-    else:
-        overall_sev = round(min(100.0, max(20.0, area_pct * 4.0 + pc_score * 0.5)), 2)
+    overall_sev = float(q_result.get("severity_score", 0.0))
 
     # Clear prior Defect rows if re-analyzing
     db.query(Defect).filter(Defect.inspection_id == inspection.id).delete()
 
-    components = ml_data.get("components", [])
     unet_ov_path = saved_overlays.get("unet_mask_path") or ml_data.get("overlays", {}).get("unet_mask_path")
-    for comp in components:
-        c_area_pct = float(comp.get("area_percent", 0.0))
-        c_conf = float(comp.get("max_prob", ml_data.get("unet_max_prob", 0.5)))
-        c_cent = comp.get("centroid", {"x": 128.0, "y": 128.0})
-        # Distance from image center (128, 128) -> higher location score closer to center
-        dist = math.sqrt((c_cent["x"] - 128.0) ** 2 + (c_cent["y"] - 128.0) ** 2)
-        loc_score = round(max(0.0, min(100.0, 100.0 - (dist / 181.0) * 50.0)), 2)
-        size_score = round(min(100.0, c_area_pct * 8.0), 2)
-        conf_score = round(c_conf * 100.0, 2)
-        dtype_score = 75.0 if ml_decision == "FAIL" else 50.0
-        sev_score = round(
-            size_score * 0.30 + loc_score * 0.25 + dtype_score * 0.25 + conf_score * 0.20,
-            2,
-        )
+    pc_ov_path = saved_overlays.get("patchcore_heatmap_path") or ml_data.get("overlays", {}).get("patchcore_heatmap_path")
+    scored_components = q_result.get("components", [])
+    resolved_dtype = str(q_result.get("resolved_defect_type", "bottle_anomaly"))
+
+    for comp in scored_components:
+        sub = comp.get("sub_scores", {})
+        c_conf = float(comp.get("max_prob") or ml_data.get("unet_max_prob") or 0.0)
+        is_fallback = comp.get("area_px", 0) == 0 and str(comp.get("dominant_zone", "")).endswith("(fallback)")
         db.add(Defect(
             inspection_id=inspection.id,
-            defect_type="bottle_anomaly" if ml_decision == "FAIL" else "unet_candidate",
-            confidence=min(1.0, max(0.0, c_conf)),
+            defect_type="patchcore_anomaly" if is_fallback else resolved_dtype,
+            confidence=min(1.0, max(0.0, c_conf if not is_fallback else 0.9)),
             bounding_box=comp.get("bounding_box"),
-            segmentation_mask_path=unet_ov_path,
-            size_score=size_score,
-            location_score=loc_score,
-            defect_type_score=dtype_score,
-            confidence_score=conf_score,
-            severity_score=sev_score,
+            segmentation_mask_path=pc_ov_path if is_fallback else unet_ov_path,
+            size_score=float(sub.get("size") or 0.0),
+            location_score=float(sub.get("location") or 0.0),
+            defect_type_score=float(sub.get("defect_type") or 0.0),
+            confidence_score=float(sub.get("confidence")) if sub.get("confidence") is not None else None,
+            severity_score=float(comp.get("severity_score") or 0.0),
+            area_px=comp.get("area_px"),
+            area_percent=comp.get("area_percent"),
+            centroid=comp.get("centroid"),
+            is_border_touching=bool(comp.get("border_touching", False)),
+            severity_mode=q_result.get("severity_mode"),
+            severity_level=comp.get("severity_level"),
         ))
 
-    # If PatchCore flagged an anomaly but U-Net produced 0 connected components, add 1 image-level Defect row
-    if ml_decision == "FAIL" and len(components) == 0:
-        db.add(Defect(
-            inspection_id=inspection.id,
-            defect_type="patchcore_anomaly",
-            confidence=0.9,
-            bounding_box=None,
-            segmentation_mask_path=saved_overlays.get("patchcore_heatmap_path"),
-            size_score=0.0,
-            location_score=50.0,
-            defect_type_score=80.0,
-            confidence_score=90.0,
-            severity_score=round(min(100.0, pc_score), 2),
-        ))
-
+    prev_decision = inspection.decision
     inspection.status = InspectionStatus.COMPLETED.value
     inspection.decision = db_decision
     inspection.overall_severity = overall_sev
+    inspection.severity_level = q_result.get("severity_level")
+    inspection.severity_mode = q_result.get("severity_mode")
+    inspection.decision_config_version = q_result.get("config_version")
+    inspection.quality_decision = q_result
     inspection.ml_analysis = {
-        "decision_raw": ml_decision,
+        "decision_raw": str(ml_data.get("decision", "REVIEW")).upper(),
         "patchcore_score": ml_data.get("patchcore_score"),
         "patchcore_threshold": ml_data.get("patchcore_threshold"),
         "patchcore_flag": ml_data.get("patchcore_flag"),
@@ -685,6 +677,33 @@ async def _run_ml_analysis_for_inspection(
         "inference_time_ms": ml_data.get("inference_time_ms"),
         "overlays": saved_overlays,
     }
+    db.flush()
+
+    db.add(DecisionAuditLog(
+        inspection_id=inspection.id,
+        action="auto_decision",
+        previous_decision=prev_decision,
+        new_decision=final_dec,
+        severity_score=overall_sev,
+        severity_level=q_result.get("severity_level"),
+        severity_mode=q_result.get("severity_mode"),
+        config_version=q_result.get("config_version"),
+        actor_type="system",
+        actor_user_id=None,
+        actor_role="system",
+        comment="; ".join(q_result.get("reasons", [])[:3]),
+        inputs_snapshot={
+            "patchcore_score": ml_data.get("patchcore_score"),
+            "patchcore_flag": ml_data.get("patchcore_flag"),
+            "unet_max_prob": ml_data.get("unet_max_prob"),
+            "unet_flag": ml_data.get("unet_flag"),
+            "mask_area_px": ml_data.get("mask_area_px"),
+            "mask_area_percent": ml_data.get("mask_area_percent"),
+            "out_of_domain": ml_data.get("out_of_domain"),
+            "ground_truth_defect_type": inspection.ground_truth_defect_type,
+        },
+        outputs_snapshot=q_result,
+    ))
     db.commit()
     db.refresh(inspection)
     return inspection

@@ -1,0 +1,68 @@
+config_version: 1.0.0
+severity_mode: guide_mode
+guide_weights:
+  size: 0.4
+  location: 0.3
+  defect_type: 0.3
+pdf_weights:
+  size: 0.3
+  location: 0.25
+  defect_type: 0.25
+  confidence: 0.2
+bottle_region_fraction: 1.0
+size_curve:
+- - 0.0
+  - 0.0
+- - 0.5
+  - 25.0
+- - 2.0
+  - 55.0
+- - 5.0
+  - 80.0
+- - 10.0
+  - 95.0
+- - 20.0
+  - 100.0
+critical_zones:
+  center_x: 128
+  center_y: 128
+  zones:
+  - name: mouth_rim
+    r_min: 0
+    r_max: 38
+    score: 95.0
+    description: Central bottle mouth / sealing rim (highest functional criticality)
+  - name: bottle_body
+    r_min: 38
+    r_max: 82
+    score: 70.0
+    description: Main cylindrical bottle body and shoulder
+  - name: outer_wall
+    r_min: 82
+    r_max: 118
+    score: 50.0
+    description: Outer glass rim / perimeter wall
+  - name: background_margin
+    r_min: 118
+    r_max: 256
+    score: 25.0
+    description: Outer background edge outside bottle footprint
+defect_type_scores:
+  broken_large: 95.0
+  broken_small: 75.0
+  contamination: 65.0
+  unknown_default: 60.0
+confidence_normalization:
+  patchcore_val_min: 19.8965
+  patchcore_val_max: 67.2049
+severity_levels:
+  critical_min: 80.0
+  high_min: 60.0
+  medium_min: 40.0
+review_triggers:
+  out_of_domain: true
+  patchcore_borderline_margin: 4.0
+  models_disagree: true
+  border_touching: true
+  border_margin_px: 4
+  type_unknown: true
