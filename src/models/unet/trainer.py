@@ -135,6 +135,8 @@ class LoadedUNetCheckpoint:
     model: ResNet18UNet
     metadata: Dict[str, Any]
     checkpoint_sha256: str
+    pretrained_initialization: bool = False
+    checkpoint_weights_loaded: bool = True
 
 
 def load_unet_checkpoint(
@@ -226,15 +228,26 @@ def load_unet_checkpoint(
     except Exception as e:
         raise InvalidCheckpointError(f"State dictionary incompatible with ResNet18UNet in '{p}': {e}") from e
 
-    # Restore weight_status provenance if originally pretrained
-    model._weight_status = model.weight_status  # explicit structural load; original metadata preserved below
+    ckpt_sha = compute_checkpoint_sha256(p)
+    orig_pretrained = bool(arch_raw.get("pretrained", False))
+    model._mark_checkpoint_loaded(
+        pretrained_initialization=orig_pretrained,
+        checkpoint_sha256=ckpt_sha,
+    )
+
     metadata = {k: v for k, v in payload.items() if k not in ("model_state_dict", "optimizer_state_dict")}
+    metadata["has_optimizer_state_dict"] = "optimizer_state_dict" in payload
     metadata["has_optimizer_state"] = "optimizer_state_dict" in payload
+    metadata["pretrained_initialization"] = orig_pretrained
+    metadata["checkpoint_weights_loaded"] = True
+    metadata["weight_status"] = model.weight_status.value
 
     return LoadedUNetCheckpoint(
         model=model,
         metadata=metadata,
-        checkpoint_sha256=compute_checkpoint_sha256(p),
+        checkpoint_sha256=ckpt_sha,
+        pretrained_initialization=orig_pretrained,
+        checkpoint_weights_loaded=True,
     )
 
 

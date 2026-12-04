@@ -16,13 +16,15 @@ APPROVED_CATEGORIES: Tuple[str, ...] = ("bottle", "metal_nut", "tile")
 RESNET18_CHECKPOINT_NAME: str = "resnet18-f37072fd.pth"
 RESNET18_CHECKPOINT_SHA256: str = "f37072fd47e89c5e827621c5baffa7500819f7896bbacec160b1a16c560e07ec"
 UNET_CHECKPOINT_SCHEMA_VERSION: str = "1.0.0"
+DEFAULT_UNET_REPORTS_DIR: Path = Path("artifacts/reports/unet")
 
 
 class WeightStatus(str, Enum):
-    """Governance status of U-Net encoder backbone weights."""
+    """Governance status of U-Net encoder backbone and checkpoint weights."""
 
     PRETRAINED_CACHED = "pretrained_cached"
     PRETRAINED_OFFLINE = "pretrained_offline"
+    CHECKPOINT_LOADED = "checkpoint_loaded"
     STRUCTURAL_UNINITIALIZED = "structural_uninitialized"
     BLOCKED_MISSING_WEIGHTS = "blocked_missing_weights"
 
@@ -65,6 +67,10 @@ class TrainingNumericalError(UNetError):
 
 class InvalidMetricInputError(UNetError):
     """Raised when metric computation receives malformed predictions or targets."""
+
+
+class CalibratedThresholdError(UNetError, ValueError):
+    """Raised when calibrated U-Net validation thresholds are missing, malformed, or inconsistent."""
 
 
 # ---------------------------------------------------------------------------

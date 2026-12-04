@@ -158,10 +158,13 @@ class ResNet18UNet(nn.Module):
             torch.device(device) if device is not None else torch.device("cpu")
         )
         self._weight_status: WeightStatus = WeightStatus.STRUCTURAL_UNINITIALIZED
+        self._pretrained_initialization: bool = False
+        self._checkpoint_weights_loaded: bool = False
         self._resolved_checkpoint_path: Optional[Path] = (
             Path(config.checkpoint_path) if config.checkpoint_path else None
         )
         self._checkpoint_sha256: Optional[str] = None
+        self._loaded_checkpoint_sha256: Optional[str] = None
 
         # 1. Initialize independent ResNet18 backbone with strict governance
         backbone = self._build_backbone()
@@ -250,9 +253,22 @@ class ResNet18UNet(nn.Module):
         self._weight_status = (
             WeightStatus.PRETRAINED_OFFLINE if is_explicit else WeightStatus.PRETRAINED_CACHED
         )
+        self._pretrained_initialization = True
         self._resolved_checkpoint_path = ckpt_path
         self._checkpoint_sha256 = actual_sha
         return backbone
+
+    def _mark_checkpoint_loaded(
+        self,
+        *,
+        pretrained_initialization: bool,
+        checkpoint_sha256: str,
+    ) -> None:
+        """Records verified full checkpoint state restoration and original training provenance."""
+        self._weight_status = WeightStatus.CHECKPOINT_LOADED
+        self._checkpoint_weights_loaded = True
+        self._pretrained_initialization = bool(pretrained_initialization)
+        self._loaded_checkpoint_sha256 = str(checkpoint_sha256)
 
     def set_encoder_frozen(self, freeze: bool) -> None:
         """Sets requires_grad on encoder layers according to explicit policy."""
@@ -284,11 +300,26 @@ class ResNet18UNet(nn.Module):
 
     @property
     def is_pretrained(self) -> bool:
+        """True only when backbone was freshly initialized from verified pretrained weights."""
         return self._weight_status in (WeightStatus.PRETRAINED_CACHED, WeightStatus.PRETRAINED_OFFLINE)
+
+    @property
+    def pretrained_initialization(self) -> bool:
+        """True if model (or restored checkpoint training) started from verified pretrained weights."""
+        return self._pretrained_initialization
+
+    @property
+    def checkpoint_weights_loaded(self) -> bool:
+        """True when complete trained weights were strictly restored from a saved checkpoint."""
+        return self._checkpoint_weights_loaded
 
     @property
     def checkpoint_sha256(self) -> Optional[str]:
         return self._checkpoint_sha256
+
+    @property
+    def loaded_checkpoint_sha256(self) -> Optional[str]:
+        return self._loaded_checkpoint_sha256
 
     @property
     def device(self) -> torch.device:

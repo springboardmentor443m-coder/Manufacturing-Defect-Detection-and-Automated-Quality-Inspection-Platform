@@ -10,9 +10,11 @@ for supervised pixel-level defect segmentation across approved categories:
 from .architecture import ConvBlock, DecoderBlock, ResNet18UNet
 from .config import (
     APPROVED_CATEGORIES,
+    DEFAULT_UNET_REPORTS_DIR,
     RESNET18_CHECKPOINT_NAME,
     RESNET18_CHECKPOINT_SHA256,
     UNET_CHECKPOINT_SCHEMA_VERSION,
+    CalibratedThresholdError,
     CategoryMismatchError,
     EvaluationConfig,
     InvalidCategoryError,
@@ -40,10 +42,12 @@ from .dataset import (
     verify_splits_disjoint,
 )
 from .evaluation import (
+    CalibratedThresholdResult,
     ThresholdCandidateResult,
     ThresholdSweepResult,
     UNetEvaluationReport,
     UNetEvaluator,
+    load_calibrated_threshold,
 )
 from .inference import UNetPredictionResult, UNetSegmentor
 from .losses import BCEWithDiceLoss, LossOutput, SoftDiceLoss
@@ -62,11 +66,13 @@ from .trainer import (
 __all__ = [
     # Config & Exceptions
     "APPROVED_CATEGORIES",
+    "DEFAULT_UNET_REPORTS_DIR",
     "RESNET18_CHECKPOINT_NAME",
     "RESNET18_CHECKPOINT_SHA256",
     "UNET_CHECKPOINT_SCHEMA_VERSION",
     "WeightStatus",
     "UNetError",
+    "CalibratedThresholdError",
     "InvalidCategoryError",
     "CategoryMismatchError",
     "UNetWeightsUnavailableError",
@@ -109,6 +115,8 @@ __all__ = [
     "TrainingResult",
     "UNetTrainer",
     # Evaluation & Inference
+    "CalibratedThresholdResult",
+    "load_calibrated_threshold",
     "ThresholdCandidateResult",
     "ThresholdSweepResult",
     "UNetEvaluationReport",

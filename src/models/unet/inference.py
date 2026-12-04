@@ -10,6 +10,7 @@ Does NOT introduce PASS/REVIEW/REJECT product disposition or couple with PatchCo
 from __future__ import annotations
 
 import logging
+import math
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -22,7 +23,14 @@ from PIL import Image
 from src.preprocessing.preprocessor import ImagePreprocessConfig, ImagePreprocessor
 
 from .architecture import ResNet18UNet
-from .config import CategoryMismatchError, InvalidInputTensorError, validate_category
+from .config import (
+    CalibratedThresholdError,
+    CategoryMismatchError,
+    InvalidInputTensorError,
+    WeightStatus,
+    validate_category,
+)
+from .evaluation import CalibratedThresholdResult, load_calibrated_threshold
 from .trainer import load_unet_checkpoint
 
 logger = logging.getLogger(__name__)
@@ -43,6 +51,7 @@ class UNetPredictionResult:
     original_image_size: Optional[Tuple[int, int]] = None
     checkpoint_sha256: Optional[str] = None
     latency_ms: float = 0.0
+    threshold_source: Optional[str] = None
 
     @property
     def probability_map_numpy(self) -> np.ndarray:
@@ -65,6 +74,7 @@ class UNetPredictionResult:
             "mean_probability": self.mean_probability,
             "original_image_size": list(self.original_image_size) if self.original_image_size else None,
             "checkpoint_sha256": self.checkpoint_sha256,
+            "threshold_source": self.threshold_source,
             "latency_ms": self.latency_ms,
             "map_shape": list(self.probability_map.shape),
         }
@@ -84,17 +94,46 @@ class UNetSegmentor:
         threshold: float = 0.5,
         preprocessor: Optional[ImagePreprocessor] = None,
         checkpoint_sha256: Optional[str] = None,
+        threshold_source: str = "explicit",
+        schema_version: Optional[str] = None,
+        pretrained_initialization: Optional[bool] = None,
+        checkpoint_weights_loaded: Optional[bool] = None,
+        calibration: Optional[CalibratedThresholdResult] = None,
     ) -> None:
         if not isinstance(model, ResNet18UNet):
             raise TypeError(f"Expected ResNet18UNet, got {type(model).__name__}")
-        if not (0.0 < float(threshold) < 1.0):
-            raise ValueError(f"threshold must lie strictly in (0.0, 1.0), got {threshold}")
+        if (
+            isinstance(threshold, bool)
+            or not isinstance(threshold, (int, float))
+            or not math.isfinite(float(threshold))
+            or not (0.0 <= float(threshold) <= 1.0)
+        ):
+            raise CalibratedThresholdError(
+                f"threshold must be numeric and finite within [0.0, 1.0], got {threshold!r}"
+            )
+        if calibration is not None and calibration.category != model.category:
+            raise CategoryMismatchError(
+                f"Calibration category '{calibration.category}' mismatches model category '{model.category}'."
+            )
 
         self._model = model
         self._model.eval()
         self._category = model.category
         self._threshold = float(threshold)
-        self._checkpoint_sha256 = checkpoint_sha256
+        self._checkpoint_sha256 = checkpoint_sha256 or model.loaded_checkpoint_sha256
+        self._threshold_source = str(threshold_source)
+        self._schema_version = schema_version
+        self._pretrained_initialization = (
+            model.pretrained_initialization
+            if pretrained_initialization is None
+            else bool(pretrained_initialization)
+        )
+        self._checkpoint_weights_loaded = (
+            model.checkpoint_weights_loaded
+            if checkpoint_weights_loaded is None
+            else bool(checkpoint_weights_loaded)
+        )
+        self._calibration = calibration
         self._preprocessor = preprocessor or ImagePreprocessor(
             ImagePreprocessConfig(
                 target_size=model.config.input_size,
@@ -110,21 +149,63 @@ class UNetSegmentor:
         *,
         expected_category: str,
         threshold: Optional[float] = None,
+        reports_dir: Optional[Union[str, Path]] = None,
+        validation_metrics_path: Optional[Union[str, Path]] = None,
+        threshold_sweep_path: Optional[Union[str, Path]] = None,
         device: Optional[Union[str, torch.device]] = None,
         preprocessor: Optional[ImagePreprocessor] = None,
     ) -> UNetSegmentor:
-        """Securely loads a category-verified checkpoint and configures UNetSegmentor."""
+        """Securely loads a category-verified checkpoint and calibrated threshold into UNetSegmentor.
+
+        If `threshold` is omitted (`None`), loads and cross-checks the category-specific
+        calibrated threshold from `validation_metrics.json` and `threshold_sweep.json`.
+        Never silently falls back to 0.50.
+        """
         norm_cat = validate_category(expected_category)
         loaded = load_unet_checkpoint(
             checkpoint_path, expected_category=norm_cat, device=device
         )
-        ckpt_thresh = loaded.metadata.get("val_threshold")
-        active_thresh = float(threshold if threshold is not None else (ckpt_thresh if ckpt_thresh is not None else 0.5))
+
+        calib: Optional[CalibratedThresholdResult] = None
+        if threshold is not None:
+            if (
+                isinstance(threshold, bool)
+                or not isinstance(threshold, (int, float))
+                or not math.isfinite(float(threshold))
+                or not (0.0 <= float(threshold) <= 1.0)
+            ):
+                raise CalibratedThresholdError(
+                    f"Explicit threshold override must be numeric, finite, and in [0.0, 1.0], got {threshold!r}"
+                )
+            active_thresh = float(threshold)
+            thresh_source = "explicit_override"
+        else:
+            calib = load_calibrated_threshold(
+                norm_cat,
+                reports_dir=reports_dir,
+                validation_metrics_path=validation_metrics_path,
+                threshold_sweep_path=threshold_sweep_path,
+            )
+            active_thresh = calib.threshold
+            thresh_source = calib.threshold_source
+            if calib.checkpoint_sha256 and calib.checkpoint_sha256 != loaded.checkpoint_sha256:
+                logger.warning(
+                    "Loaded checkpoint SHA-256 (%s) differs from calibration report checkpoint_sha256 (%s) for '%s'.",
+                    loaded.checkpoint_sha256,
+                    calib.checkpoint_sha256,
+                    norm_cat,
+                )
+
         return cls(
             model=loaded.model,
             threshold=active_thresh,
             preprocessor=preprocessor,
             checkpoint_sha256=loaded.checkpoint_sha256,
+            threshold_source=thresh_source,
+            schema_version=loaded.metadata.get("schema_version"),
+            pretrained_initialization=loaded.pretrained_initialization,
+            checkpoint_weights_loaded=loaded.checkpoint_weights_loaded,
+            calibration=calib,
         )
 
     @property
@@ -136,12 +217,70 @@ class UNetSegmentor:
         return self._threshold
 
     @property
+    def threshold_source(self) -> str:
+        return self._threshold_source
+
+    @property
     def model(self) -> ResNet18UNet:
         return self._model
 
     @property
+    def architecture(self) -> str:
+        return "ResNet18UNet"
+
+    @property
     def checkpoint_sha256(self) -> Optional[str]:
         return self._checkpoint_sha256
+
+    @property
+    def pretrained_initialization(self) -> bool:
+        return self._pretrained_initialization
+
+    @property
+    def checkpoint_weights_loaded(self) -> bool:
+        return self._checkpoint_weights_loaded
+
+    @property
+    def weight_status(self) -> WeightStatus:
+        return self._model.weight_status
+
+    @property
+    def schema_version(self) -> Optional[str]:
+        return self._schema_version
+
+    @property
+    def calibration(self) -> Optional[CalibratedThresholdResult]:
+        return self._calibration
+
+    @property
+    def metadata(self) -> Dict[str, Any]:
+        """Returns a defensive snapshot of model, checkpoint, and threshold provenance."""
+        calib_ckpt_sha = self._calibration.checkpoint_sha256 if self._calibration else None
+        return {
+            "category": self._category,
+            "architecture": self.architecture,
+            "encoder_name": self._model.config.encoder_name,
+            "input_size": list(self._model.config.input_size),
+            "schema_version": self._schema_version,
+            "checkpoint_sha256": self._checkpoint_sha256,
+            "weight_status": self._model.weight_status.value,
+            "is_pretrained": self._model.is_pretrained,
+            "pretrained_initialization": self._pretrained_initialization,
+            "checkpoint_weights_loaded": self._checkpoint_weights_loaded,
+            "threshold": self._threshold,
+            "threshold_source": self._threshold_source,
+            "validation_metrics_sha256": (
+                self._calibration.validation_metrics_sha256 if self._calibration else None
+            ),
+            "threshold_sweep_sha256": (
+                self._calibration.threshold_sweep_sha256 if self._calibration else None
+            ),
+            "checkpoint_matches_calibration_report": (
+                (self._checkpoint_sha256 == calib_ckpt_sha)
+                if (self._checkpoint_sha256 and calib_ckpt_sha)
+                else None
+            ),
+        }
 
     @torch.no_grad()
     def predict(
@@ -201,4 +340,5 @@ class UNetSegmentor:
             original_image_size=orig_size,
             checkpoint_sha256=self._checkpoint_sha256,
             latency_ms=(time.perf_counter() - t0) * 1000.0,
+            threshold_source=self._threshold_source,
         )

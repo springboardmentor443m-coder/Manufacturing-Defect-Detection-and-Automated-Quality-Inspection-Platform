@@ -10,8 +10,10 @@ Provides:
 from __future__ import annotations
 
 import datetime
+import hashlib
 import json
 import logging
+import math
 import time
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -22,6 +24,8 @@ import torch
 
 from .architecture import ResNet18UNet
 from .config import (
+    DEFAULT_UNET_REPORTS_DIR,
+    CalibratedThresholdError,
     CategoryMismatchError,
     EvaluationConfig,
     TrainingNumericalError,
@@ -97,6 +101,207 @@ class UNetEvaluationReport:
                 temp_path.unlink()
             raise
         return target
+
+
+@dataclass(frozen=True)
+class CalibratedThresholdResult:
+    """Validated category-specific operating threshold loaded from validation artifacts."""
+
+    category: str
+    threshold: float
+    threshold_source: str
+    validation_metrics_path: str
+    threshold_sweep_path: str
+    validation_metrics_sha256: str
+    threshold_sweep_sha256: str
+    sweep_best_micro_dice: float
+    checkpoint_sha256: Optional[str] = None
+    manifest_sha256: Optional[str] = None
+
+
+def _compute_sha256_file(path: Path) -> str:
+    hasher = hashlib.sha256()
+    with open(path, "rb") as f:
+        while chunk := f.read(65536):
+            hasher.update(chunk)
+    return hasher.hexdigest()
+
+
+def _validate_threshold_numeric(value: Any, *, label: str) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise CalibratedThresholdError(
+            f"{label} must be a numeric finite threshold in [0.0, 1.0], got {value!r} ({type(value).__name__})."
+        )
+    fval = float(value)
+    if not math.isfinite(fval):
+        raise CalibratedThresholdError(f"{label} must be finite, got {value!r}.")
+    if not (0.0 <= fval <= 1.0):
+        raise CalibratedThresholdError(f"{label} must lie within [0.0, 1.0], got {fval}.")
+    return fval
+
+
+def _load_json_dict(path: Path, *, artifact_label: str) -> Dict[str, Any]:
+    if not path.is_file():
+        raise CalibratedThresholdError(
+            f"Missing calibrated {artifact_label} artifact: '{path}'."
+        )
+    try:
+        parsed = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as e:
+        raise CalibratedThresholdError(
+            f"Malformed calibrated {artifact_label} JSON at '{path}': {e}"
+        ) from e
+    if not isinstance(parsed, dict):
+        raise CalibratedThresholdError(
+            f"Calibrated {artifact_label} at '{path}' must be a JSON object, got {type(parsed).__name__}."
+        )
+    return parsed
+
+
+def load_calibrated_threshold(
+    category: str,
+    *,
+    reports_dir: Optional[Union[str, Path]] = None,
+    validation_metrics_path: Optional[Union[str, Path]] = None,
+    threshold_sweep_path: Optional[Union[str, Path]] = None,
+) -> CalibratedThresholdResult:
+    """Loads and cross-checks a category-specific calibrated threshold from validation reports.
+
+    Reads `validation_metrics.json` and cross-checks against `threshold_sweep.json`.
+    Raises `CalibratedThresholdError` on missing, malformed, mismatched, or contradictory data,
+    and never falls back to 0.50.
+    """
+    norm_cat = validate_category(category)
+    base_dir = Path(reports_dir) if reports_dir is not None else DEFAULT_UNET_REPORTS_DIR
+    val_path = (
+        Path(validation_metrics_path)
+        if validation_metrics_path is not None
+        else (base_dir / norm_cat / "validation_metrics.json")
+    )
+    sweep_path = (
+        Path(threshold_sweep_path)
+        if threshold_sweep_path is not None
+        else (base_dir / norm_cat / "threshold_sweep.json")
+    )
+
+    val_data = _load_json_dict(val_path, artifact_label="validation_metrics.json")
+    sweep_data = _load_json_dict(sweep_path, artifact_label="threshold_sweep.json")
+
+    # 1. Validate category identity in both artifacts
+    for label, obj, p in (
+        ("validation_metrics.json", val_data, val_path),
+        ("threshold_sweep.json", sweep_data, sweep_path),
+    ):
+        raw_cat = obj.get("category")
+        if not isinstance(raw_cat, str) or raw_cat.strip().lower() != norm_cat:
+            raise CalibratedThresholdError(
+                f"Category mismatch in {label} ('{p}'): expected '{norm_cat}', got {raw_cat!r}."
+            )
+        raw_split = obj.get("split_name")
+        if not isinstance(raw_split, str) or raw_split.strip().lower() != "val":
+            raise CalibratedThresholdError(
+                f"Invalid split_name in {label} ('{p}'): expected 'val', got {raw_split!r}."
+            )
+
+    # 2. Validate thresholds in validation_metrics.json and threshold_sweep.json
+    val_top_thresh = _validate_threshold_numeric(
+        val_data.get("threshold"), label=f"{norm_cat} validation_metrics.threshold"
+    )
+    metrics_obj = val_data.get("metrics")
+    if not isinstance(metrics_obj, dict):
+        raise CalibratedThresholdError(
+            f"validation_metrics.json ('{val_path}') missing 'metrics' object."
+        )
+    if "threshold" in metrics_obj:
+        val_inner_thresh = _validate_threshold_numeric(
+            metrics_obj.get("threshold"), label=f"{norm_cat} validation_metrics.metrics.threshold"
+        )
+        if abs(val_inner_thresh - val_top_thresh) > 1e-9:
+            raise CalibratedThresholdError(
+                f"Internal threshold mismatch in '{val_path}': top={val_top_thresh}, metrics={val_inner_thresh}."
+            )
+
+    sweep_best_thresh = _validate_threshold_numeric(
+        sweep_data.get("best_threshold"), label=f"{norm_cat} threshold_sweep.best_threshold"
+    )
+    if abs(val_top_thresh - sweep_best_thresh) > 1e-9:
+        raise CalibratedThresholdError(
+            f"Threshold contradiction for '{norm_cat}': validation_metrics.json={val_top_thresh} "
+            f"!= threshold_sweep.json={sweep_best_thresh}."
+        )
+
+    # 3. Validate sweep candidates consistency and non-collapse
+    candidates = sweep_data.get("candidates")
+    if not isinstance(candidates, list) or not candidates:
+        raise CalibratedThresholdError(
+            f"threshold_sweep.json ('{sweep_path}') missing non-empty 'candidates' list."
+        )
+
+    best_micro_dice_raw = sweep_data.get("best_micro_dice")
+    if isinstance(best_micro_dice_raw, bool) or not isinstance(best_micro_dice_raw, (int, float)):
+        raise CalibratedThresholdError(
+            f"Invalid best_micro_dice in '{sweep_path}': {best_micro_dice_raw!r}."
+        )
+    best_micro_dice = float(best_micro_dice_raw)
+    if not math.isfinite(best_micro_dice) or not (0.0 <= best_micro_dice <= 1.0):
+        raise CalibratedThresholdError(
+            f"Out-of-range best_micro_dice in '{sweep_path}': {best_micro_dice!r}."
+        )
+
+    matching_cands = []
+    for c in candidates:
+        if not isinstance(c, dict):
+            raise CalibratedThresholdError(f"Invalid candidate entry in '{sweep_path}': {c!r}")
+        c_thresh = _validate_threshold_numeric(
+            c.get("threshold"), label=f"{norm_cat} threshold_sweep.candidate.threshold"
+        )
+        if abs(c_thresh - sweep_best_thresh) <= 1e-9:
+            matching_cands.append(c)
+
+    if not matching_cands:
+        raise CalibratedThresholdError(
+            f"Selected threshold {sweep_best_thresh} not found in candidates of '{sweep_path}'."
+        )
+    matched = matching_cands[0]
+    if matched.get("all_background_collapse") is True:
+        raise CalibratedThresholdError(
+            f"Selected threshold {sweep_best_thresh} in '{sweep_path}' is flagged all_background_collapse=True."
+        )
+    cand_dice = matched.get("micro_dice")
+    if (
+        isinstance(cand_dice, bool)
+        or not isinstance(cand_dice, (int, float))
+        or not math.isfinite(float(cand_dice))
+        or abs(float(cand_dice) - best_micro_dice) > 1e-6
+    ):
+        raise CalibratedThresholdError(
+            f"Candidate micro_dice ({cand_dice!r}) contradicts best_micro_dice ({best_micro_dice}) in '{sweep_path}'."
+        )
+
+    val_micro_dice = metrics_obj.get("micro_dice")
+    if (
+        isinstance(val_micro_dice, bool)
+        or not isinstance(val_micro_dice, (int, float))
+        or not math.isfinite(float(val_micro_dice))
+        or abs(float(val_micro_dice) - best_micro_dice) > 1e-6
+    ):
+        raise CalibratedThresholdError(
+            f"Metric contradiction for '{norm_cat}': validation_metrics.micro_dice ({val_micro_dice!r}) "
+            f"!= threshold_sweep.best_micro_dice ({best_micro_dice})."
+        )
+
+    return CalibratedThresholdResult(
+        category=norm_cat,
+        threshold=val_top_thresh,
+        threshold_source=f"calibrated:{val_path.as_posix()}",
+        validation_metrics_path=val_path.as_posix(),
+        threshold_sweep_path=sweep_path.as_posix(),
+        validation_metrics_sha256=_compute_sha256_file(val_path),
+        threshold_sweep_sha256=_compute_sha256_file(sweep_path),
+        sweep_best_micro_dice=best_micro_dice,
+        checkpoint_sha256=val_data.get("checkpoint_sha256"),
+        manifest_sha256=val_data.get("manifest_sha256"),
+    )
 
 
 class UNetEvaluator:
