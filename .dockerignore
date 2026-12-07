@@ -1,0 +1,43 @@
+# Git & IDE metadata
+.git/
+.gitignore
+.vscode/
+.idea/
+
+# Python caches & test state
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local virtual environments & secrets
+venv/
+.venv/
+env/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.secret
+
+# Heavy datasets, notebooks, bundles & host artifact dirs
+# (artifacts/models is mounted read-only at container runtime via Docker Compose)
+data/
+notebooks/
+artifacts/
+colab_bundle/
+docs/
+scripts/
+tests/
+frontend/
+*.tar
+*.tar.gz
+*.tar.xz
+*.zip
+*.pt
+*.pth
+*.onnx
+*.bin

@@ -25,7 +25,7 @@ from src.api.schemas.inspection import (
     ModelExecutionSummarySchema,
     QCDecisionSummarySchema,
 )
-from src.api.worker_manager import InferenceWorkerManager
+from src.api.worker_manager import InFlightRequestTracker, InferenceWorkerManager
 from src.core.config import Settings
 from src.database.base import utc_now
 from src.database.exceptions import DatabaseNotConfiguredError
@@ -173,6 +173,7 @@ class InspectionApplicationService:
         artifact_store: ArtifactStore,
         session_factory: Optional[Callable[[], Any]],
         worker_manager: InferenceWorkerManager,
+        request_tracker: Optional[InFlightRequestTracker] = None,
     ) -> None:
         self._settings = settings
         self._registry = registry
@@ -183,6 +184,7 @@ class InspectionApplicationService:
         self._artifact_store = artifact_store
         self._session_factory = session_factory
         self._worker_manager = worker_manager
+        self._request_tracker = request_tracker or InFlightRequestTracker()
 
     def _require_session_factory(self) -> Callable[[], Any]:
         if self._session_factory is None:
@@ -350,6 +352,32 @@ class InspectionApplicationService:
         )
 
         session_factory = self._require_session_factory()
+        async with self._request_tracker.track():
+            return await self._execute_create_inspection(
+                session_factory=session_factory,
+                raw_bytes=raw_bytes,
+                norm_cat=norm_cat,
+                norm_mode=norm_mode,
+                content_type=content_type,
+                img_w=img_w,
+                img_h=img_h,
+                image_sha256=image_sha256,
+                display_filename=display_filename,
+            )
+
+    async def _execute_create_inspection(
+        self,
+        *,
+        session_factory: Callable[[], Any],
+        raw_bytes: bytes,
+        norm_cat: str,
+        norm_mode: str,
+        content_type: str,
+        img_w: int,
+        img_h: int,
+        image_sha256: str,
+        display_filename: Optional[str],
+    ) -> InspectionResponse:
         inspection_id = uuid.uuid4()
         original_keys: List[str] = []
 

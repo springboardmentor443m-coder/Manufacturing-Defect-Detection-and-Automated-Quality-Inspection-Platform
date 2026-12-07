@@ -37,6 +37,7 @@ def get_inspection_service(
         artifact_store=container.artifact_store,
         session_factory=container.session_factory,
         worker_manager=container.worker_manager,
+        request_tracker=container.request_tracker,
     )
 
 

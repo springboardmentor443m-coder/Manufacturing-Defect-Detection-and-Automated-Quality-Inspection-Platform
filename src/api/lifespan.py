@@ -10,7 +10,7 @@ from typing import Any, Callable, Dict, List, Optional
 from fastapi import FastAPI
 
 from src.api.middleware import configure_api_logging
-from src.api.worker_manager import InferenceWorkerManager
+from src.api.worker_manager import InFlightRequestTracker, InferenceWorkerManager
 from src.core.config import Settings, get_settings
 from src.database.exceptions import DatabaseNotConfiguredError
 from src.database.session import DatabaseManager
@@ -37,6 +37,8 @@ class AppContainer:
     db_manager: Optional[DatabaseManager]
     session_factory: Optional[Callable[[], Any]]
     worker_manager: InferenceWorkerManager
+    request_tracker: InFlightRequestTracker
+    require_database: bool = False
     is_ready: bool = False
     verification_results: Dict[str, VerificationResult] = field(default_factory=dict)
     startup_errors: List[str] = field(default_factory=list)
@@ -101,19 +103,34 @@ def build_lifespan(
 
         db_manager: Optional[DatabaseManager] = None
         session_factory: Optional[Callable[[], Any]] = session_factory_override
-        if session_factory is None:
-            if cfg.DATABASE_URL is not None:
-                db_manager = DatabaseManager(cfg)
-                db_manager.initialize()
-                session_factory = db_manager.session_factory
-            elif require_db:
-                raise DatabaseNotConfiguredError(
-                    "DATABASE_URL is mandatory when require_database=True."
-                )
+        worker_manager: Optional[InferenceWorkerManager] = None
+        try:
+            if session_factory is None:
+                if cfg.DATABASE_URL is not None:
+                    db_manager = DatabaseManager(cfg)
+                    db_manager.initialize()
+                    session_factory = db_manager.session_factory
+                elif require_db:
+                    raise DatabaseNotConfiguredError(
+                        "DATABASE_URL is mandatory when require_database=True."
+                    )
 
-        worker_manager = InferenceWorkerManager(
-            max_workers=cfg.MAX_CONCURRENT_INFERENCES
-        )
+            worker_manager = InferenceWorkerManager(
+                max_workers=cfg.MAX_CONCURRENT_INFERENCES
+            )
+            request_tracker = InFlightRequestTracker()
+        except Exception:
+            if worker_manager is not None:
+                try:
+                    await worker_manager.shutdown(grace_period_sec=1.0)
+                except Exception:
+                    pass
+            if db_manager is not None:
+                try:
+                    await db_manager.dispose()
+                except Exception:
+                    pass
+            raise
 
         container = AppContainer(
             settings=cfg,
@@ -126,6 +143,8 @@ def build_lifespan(
             db_manager=db_manager,
             session_factory=session_factory,
             worker_manager=worker_manager,
+            request_tracker=request_tracker,
+            require_database=require_db,
             is_ready=True,
             verification_results=verification_results,
             startup_errors=startup_errors,
@@ -162,6 +181,15 @@ def build_lifespan(
                     "Skipping dispatcher.clear_cache() because %d active worker(s) did not drain within %.2fs.",
                     container.worker_manager.active_count,
                     cfg.SHUTDOWN_GRACE_PERIOD_SEC,
+                )
+
+            req_drained = await container.request_tracker.wait_for_drain(
+                grace_period_sec=min(cfg.SHUTDOWN_GRACE_PERIOD_SEC, 10.0)
+            )
+            if not req_drained:
+                logger.warning(
+                    "Request drain grace period expired with %d in-flight request(s) before DB disposal.",
+                    container.request_tracker.active_count,
                 )
 
             if container.db_manager is not None:

@@ -13,8 +13,9 @@ import logging
 import threading
 import time
 import uuid
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
-from typing import Any, Callable, Dict, Optional, Tuple, TypeVar
+from typing import Any, AsyncIterator, Callable, Dict, Optional, Tuple, TypeVar
 
 from fastapi import status
 
@@ -59,6 +60,50 @@ class ServiceShuttingDownError(APIServiceError):
             error_code="ERR_SERVICE_SHUTTING_DOWN",
             message="Inference service is shutting down and not accepting new inspections.",
         )
+
+
+class InFlightRequestTracker:
+    """Tracks in-flight inspection orchestration scopes before DB pool disposal."""
+
+    def __init__(self) -> None:
+        self._active_count: int = 0
+        self._idle_event: Optional[asyncio.Event] = None
+        self._loop: Optional[asyncio.AbstractEventLoop] = None
+
+    def _get_event(self) -> asyncio.Event:
+        loop = asyncio.get_running_loop()
+        if self._idle_event is None or self._loop is not loop:
+            self._loop = loop
+            self._idle_event = asyncio.Event()
+            if self._active_count == 0:
+                self._idle_event.set()
+        return self._idle_event
+
+    @property
+    def active_count(self) -> int:
+        return self._active_count
+
+    @asynccontextmanager
+    async def track(self) -> AsyncIterator[None]:
+        ev = self._get_event()
+        self._active_count += 1
+        ev.clear()
+        try:
+            yield
+        finally:
+            self._active_count = max(0, self._active_count - 1)
+            if self._active_count == 0:
+                ev.set()
+
+    async def wait_for_drain(self, *, grace_period_sec: float = 10.0) -> bool:
+        if self._active_count == 0:
+            return True
+        ev = self._get_event()
+        try:
+            await asyncio.wait_for(ev.wait(), timeout=max(0.0, float(grace_period_sec)))
+            return True
+        except asyncio.TimeoutError:
+            return self._active_count == 0
 
 
 class InferenceWorkerManager:

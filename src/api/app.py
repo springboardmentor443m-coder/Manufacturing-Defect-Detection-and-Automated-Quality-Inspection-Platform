@@ -10,7 +10,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from src.api.exceptions import register_exception_handlers
 from src.api.lifespan import build_lifespan
 from src.api.middleware import RequestCorrelationMiddleware
-from src.api.routes import analytics_router, inspections_router, models_router
+from src.api.routes import (
+    analytics_router,
+    health_router,
+    inspections_router,
+    models_router,
+)
 from src.core.config import Settings, get_settings
 from src.inference.dispatcher import InferenceDispatcher
 from src.inference.registry import ModelRegistry
@@ -64,6 +69,7 @@ def create_app(
         )
     register_exception_handlers(app)
 
+    app.include_router(health_router)
     app.include_router(inspections_router)
     app.include_router(analytics_router)
     app.include_router(models_router)
