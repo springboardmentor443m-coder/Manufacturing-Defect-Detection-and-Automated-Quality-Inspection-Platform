@@ -10,7 +10,7 @@ import math
 import re
 from functools import lru_cache
 from pathlib import Path
-from typing import Any, Dict, Literal, Optional
+from typing import Any, Dict, List, Literal, Optional
 from urllib.parse import urlsplit
 
 from pydantic import Field, SecretStr, field_validator
@@ -51,6 +51,14 @@ class Settings(BaseSettings):
     SHUTDOWN_GRACE_PERIOD_SEC: float = Field(default=30.0, gt=0.0, le=300.0)
     MAX_CONCURRENT_INFERENCES: int = Field(default=2, ge=1, le=32)
     MAX_UPLOAD_SIZE_MB: int = Field(default=15, ge=1, le=200)
+    CORS_ALLOW_ORIGINS: List[str] = Field(
+        default_factory=lambda: [
+            "http://localhost:5173",
+            "http://127.0.0.1:5173",
+            "http://localhost:4173",
+            "http://127.0.0.1:4173",
+        ]
+    )
 
     # Kept unset (None) until deployment/environment supplies a connection URI.
     # Wrapped in SecretStr so credentials never appear in repr(), str(), or logs.

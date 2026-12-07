@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any, Callable, Optional
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from src.api.exceptions import register_exception_handlers
 from src.api.lifespan import build_lifespan
@@ -52,6 +53,15 @@ def create_app(
         lifespan=lifespan,
     )
     app.add_middleware(RequestCorrelationMiddleware)
+    if cfg.CORS_ALLOW_ORIGINS:
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=list(cfg.CORS_ALLOW_ORIGINS),
+            allow_credentials=False,
+            allow_methods=["GET", "POST", "OPTIONS"],
+            allow_headers=["Content-Type", "X-Request-ID"],
+            expose_headers=["X-Request-ID", "X-Artifact-SHA256", "X-Artifact-Type"],
+        )
     register_exception_handlers(app)
 
     app.include_router(inspections_router)

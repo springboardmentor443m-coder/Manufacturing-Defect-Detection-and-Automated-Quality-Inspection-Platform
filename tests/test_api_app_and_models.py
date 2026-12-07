@@ -151,3 +151,33 @@ def test_error_envelope_hides_secrets_and_supports_dependency_overrides(
         r_404 = client.get("/nonexistent-route")
         assert r_404.status_code == 404
         assert r_404.json()["error_code"] == "ERR_HTTP_404"
+
+
+def test_cors_allows_local_vite_origin_and_exposes_correlation_headers(
+    tmp_path: Path,
+) -> None:
+    app = create_app(
+        Settings(ARTIFACT_STORE_ROOT=tmp_path / "store"),
+        artifact_store_override=LocalFileArtifactStore(tmp_path / "store"),
+        verify_registry_on_startup=False,
+    )
+
+    with TestClient(app) as client:
+        preflight = client.options(
+            "/inspections",
+            headers={
+                "Origin": "http://localhost:5173",
+                "Access-Control-Request-Method": "POST",
+                "Access-Control-Request-Headers": "X-Request-ID",
+            },
+        )
+        assert preflight.status_code == 200
+        assert preflight.headers.get("access-control-allow-origin") == "http://localhost:5173"
+
+        resp = client.get("/models", headers={"Origin": "http://localhost:5173"})
+        assert resp.status_code == 200
+        assert resp.headers.get("access-control-allow-origin") == "http://localhost:5173"
+        exposed = (resp.headers.get("access-control-expose-headers") or "").lower()
+        assert "x-request-id" in exposed
+        assert "x-artifact-sha256" in exposed
+        assert "x-artifact-type" in exposed
