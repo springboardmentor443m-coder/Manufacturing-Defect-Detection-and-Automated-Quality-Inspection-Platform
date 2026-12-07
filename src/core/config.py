@@ -45,8 +45,11 @@ class Settings(BaseSettings):
 
     ARTIFACT_STORE_ROOT: Path = Path("artifacts/inspections")
     MODEL_ARTIFACT_ROOT: Path = Path("artifacts/models")
+    QUALITY_POLICY_DIR: Path = Path("configs/quality")
 
     INFERENCE_TIMEOUT_SEC: float = Field(default=5.0, gt=0.0, le=300.0)
+    SHUTDOWN_GRACE_PERIOD_SEC: float = Field(default=30.0, gt=0.0, le=300.0)
+    MAX_CONCURRENT_INFERENCES: int = Field(default=2, ge=1, le=32)
     MAX_UPLOAD_SIZE_MB: int = Field(default=15, ge=1, le=200)
 
     # Kept unset (None) until deployment/environment supplies a connection URI.
@@ -95,11 +98,11 @@ class Settings(BaseSettings):
             )
         return norm
 
-    @field_validator("INFERENCE_TIMEOUT_SEC")
+    @field_validator("INFERENCE_TIMEOUT_SEC", "SHUTDOWN_GRACE_PERIOD_SEC")
     @classmethod
     def _validate_timeout_finite(cls, value: float) -> float:
         if not math.isfinite(value):
-            raise ValueError("INFERENCE_TIMEOUT_SEC must be finite.")
+            raise ValueError("Timeout settings must be finite.")
         return float(value)
 
     @field_validator("DATABASE_URL")

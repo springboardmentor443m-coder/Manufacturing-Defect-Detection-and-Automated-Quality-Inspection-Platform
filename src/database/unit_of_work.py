@@ -47,6 +47,12 @@ class AsyncUnitOfWork:
         self.artifacts = ArtifactMetadataRepository(self._session)
         return self
 
+    @property
+    def session(self) -> AsyncSession:
+        if self._session is None:
+            raise TransactionError("Cannot access session on an inactive AsyncUnitOfWork.")
+        return self._session
+
     async def commit(self) -> None:
         if self._session is None:
             raise TransactionError("Cannot commit an inactive AsyncUnitOfWork.")
