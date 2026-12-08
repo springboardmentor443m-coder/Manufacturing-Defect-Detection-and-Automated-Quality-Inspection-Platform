@@ -1,0 +1,24 @@
+{
+  "category": "cable",
+  "backbone": "resnet18_imagenet_layers_2_3",
+  "image_size": 224,
+  "feature_grid": [
+    28,
+    28
+  ],
+  "fit_images": 180,
+  "calibration_images": 44,
+  "test_images": 150,
+  "memory_bank_patches": 1200,
+  "image_threshold": 2.768113613128662,
+  "pixel_threshold": 2.356330156326294,
+  "metrics": {
+    "image_auroc": 0.977511244377811,
+    "average_precision": 0.9864204194274652,
+    "accuracy": 0.8533333333333334,
+    "precision": 1.0,
+    "recall": 0.7608695652173914,
+    "f1": 0.8641975308641975,
+    "pixel_auroc": 0.9732111024029951
+  }
+}

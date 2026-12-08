@@ -1,0 +1,80 @@
+{
+  "categories": [
+    "cable",
+    "bottle",
+    "screw",
+    "capsule"
+  ],
+  "backbone": "shared_resnet18_imagenet_layers_2_3",
+  "method": "category_specific_patchcore_memory_banks",
+  "image_size": 224,
+  "calibration_fraction": 0.2,
+  "coreset_ratio": 0.1,
+  "max_candidate_patches": 6000,
+  "metrics": [
+    {
+      "category": "cable",
+      "images": 150,
+      "memory_bank_patches": 600,
+      "image_AUROC": 0.9525862068965517,
+      "average_precision": 0.9732845101381611,
+      "accuracy": 0.8133333333333334,
+      "precision": 0.9848484848484849,
+      "recall": 0.7065217391304348,
+      "F1": 0.8227848101265823,
+      "false_negative_rate": 0.29347826086956524,
+      "image_threshold": 2.9134042263031006,
+      "pixel_threshold": 2.4876482486724854,
+      "inference_ms_per_image": 273.5322433337569,
+      "pixel_AUROC": 0.971066963662435
+    },
+    {
+      "category": "bottle",
+      "images": 83,
+      "memory_bank_patches": 600,
+      "image_AUROC": 0.9976190476190476,
+      "average_precision": 0.9992440151090303,
+      "accuracy": 0.9879518072289156,
+      "precision": 0.984375,
+      "recall": 1.0,
+      "F1": 0.9921259842519685,
+      "false_negative_rate": 0.0,
+      "image_threshold": 1.9867877960205078,
+      "pixel_threshold": 1.540381908416748,
+      "inference_ms_per_image": 360.9459759030738,
+      "pixel_AUROC": 0.9748162876736914
+    },
+    {
+      "category": "screw",
+      "images": 160,
+      "memory_bank_patches": 600,
+      "image_AUROC": 0.6070916171346588,
+      "average_precision": 0.8195091444572336,
+      "accuracy": 0.275,
+      "precision": 1.0,
+      "recall": 0.025210084033613446,
+      "F1": 0.04918032786885246,
+      "false_negative_rate": 0.9747899159663865,
+      "image_threshold": 2.8052399158477783,
+      "pixel_threshold": 2.1328721046447754,
+      "inference_ms_per_image": 240.46150187496096,
+      "pixel_AUROC": 0.9491446895613318
+    },
+    {
+      "category": "capsule",
+      "images": 132,
+      "memory_bank_patches": 600,
+      "image_AUROC": 0.8643797367371361,
+      "average_precision": 0.9674752623725872,
+      "accuracy": 0.5227272727272727,
+      "precision": 0.9791666666666666,
+      "recall": 0.43119266055045874,
+      "F1": 0.5987261146496815,
+      "false_negative_rate": 0.5688073394495413,
+      "image_threshold": 1.8887550830841064,
+      "pixel_threshold": 1.4686598777770996,
+      "inference_ms_per_image": 273.8423946967955,
+      "pixel_AUROC": 0.979251301993902
+    }
+  ]
+}
