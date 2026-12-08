@@ -9,8 +9,13 @@
 
 ## 1. Executive Summary
 
-- **Phase 5G Overall Status:** **BLOCKED** (Infrastructure artifacts, health/readiness endpoints, request-drain lifecycle hardening, dependency dry-run verification, Compose syntax validation, Docker image builds, and 76 Python + 16 frontend tests passed; live PostgreSQL container execution, Alembic live upgrade verification against PostgreSQL, and Dockerized end-to-end smoke execution were blocked after Docker Desktop became unresponsive following a host server restart).
-- **Exact Blocker:** During initial validation, `docker compose build` built all three images (`backend`, `migrate`, `frontend`), and `postgres:16-alpine` image pull hit a transient Docker Hub connection reset (`connection reset by peer`). Mid-retry, the host environment restarted, after which `docker desktop start --timeout 60` timed out (`context deadline exceeded`) and `docker info` returned `500 Internal Server Error` / missing `//./pipe/dockerDesktopLinuxEngine`.
+- **Phase 5G / 5G.2 Overall Status:** **PASS WITH NON-BLOCKING FINDINGS** (Phase 5G.2 runtime recovery and live PostgreSQL 16 + Alembic + multi-container integration **PASSED** after Docker Desktop storage relocation to `D:\Docker-Data\DockerDesktopWSL` and adding two missing read-only mounts for U-Net validation reports and offline ResNet18 backbone cache).
+- **Verified in Phase 5G.2 (`visioninspect-5g-verify`):**
+  - Isolated ports `127.0.0.1:55432` (PostgreSQL 16.16), `127.0.0.1:18000` (FastAPI backend), and `127.0.0.1:15173` (Nginx frontend), with unrelated LMS containers (`lms-backend-api-1`, `lms-backend-db-1`) and `lms-backend_postgres_data` completely untouched.
+  - `migrate-1` applied `alembic upgrade head` (`001_initial_schema`) cleanly (`Exited (0)`), creating all 5 tables (`alembic_version`, `artifact_metadata`, `inspections`, `model_executions`, `qc_decisions`), 22 indexes, and 60 constraints.
+  - `GET /health` (`200`), `GET /ready` (`200 ready`, `database: ok`, `model_registry: ok`, `verified_categories: 3`), `GET /models` (`200` with CORS), and frontend `GET /` + `/healthz` (`200`, JS bundle embedding `http://localhost:18000`).
+  - Controlled `bottle` validation dual-mode smoke inspection (`05659566-6b33-4365-83b2-9a0a78442b55`) reached `COMPLETED` (`UNDECIDED` under unconfigured policy), persisting `1` inspection, `2` `SUCCEEDED` executions, `1` QC decision, and `6` artifacts in PostgreSQL, with PNG overlay SHA-256 integrity (`4bc5999392e6525d...`) and `AsyncUnitOfWork` rollback + `DatabaseManager.dispose()` verified.
+- **Non-Blocking Findings:** See Section 14 (host ResNet18 offline cache prerequisite, 9P bind-mount `/models` SHA hashing latency, unconfigured QC policies, deferred shutdown command per Phase 5G.2 Phase 5, and absent auth/RBAC).
 
 ---
 
@@ -157,8 +162,10 @@ docker compose down
   - `InFlightRequestTracker` ensures `AppContainer` waits for active postprocessing/persistence scopes to finish (`wait_for_drain`) after worker shutdown before `DatabaseManager.dispose()` runs.
   - Startup initialization cleanly disposes `DatabaseManager` and shuts down `InferenceWorkerManager` if startup fails mid-initialization.
   - `test_liveness_and_readiness_endpoints_with_and_without_db` verifies secret-free `503` responses when DB `SELECT 1` fails.
-- **Live PostgreSQL & Container Verification (BLOCKED in current session):**
-  - Live `postgres:16-alpine` container readiness, `alembic upgrade head` against live PostgreSQL 16, table/index/FK inspection inside `postgres`, `asyncpg` commit/rollback checks, and Dockerized end-to-end HTTP smoke inspection **could not run** because Docker Desktop failed to start cleanly after the mid-session server restart (`docker desktop start --timeout 60` -> `context deadline exceeded`).
+- **Live PostgreSQL & Container Verification (PASSED in Phase 5G.2):**
+  - Verified against real `PostgreSQL 16.16 on x86_64-pc-linux-musl` (`127.0.0.1:55432->5432/tcp`) using project `visioninspect-5g-verify`.
+  - `alembic upgrade head` (`001_initial_schema`) completed with exit code `0`, creating 5 tables, 22 indexes, and 60 constraints (PK, FK, UNIQUE, CHECK).
+  - Controlled `bottle` validation inspection persisted `1` inspection (`COMPLETED`), `2` model executions (`SUCCEEDED`), `1` QC decision (`UNDECIDED`), and `6` artifact rows; direct `asyncpg` `AsyncUnitOfWork` rollback and `DatabaseManager.dispose()` passed inside `backend-1`.
 
 ---
 
@@ -171,7 +178,7 @@ docker compose down
 | `pip install --dry-run` in `python:3.11-slim` Docker container | **Passed** | Executed prior to Docker Desktop daemon hang; verified full `requirements.txt` resolution. |
 | `docker compose --env-file ... build` | **Passed** (`backend`, `migrate`, `frontend` built) | Executed prior to `postgres:16-alpine` download reset & host restart. |
 | `docker compose --env-file ... config -q` | **Passed (`exit 0`)** | Verified static Compose YAML integrity cleanly without daemon. |
-| Live PostgreSQL + Compose runtime (`postgres`, `migrate`, `backend`, `frontend`, live smoke) | **BLOCKED** | Blocked by Docker Desktop daemon failing to start after host server restart. |
+| Live PostgreSQL + Compose runtime (`postgres`, `migrate`, `backend`, `frontend`, live smoke) | **PASSED (Phase 5G.2)** | Verified on isolated `visioninspect-5g-verify` stack (`PostgreSQL 16.16`, `001_initial_schema`, `bottle` dual smoke `COMPLETED`). |
 
 ---
 
@@ -202,6 +209,64 @@ Verified unchanged on branch `shrikrishna-chavan` (zero commits, pushes, branch 
 
 ## 12. Known Limitations & Recommended Next Step
 
-1. **Docker Desktop & Live PostgreSQL Runtime Verification Pending:** Start Docker Desktop cleanly on the host and run the isolated Compose verification (`verify_5g_docker.py` or `docker compose up -d --wait`) to complete live PostgreSQL 16 + Alembic + multi-container smoke validation before proceeding to Phase 5H.
-2. **Authentication / RBAC & Organizational QC Policies:** Still pending beyond Phase 5G.
+1. **Operational Caveats Documented in Section 14:** Ensure `resnet18-f37072fd.pth` exists in the host PyTorch checkpoint cache before starting `backend`, and replace shipped unconfigured QC policies + add Authentication/RBAC prior to any multi-user deployment beyond Phase 5G.2.
+2. **Phase 5G.2 Stack Lifecycle Note:** Per Phase 5G.2 Phase 5, the isolated `visioninspect-5g-verify` stack remains running cleanly after verification for user inspection (see Section 14.4 for the exact volume-preserving `down` command).
+
+---
+
+## 13. Phase 5G.1 — Runtime Recovery & Live PostgreSQL Verification Attempt
+
+- **Preflight Result:** Passed initially (`Docker version 29.6.2`, `Docker Compose version v5.3.1`, `3.701 GiB` Docker VM RAM; `.env` absent; unrelated compose project `lms-backend` exited with existing volume `lms-backend_postgres_data`, untouched).
+- **Isolated Env & Image Builds:**
+  - `docker compose -p visioninspect-5g-verify --env-file verify_5g_1.env config -q` -> **Passed (exit 0)**
+  - `docker compose -p visioninspect-5g-verify --env-file verify_5g_1.env build` -> **Passed** (`visioninspect-5g-verify-backend`, `visioninspect-5g-verify-migrate`, `visioninspect-5g-verify-frontend` built cleanly)
+- **Container Creation Blocker (`up -d --wait --wait-timeout 240`):**
+  - `postgres:16-alpine` pulled cleanly and isolated resources `visioninspect-5g-verify_default`, `visioninspect-5g-verify_postgres_data`, and `visioninspect-5g-verify_inspection_artifacts` were created.
+  - Creating `visioninspect-5g-verify-postgres-1` and `visioninspect-5g-verify-migrate-1` failed inside Docker Desktop's containerd layer with:
+    `Error response from daemon: commit failed: write /var/lib/desktop-containerd/daemon/io.containerd.snapshotter.v1.overlayfs/metadata.db: input/output error`
+- **Host Diagnostic & Post-Restart State:**
+  - Host disk check showed `C:` has only `3,141,775,360` bytes (`~2.93 GB`) free (vs `253,906,456,576` bytes / `~236.5 GB` free on `D:`).
+  - Following a host environment restart, `docker info` reports `failed to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine`.
+  - Per safety constraints, no destructive Docker cleanup (`docker system prune`, `docker compose down -v`, or virtual disk relocation) was attempted.
+- **Outcome:** Resolved by relocating Docker Desktop WSL2 storage to `D:\Docker-Data\DockerDesktopWSL`, re-pulling fresh `postgres:16-alpine`, and proceeding to Phase 5G.2 (Section 14).
+
+---
+
+## 14. Phase 5G.2 — Isolated Docker Runtime Recovery & PostgreSQL Verification Report
+
+### 14.1 Pre-Flight Audit & Isolation Validation
+- **Branch & Env:** `shrikrishna-chavan`; `.env` present and ignored by `.gitignore`; Docker Desktop storage confirmed at `D:\Docker-Data\DockerDesktopWSL` (`C:` `9.92 GB` free, `D:` `228.24 GB` free); Docker Engine `29.6.2`, Docker Compose `v5.3.1`.
+- **Unrelated LMS Stack (Preserved Untouched):** `lms-backend-api-1` (`0.0.0.0:3000->3000/tcp`), `lms-backend-db-1` (`0.0.0.0:5432->5432/tcp`, healthy), and volume `lms-backend_postgres_data`.
+- **Isolated VisionInspect Resources (`-p visioninspect-5g-verify`):**
+  - `postgres`: `127.0.0.1:55432->5432/tcp`, volume `visioninspect-5g-verify_postgres_data`.
+  - `migrate`: `alembic upgrade head` (`depends_on: postgres service_healthy`).
+  - `backend`: `127.0.0.1:18000->8000/tcp`, volume `visioninspect-5g-verify_inspection_artifacts`, read-only binds for models, U-Net reports, and Torch hub checkpoints (`depends_on: postgres healthy, migrate completed`).
+  - `frontend`: `127.0.0.1:15173->8080/tcp`, `VITE_API_BASE_URL=http://localhost:18000` (`depends_on: backend healthy`).
+
+### 14.2 Issues Identified & Minimal Infrastructure Fixes Applied
+1. **Corrupted `postgres:16-alpine` layer from prior `C:` I/O error:** Re-pulled clean `linux/amd64` layers via `docker pull --platform linux/amd64 postgres:16-alpine` (`sha256:5f667e716d3899b935aa34bea216fafc64aab6aa26636dae2db76881b526e614`) without removing existing images/volumes.
+2. **Missing U-Net validation metrics mount:** `/ready` caught missing `/app/artifacts/reports/unet/*/validation_metrics.json`; fixed in `docker-compose.yml` + `Dockerfile` via read-only `./artifacts/reports/unet:/app/artifacts/reports/unet:ro`.
+3. **Missing offline ResNet18 backbone cache mount:** First smoke run failed `PatchCoreRunner` cleanly into `PARTIAL_FAILURE` (`ModelInitializationError` for `/app/.cache/torch/hub/checkpoints/resnet18-f37072fd.pth` due to offline governance); fixed via read-only `${TORCH_HUB_CHECKPOINTS_DIR:-${HOME:-${USERPROFILE}}/.cache/torch/hub/checkpoints}:/app/.cache/torch/hub/checkpoints:ro` in `docker-compose.yml`, `Dockerfile`, and `.env.example`.
+
+### 14.3 Verification Results (Zero Secrets Exposed)
+- **PostgreSQL & Alembic:** `PostgreSQL 16.16`, `001_initial_schema (head)`, 5 tables (`alembic_version`, `artifact_metadata`, `inspections`, `model_executions`, `qc_decisions`), 22 indexes, 60 constraints; `AsyncUnitOfWork` rollback (`PG_ROLLBACK_OK`) and `DatabaseManager.dispose()` (`PG_DISPOSE_OK`) verified.
+- **Health & Frontend:** `/health` `200`, `/ready` `200` (`database: ok`, `model_registry: ok`, `verified_categories: 3`), `/models` `200` (`protocol_b`, `['bottle','metal_nut','tile']`, CORS allowed for `http://localhost:15173`), frontend `/` & `/healthz` `200` (compiled JS `/assets/index-P4eqm9CO.js` embeds `http://localhost:18000`).
+- **Controlled `bottle` Smoke Test (`05659566-6b33-4365-83b2-9a0a78442b55`):** `POST /inspections` (`201`, `COMPLETED`, `UNDECIDED`), PostgreSQL counts `1|2|1|6`, `GET /inspections/{id}` (`200`), `GET /inspections/{id}/overlay?artifact_type=composite_visualization` (`200`, `image/png`, `527411` bytes, `X-Artifact-SHA256` `4bc5999392e6525d...`), `GET /analytics/overview` (`200`, `total_inspections: 2`).
+- **Container & Volume Preservation:** All 3 VisionInspect services (`postgres`, `backend`, `frontend`) `Up (healthy)`, `migrate` `Exited (0)`, both LMS containers running untouched, and `lms-backend_postgres_data`, `visioninspect-5g-verify_postgres_data`, `visioninspect-5g-verify_inspection_artifacts` preserved.
+
+### 14.4 Exact Commands Executed & Stop Command
+- `docker compose -p visioninspect-5g-verify build` *(with non-secret env `POSTGRES_PORT=55432`, `BACKEND_PORT=18000`, `FRONTEND_PORT=15173`, `VITE_API_BASE_URL=http://localhost:18000`, `INFERENCE_TIMEOUT_SEC=30.0`)*
+- `docker compose -p visioninspect-5g-verify up -d --wait postgres`
+- `docker compose -p visioninspect-5g-verify up --abort-on-container-exit --exit-code-from migrate migrate`
+- `docker compose -p visioninspect-5g-verify up -d --wait --wait-timeout 180 backend frontend`
+- **To stop ONLY the isolated VisionInspect stack later (preserving volumes & leaving LMS untouched):**
+  ```powershell
+  docker compose -p visioninspect-5g-verify down
+  ```
+
+### 14.5 Non-Blocking Limitations & Final Verdict
+1. Requires pre-cached `resnet18-f37072fd.pth` on the host (offline governance prevents container download).
+2. `GET /models` latency (~2s in warm state, >5s cold) reflects SHA-256 reads across ~120 MB checkpoints over Windows-to-WSL2 bind mounts.
+3. Shipped QC policies remain unconfigured (`UNDECIDED`), Auth/RBAC and paginated `GET /inspections` list remain deferred, and stack remains running per Phase 5G.2 Phase 5.
+- **Final Verdict:** **PASS WITH NON-BLOCKING FINDINGS** (ready for user review before Phase 5H).
 

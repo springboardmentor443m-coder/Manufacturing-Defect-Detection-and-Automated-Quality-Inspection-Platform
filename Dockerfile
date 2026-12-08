@@ -31,8 +31,8 @@ COPY --chown=visioninspect:visioninspect configs ./configs
 COPY --chown=visioninspect:visioninspect src ./src
 
 # Create mount target directories owned by non-root user
-RUN mkdir -p /app/artifacts/models /app/artifacts/inspections \
-    && chown -R visioninspect:visioninspect /app/artifacts
+RUN mkdir -p /app/artifacts/models /app/artifacts/reports/unet /app/artifacts/inspections /app/.cache/torch/hub/checkpoints \
+    && chown -R visioninspect:visioninspect /app/artifacts /app/.cache
 
 USER visioninspect
 

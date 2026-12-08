@@ -56,6 +56,8 @@ services:
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-visioninspect}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be configured}@postgres:5432/${POSTGRES_DB:-visioninspect}
     volumes:
       - ./artifacts/models:/app/artifacts/models:ro
+      - ./artifacts/reports/unet:/app/artifacts/reports/unet:ro
+      - ${TORCH_HUB_CHECKPOINTS_DIR:-${HOME:-${USERPROFILE}}/.cache/torch/hub/checkpoints}:/app/.cache/torch/hub/checkpoints:ro
       - inspection_artifacts:/app/artifacts/inspections
     ports:
       - "127.0.0.1:${BACKEND_PORT:-8000}:8000"
