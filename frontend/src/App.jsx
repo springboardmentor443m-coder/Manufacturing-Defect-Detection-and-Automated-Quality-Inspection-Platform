@@ -1,48 +1,84 @@
-import React, { useEffect, useState } from 'react'
-import { Routes, Route, Navigate, Link, useLocation, useNavigate } from 'react-router-dom'
-import Dashboard from './pages/Dashboard'
-import UploadInspect from './pages/UploadInspect'
-import Login from './pages/Login'
-import { getToken, clearToken, api } from './services/api'
+import { useEffect, useMemo, useState } from 'react'
+import { Activity, AlertTriangle, Bell, Boxes, CheckCircle2, ChevronDown, ClipboardCheck, Factory, FileBarChart, FileClock, Gauge, LayoutDashboard, LogOut, Menu, Package, Search, ScanLine, Settings, ShieldCheck, Users, X, UploadCloud, Image as ImageIcon, Download, CircleHelp, SlidersHorizontal } from 'lucide-react'
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import api from './services/api'
 
-function Layout({ user, onLogout, children }) {
-  const loc = useLocation();
-  const nav = (p, label) => <Link className={loc.pathname===p?'active':''} to={p}>{label}</Link>;
-  return (
-    <div className="layout">
-      <aside className="sidebar">
-        <h3>VisionInspect AI</h3>
-        {nav('/dashboard','Dashboard')}
-        {nav('/upload','Upload / Inspect')}
-        <div style={{marginTop:16,fontSize:12}}>Role: {user?.role}</div>
-      </aside>
-      <main className="main">
-        <div className="topbar"><div>{user?.full_name}</div><button className="secondary" onClick={onLogout}>Logout</button></div>
-        {children}
-      </main>
-    </div>
-  );
+const nav = [
+  ['Dashboard', LayoutDashboard], ['Products', Package], ['New Inspection', ScanLine],
+  ['Inspection History', FileClock], ['Defect Management', AlertTriangle],
+  ['Quality Control', ShieldCheck], ['Analytics & Reports', FileBarChart],
+  ['User Management', Users], ['Notifications', Bell], ['Settings', Settings]
+]
+const demoRows = [
+  {id:'INSP-1024', product:'Metal Nut', category:'Metal Nut', result:'Rejected', severity:'Critical', time:'10:42 AM'},
+  {id:'INSP-1023', product:'Bottle', category:'Bottle', result:'Passed', severity:'Low', time:'10:35 AM'},
+  {id:'INSP-1022', product:'Cable', category:'Cable', result:'Review', severity:'Medium', time:'10:21 AM'},
+  {id:'INSP-1021', product:'Screw', category:'Screw', result:'Rejected', severity:'High', time:'09:58 AM'},
+]
+const chartData = [{day:'Mon',inspections:42,defects:8},{day:'Tue',inspections:55,defects:12},{day:'Wed',inspections:48,defects:7},{day:'Thu',inspections:70,defects:15},{day:'Fri',inspections:62,defects:11},{day:'Sat',inspections:80,defects:17},{day:'Sun',inspections:58,defects:9}]
+const initialProducts = [
+  {code:'PRD-001',name:'Industrial Bottle',category:'Bottle',batch:'BT-2026-01'},
+  {code:'PRD-002',name:'Copper Cable',category:'Cable',batch:'CB-2026-04'},
+  {code:'PRD-003',name:'Precision Metal Nut',category:'Metal Nut',batch:'MN-2026-02'}
+]
+function Badge({children,tone='slate'}) { const c={green:'bg-emerald-50 text-emerald-700',red:'bg-rose-50 text-rose-700',amber:'bg-amber-50 text-amber-700',blue:'bg-blue-50 text-blue-700',slate:'bg-slate-100 text-slate-600'}; return <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${c[tone]}`}>{children}</span> }
+function Stat({title,value,sub,icon:Icon,tone='blue'}) { const tones={blue:'bg-blue-50 text-blue-700',green:'bg-emerald-50 text-emerald-700',red:'bg-rose-50 text-rose-700',amber:'bg-amber-50 text-amber-700'}; return <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"><div className="flex items-center justify-between"><span className="text-sm text-slate-500">{title}</span><span className={`rounded-lg p-2 ${tones[tone]}`}><Icon size={19}/></span></div><div className="mt-3 text-3xl font-bold tracking-tight text-slate-900">{value}</div><div className="mt-1 text-xs text-slate-500">{sub}</div></div> }
+function Dashboard({summary}) {
+ const rows=summary?.recent?.length ? summary.recent.map(x=>({id:x.id,product:x.product,category:x.category,result:x.result,severity:x.severity,time:x.time})) : demoRows
+ return <div className="space-y-6">
+  <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-sm text-slate-500">Overview / Dashboard</p><h1 className="mt-1 text-2xl font-bold text-slate-900">Manufacturing overview</h1><p className="mt-1 text-sm text-slate-500">Monitor inspection performance and product quality.</p></div><Badge tone="amber">Demo analytics</Badge></div>
+  <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+   <Stat title="Total inspections" value={(summary?.total_inspections??1284).toLocaleString()} sub="Across all product categories" icon={ScanLine}/>
+   <Stat title="Passed products" value={(summary?.passed??1098).toLocaleString()} sub="85.5% pass rate (demo)" icon={CheckCircle2} tone="green"/>
+   <Stat title="Failed products" value={(summary?.failed??186).toLocaleString()} sub="Requires quality review" icon={AlertTriangle} tone="red"/>
+   <Stat title="Critical defects" value={summary?.critical_defects??24} sub="Supervisor attention required" icon={Activity} tone="amber"/>
+  </div>
+  <div className="grid gap-5 xl:grid-cols-3">
+   <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm xl:col-span-2"><div className="flex justify-between"><div><h2 className="font-semibold text-slate-900">Inspection activity</h2><p className="text-xs text-slate-500">Weekly inspection and defect volume · demo data</p></div><Badge>Last 7 days</Badge></div><div className="mt-5 h-64"><ResponsiveContainer width="100%" height="100%"><AreaChart data={chartData}><defs><linearGradient id="inspections" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor="#2563eb" stopOpacity={.22}/><stop offset="95%" stopColor="#2563eb" stopOpacity={0}/></linearGradient></defs><CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e8edf4"/><XAxis dataKey="day" axisLine={false} tickLine={false}/><YAxis axisLine={false} tickLine={false}/><Tooltip/><Area type="monotone" dataKey="inspections" stroke="#2563eb" fill="url(#inspections)" strokeWidth={2.5}/><Area type="monotone" dataKey="defects" stroke="#f59e0b" fill="none" strokeWidth={2}/></AreaChart></ResponsiveContainer></div></div>
+   <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"><h2 className="font-semibold">Quality distribution</h2><p className="text-xs text-slate-500">Sample category defect counts</p><div className="mt-5 h-64"><ResponsiveContainer width="100%" height="100%"><BarChart data={[{name:'Bottle',n:12},{name:'Cable',n:19},{name:'Nut',n:8},{name:'Screw',n:15},{name:'Tile',n:6}]}><CartesianGrid strokeDasharray="3 3" vertical={false}/><XAxis dataKey="name" axisLine={false} tickLine={false}/><YAxis axisLine={false} tickLine={false}/><Tooltip/><Bar dataKey="n" fill="#0f766e" radius={[5,5,0,0]}/></BarChart></ResponsiveContainer></div></div>
+  </div>
+  <div className="rounded-xl border border-slate-200 bg-white shadow-sm"><div className="flex items-center justify-between border-b border-slate-100 px-5 py-4"><div><h2 className="font-semibold">Recent inspections</h2><p className="text-xs text-slate-500">Latest recorded quality checks</p></div><button className="text-sm font-semibold text-blue-700" onClick={()=>window.dispatchEvent(new CustomEvent('navigate',{detail:'Inspection History'}))}>View all</button></div><Table rows={rows}/></div>
+ </div>
 }
-
-export default function App() {
-  const [user, setUser] = useState(null);
-  const loc = useLocation();
-  const navigate = useNavigate();
-
-  useEffect(() => {
-    const t = getToken();
-    if (!t) { setUser(null); return; }
-    api.me().then(setUser).catch(()=>clearToken());
-  }, [loc.pathname]);
-
-  const logout = () => { clearToken(); setUser(null); navigate('/'); };
-
-  return (
-    <Routes>
-      <Route path="/" element={user ? <Navigate to="/dashboard"/> : <Login/>} />
-      <Route path="/dashboard" element={user ? <Layout user={user} onLogout={logout}><Dashboard/></Layout> : <Navigate to="/"/>} />
-      <Route path="/upload" element={user ? <Layout user={user} onLogout={logout}><UploadInspect/></Layout> : <Navigate to="/"/>} />
-      <Route path="*" element={user ? <Navigate to="/dashboard"/> : <Navigate to="/"/>} />
-    </Routes>
-  );
+function Table({rows}) { return <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500"><tr>{['Inspection ID','Product','Category','Result','Severity','Time'].map(x=><th className="px-5 py-3 font-semibold" key={x}>{x}</th>)}</tr></thead><tbody>{rows.map((r,i)=><tr key={r.id||i} className="border-t border-slate-100"><td className="px-5 py-4 font-semibold text-slate-700">{r.id}</td><td className="px-5 py-4">{r.product}</td><td className="px-5 py-4 capitalize">{r.category?.replace('_',' ')}</td><td className="px-5 py-4"><Badge tone={r.result==='Passed'?'green':r.result==='Rejected'?'red':'amber'}>{r.result}</Badge></td><td className="px-5 py-4"><Badge tone={r.severity==='Critical'?'red':r.severity==='High'?'amber':'slate'}>{r.severity}</Badge></td><td className="px-5 py-4 text-slate-500">{r.time}</td></tr>)}</tbody></table></div> }
+function Products({products,setProducts}) {
+ const [form,setForm]=useState({code:'',name:'',category:'Bottle',batch:''})
+ function add(e){e.preventDefault();if(!form.code||!form.name)return;setProducts(p=>[...p,form]);setForm({code:'',name:'',category:'Bottle',batch:''})}
+ return <div className="space-y-5"><PageTitle title="Product management" desc="Maintain product identifiers, categories and production batches."/><form onSubmit={add} className="grid gap-3 rounded-xl border bg-white p-5 sm:grid-cols-4"><input className="rounded-lg border p-2.5 text-sm" placeholder="Product code" value={form.code} onChange={e=>setForm({...form,code:e.target.value})}/><input className="rounded-lg border p-2.5 text-sm" placeholder="Product name" value={form.name} onChange={e=>setForm({...form,name:e.target.value})}/><select className="rounded-lg border p-2.5 text-sm" value={form.category} onChange={e=>setForm({...form,category:e.target.value})}>{['Bottle','Cable','Capsule','Carpet','Grid','Hazelnut','Leather','Metal Nut','Pill','Screw','Tile','Toothbrush','Transistor','Wood','Zipper'].map(x=><option>{x}</option>)}</select><div className="flex gap-2"><input className="min-w-0 flex-1 rounded-lg border p-2.5 text-sm" placeholder="Batch no." value={form.batch} onChange={e=>setForm({...form,batch:e.target.value})}/><button className="rounded-lg bg-blue-700 px-4 text-sm font-semibold text-white">Add</button></div></form><div className="rounded-xl border bg-white"><div className="border-b p-5 font-semibold">Registered products <Badge>{products.length}</Badge></div><div className="divide-y">{products.map(p=><div className="flex flex-wrap items-center justify-between gap-3 p-4" key={p.code}><div><div className="font-semibold">{p.name}</div><div className="text-xs text-slate-500">{p.code} · {p.category} · Batch {p.batch||'—'}</div></div><button onClick={()=>setProducts(all=>all.filter(x=>x.code!==p.code))} className="text-sm text-rose-600">Remove</button></div>)}</div></div></div>
+}
+function PageTitle({title,desc}) { return <div><p className="text-sm text-slate-500">VisionInspect AI / Workspace</p><h1 className="mt-1 text-2xl font-bold">{title}</h1><p className="mt-1 text-sm text-slate-500">{desc}</p></div> }
+function Inspection() {
+ const [file,setFile]=useState(null),[category,setCategory]=useState('metal_nut'),[result,setResult]=useState(null),[busy,setBusy]=useState(false)
+ async function submit(e){e.preventDefault();if(!file)return;setBusy(true);setResult(null);const fd=new FormData();fd.append('file',file);fd.append('category',category);try{const {data}=await api.post('/api/inspections/upload',fd);setResult(data)}catch(err){setResult({status:'api_unavailable',message:err.response?.data?.detail||'Backend is not reachable. Start FastAPI and try again.'})}finally{setBusy(false)}}
+ return <div className="space-y-5"><PageTitle title="New inspection" desc="Upload a product image and prepare it for AI inspection."/><div className="grid gap-5 lg:grid-cols-5"><form onSubmit={submit} className="space-y-4 rounded-xl border bg-white p-5 lg:col-span-3"><label className="block text-sm font-semibold">Product category<select className="mt-2 w-full rounded-lg border p-3 font-normal" value={category} onChange={e=>setCategory(e.target.value)}>{['bottle','cable','capsule','carpet','grid','hazelnut','leather','metal_nut','pill','screw','tile','toothbrush','transistor','wood','zipper'].map(x=><option value={x}>{x.replace('_',' ')}</option>)}</select></label><label className="flex min-h-56 cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-blue-200 bg-blue-50/50 p-6 text-center"><UploadCloud className="text-blue-700" size={34}/><span className="mt-3 font-semibold">Choose a product image</span><span className="mt-1 text-xs text-slate-500">JPG, JPEG or PNG · max 10 MB</span><input type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" className="hidden" onChange={e=>{setFile(e.target.files?.[0]||null);setResult(null)}}/></label>{file&&<div className="flex items-center gap-2 text-sm text-slate-600"><ImageIcon size={17}/>{file.name}</div>}<button disabled={!file||busy} className="w-full rounded-lg bg-blue-700 px-4 py-3 font-semibold text-white disabled:opacity-50">{busy?'Uploading…':'Upload for inspection'}</button></form><div className="rounded-xl border bg-white p-5"><h3 className="font-semibold">AI inspection status</h3><div className="mt-4 rounded-lg bg-amber-50 p-4 text-sm text-amber-800"><strong>AI integration pending</strong><p className="mt-1 text-xs">This build stores the image and prepares the inspection request. PatchCore and U-Net inference will be connected later.</p></div>{result&&<div className="mt-4 rounded-lg border p-4 text-sm"><div className="font-semibold">Upload response</div><Badge tone={result.status==='pending_ai_integration'?'amber':'blue'}>{result.status}</Badge><p className="mt-2 text-slate-600">{result.message}</p></div>}</div></div></div>
+}
+function GenericPage({page}) {
+ const content={
+ 'Inspection History':['Inspection history','Search and review previously submitted inspections.','Inspection records will appear here when the database-backed inspection workflow is enabled.'],
+ 'Defect Management':['Defect management','Review defect classifications, severity and resolution status.','Defect records will be populated by the AI inspection pipeline later.'],
+ 'Quality Control':['Quality control','Review product decisions, approvals and reinspection workflows.','Manual approval, rejection and override workflows are planned for this module.'],
+ 'Analytics & Reports':['Analytics & reports','Explore quality trends and export manufacturing reports.','Charts on the dashboard currently use labelled demo data. PDF and CSV export will be added in a later phase.'],
+ 'User Management':['User management','Manage administrator, supervisor and quality engineer access.','Real JWT authentication and role-based permissions are not enabled yet.'],
+ 'Notifications':['Notifications','Critical defect alerts and pending review notifications.','Notifications will be generated from inspection and approval events.'],
+ 'Settings':['Settings','Configure application preferences and system integrations.','Database, model service and deployment settings will be configured here.']
+ }
+ const [title,desc,note]=content[page]||content.Settings
+ return <div className="space-y-5"><PageTitle title={title} desc={desc}/><div className="rounded-xl border bg-white p-8"><div className="mx-auto max-w-lg text-center"><div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 text-blue-700"><SlidersHorizontal size={26}/></div><h2 className="mt-4 text-lg font-semibold">Module workspace created</h2><p className="mt-2 text-sm leading-6 text-slate-500">{note}</p><Badge tone="amber">Development module</Badge></div></div></div>
+}
+function InspectionHistory() {
+ const [rows,setRows]=useState(null),[err,setErr]=useState(null),[q,setQ]=useState('')
+ useEffect(()=>{api.get('/api/inspections').then(r=>setRows(r.data)).catch(()=>setErr('Could not load inspection history. Is the backend running?'))},[])
+ const filtered=(rows||[]).filter(r=>!q||`${r.inspection_code||''} ${r.category||''} ${r.status||''} ${r.decision||''}`.toLowerCase().includes(q.toLowerCase()))
+ return <div className="space-y-5"><PageTitle title="Inspection history" desc="Search and review previously submitted inspections."/>
+  <div className="flex flex-wrap items-center justify-between gap-3"><input value={q} onChange={e=>setQ(e.target.value)} placeholder="Search ID, category, status…" className="w-full max-w-xs rounded-lg border p-2.5 text-sm"/><button onClick={()=>window.dispatchEvent(new CustomEvent('navigate',{detail:'New Inspection'}))} className="rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white">New inspection</button></div>
+  <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
+   {err?<div className="p-8 text-center text-sm text-rose-600">{err}</div>:rows===null?<div className="p-8 text-center text-sm text-slate-500">Loading…</div>:filtered.length===0?<div className="p-8 text-center text-sm text-slate-500">{rows.length===0?'No inspections recorded yet. Submitted inspections will appear here.':'No matching records.'}</div>:<div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500"><tr>{['Inspection ID','Category','Status','Decision','Anomaly score','Time'].map(x=><th className="px-5 py-3 font-semibold" key={x}>{x}</th>)}</tr></thead><tbody>{filtered.map(r=><tr key={r.id||r.inspection_code} className="border-t border-slate-100"><td className="px-5 py-4 font-semibold text-slate-700">{r.inspection_code||r.id}</td><td className="px-5 py-4 capitalize">{(r.category||'').replace('_',' ')}</td><td className="px-5 py-4"><Badge tone={r.status==='completed'?'green':'slate'}>{r.status||'—'}</Badge></td><td className="px-5 py-4"><Badge tone={r.decision==='threshold_not_configured'?'amber':'slate'}>{r.decision||'—'}</Badge></td><td className="px-5 py-4 tabular-nums text-slate-600">{r.anomaly_score==null?'—':Number(r.anomaly_score).toFixed(3)}</td><td className="px-5 py-4 text-slate-500">{r.created_at?new Date(r.created_at).toLocaleString():'—'}</td></tr>)}</tbody></table></div>}
+  </div></div>
+}
+export default function App(){
+ const [page,setPage]=useState('Dashboard'),[mobile,setMobile]=useState(false),[summary,setSummary]=useState(null),[products,setProducts]=useState(initialProducts),[apiStatus,setApiStatus]=useState('Checking')
+ useEffect(()=>{api.get('/api/dashboard/summary').then(r=>{setSummary(r.data);setApiStatus('Connected')}).catch(()=>setApiStatus('Offline'))},[])
+ useEffect(()=>{const fn=e=>setPage(e.detail);window.addEventListener('navigate',fn);return()=>window.removeEventListener('navigate',fn)},[])
+ const Icon=nav.find(x=>x[0]===page)?.[1]||LayoutDashboard
+ return <div className="min-h-screen bg-[#f4f7fb] text-slate-800"><aside className={`fixed inset-y-0 left-0 z-30 flex w-64 flex-col bg-[#10243e] text-white transition-transform lg:translate-x-0 ${mobile?'translate-x-0':'-translate-x-full'}`}><div className="flex h-20 items-center gap-3 border-b border-white/10 px-5"><div className="rounded-xl bg-blue-500 p-2"><Factory size={22}/></div><div><div className="font-bold tracking-wide">VisionInspect <span className="text-blue-300">AI</span></div><div className="text-[10px] uppercase tracking-[.2em] text-slate-400">Quality intelligence</div></div><button className="ml-auto lg:hidden" onClick={()=>setMobile(false)}><X/></button></div><div className="px-4 pt-6 text-[10px] font-bold uppercase tracking-[.18em] text-slate-400">Workspace</div><nav className="mt-2 flex-1 space-y-1 overflow-y-auto px-3">{nav.map(([name,I])=><button key={name} onClick={()=>{setPage(name);setMobile(false)}} className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-[13px] transition ${page===name?'bg-blue-600 text-white shadow-lg shadow-blue-950/30':'text-slate-300 hover:bg-white/10 hover:text-white'}`}><I size={17}/>{name}{name==='Notifications'&&<span className="ml-auto rounded-full bg-rose-500 px-1.5 py-0.5 text-[10px]">3</span>}</button>)}</nav><div className="m-3 rounded-xl border border-white/10 bg-white/5 p-3"><div className="flex items-center gap-2 text-xs font-semibold"><span className={`h-2 w-2 rounded-full ${apiStatus==='Connected'?'bg-emerald-400':'bg-amber-400'}`}/>API {apiStatus}</div><div className="mt-1 text-[10px] text-slate-400">Model service: integration pending</div></div><div className="border-t border-white/10 p-4"><div className="flex items-center gap-3"><div className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-500 text-sm font-bold">QE</div><div className="min-w-0"><div className="text-xs font-semibold">Quality Engineer</div><div className="text-[10px] text-slate-400">Demo workspace</div></div><LogOut className="ml-auto text-slate-400" size={16}/></div></div></aside><main className="min-h-screen lg:pl-64"><header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-slate-200 bg-white/90 px-4 backdrop-blur sm:px-7"><div className="flex items-center gap-3"><button className="lg:hidden" onClick={()=>setMobile(true)}><Menu/></button><div className="hidden text-sm text-slate-400 sm:block">Manufacturing / <span className="font-semibold text-slate-700">{page}</span></div><div className="font-semibold sm:hidden">{page}</div></div><div className="flex items-center gap-3"><div className="hidden items-center gap-2 rounded-lg bg-slate-100 px-3 py-2 text-xs text-slate-500 md:flex"><Search size={14}/> Search workspace</div><button className="relative rounded-lg p-2 text-slate-500 hover:bg-slate-100"><Bell size={19}/><span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-rose-500"/></button><div className="hidden h-8 w-8 items-center justify-center rounded-full bg-blue-100 text-xs font-bold text-blue-700 sm:flex">QE</div></div></header><div className="mx-auto max-w-[1500px] p-4 sm:p-7">{page==='Dashboard'?<Dashboard summary={summary}/>:page==='Products'?<Products products={products} setProducts={setProducts}/>:page==='New Inspection'?<Inspection/>:page==='Inspection History'?<InspectionHistory/>:<GenericPage page={page}/>}<footer className="mt-10 border-t border-slate-200 py-5 text-center text-xs text-slate-400">VisionInspect AI · Manufacturing quality inspection platform · Development build</footer></div></main></div>
 }

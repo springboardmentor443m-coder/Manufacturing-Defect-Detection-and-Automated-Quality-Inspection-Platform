@@ -1,58 +1,86 @@
-# Manufacturing-Defect-Detection-and-Automated-Quality-Inspection-Platform
-## Contributing Guidelines (For Interns / Collaborators)
+# VisionInspect AI – Full-stack starter
 
-All interns added as collaborators to this repository must follow the branch workflow below. **Direct commits or pushes to the `main` branch are not allowed.**
+A starter application for the AI-powered manufacturing defect detection and automated quality inspection platform.
 
-> Note: `main` only contains the `LICENSE` and `README.md` — it is not used for active development. There is no need to pull the latest `main` into your branch at any point.
+## Included
+- React + Vite + Tailwind CSS frontend
+- Industrial dashboard with sidebar navigation
+- Dashboard, Products, New Inspection, Inspection History, Defect Management,
+  Quality Control, Analytics & Reports, User Management, Notifications, Settings
+- Demo data clearly labelled as demo; no AI inference is performed
+- FastAPI backend with modular routers
+- PostgreSQL configuration through environment variables
+- SQLAlchemy models for users, products, inspections, defects and audit logs
+- Image upload endpoint with file validation
+- Severity scoring service based on the project specification
+- Placeholder inspection service for later PatchCore/U-Net integration
 
-### 1. Branch Naming
+## Requirements
+- Node.js 20.19+ or 22.12+
+- Python 3.10+
+- PostgreSQL 14+
+- VS Code (recommended)
 
-- Every intern must create their own branch off `main`, named after themselves.
-- Suggested naming convention: `firstname-lastname` (all lowercase, hyphen-separated).
-  - Example: `john-doe`, `aisha-khan`
+## 1. Backend setup (PowerShell)
+Open a terminal in `backend`:
 
-### 2. How to Create Your Branch
-
-**Option A — Clone and push (recommended)**
-
-```bash
-# Clone the repository
-git clone https://github.com/springboardmentor443m-coder/Manufacturing-Defect-Detection-and-Automated-Quality-Inspection-Platform.git
-
-# Move into the project folder
-cd Manufacturing-Defect-Detection-and-Automated-Quality-Inspection-Platform
-
-# Create and switch to your own branch (off main)
-git checkout -b your-name
-
-# ... make your changes ...
-
-# Stage, commit, and push your changes to YOUR branch only
-git add .
-git commit -m "Describe your change here"
-git push origin your-name
+```powershell
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+Copy-Item .env.example .env
 ```
 
-**Option B — GitHub UI upload**
+Edit `backend/.env` and set your PostgreSQL username/password:
+`DATABASE_URL=postgresql+psycopg://postgres:YOUR_PASSWORD@localhost:5432/visioninspect_db`
 
-1. Go to the repository on GitHub.
-2. Switch the branch dropdown from `main` to your own branch (create it first via **Branch: main → View all branches → New branch**, named after yourself).
-3. Once on your branch, use **Add file → Upload files** to upload your code.
-4. Commit directly to your branch (not `main`).
+Create the database in pgAdmin Query Tool:
+```sql
+CREATE DATABASE visioninspect_db;
+```
 
-### 3. Rules
+Run the API:
+```powershell
+uvicorn app.main:app --reload
+```
+API docs: http://127.0.0.1:8000/docs
 
-- ❌ Do **not** push or upload code directly to `main`.
-- ❌ Do **not** push code to another intern's branch.
-- ✅ Only push/upload code to the branch that carries your own name.
-- Keep uploading/pushing your code to your branch regularly as you make progress. No pull requests are required — your branch itself is the deliverable.
+The backend creates the starter tables on startup. For a real deployment, replace
+`create_all` with Alembic migrations and add production security settings.
 
-### 4. Summary
+## 2. Frontend setup
+Open another terminal in `frontend`:
 
-| Action | Allowed? |
-|---|---|
-| Push to `main` directly | ❌ No |
-| Create your own branch from `main` | ✅ Yes |
-| Push/upload code to your own branch | ✅ Yes |
-| Push/upload code to someone else's branch | ❌ No |
-| Open a Pull Request | Not required |
+```powershell
+npm install
+npm run dev
+```
+Open the URL printed by Vite (usually http://localhost:5173).
+
+## 3. Demo mode and AI integration
+The dashboard currently uses demo records so the UI can be developed before model
+integration. Uploading an image stores it in `backend/uploads`; the current inspection
+endpoint returns a clearly marked `pending_ai_integration` response. It does not
+pretend to run PatchCore or U-Net.
+
+Later integration points:
+- `backend/app/services/inspection_service.py`
+- `backend/app/api/inspections.py`
+- `backend/app/core/config.py`
+
+Keep trained model files separate from frontend assets. The browser must call FastAPI;
+it must never load `.pth` files directly.
+
+## 4. Suggested next steps
+1. Configure PostgreSQL and verify `/health`.
+2. Connect the React login to real JWT authentication.
+3. Implement password reset/email delivery.
+4. Add Alembic migrations and role permissions.
+5. Integrate the already-trained PatchCore and U-Net models when ready.
+6. Add validated model confidence, thresholds, heatmaps and segmentation overlays.
+7. Add PDF/CSV export and production deployment.
+
+## Important
+This is a development starter, not a production-ready factory control system.
+Do not use demo results for real product acceptance/rejection decisions.

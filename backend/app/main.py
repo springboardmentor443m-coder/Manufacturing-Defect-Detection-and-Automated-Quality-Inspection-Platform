@@ -1,31 +1,28 @@
-import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from app.core.config import settings
+from app.core.config import APP_NAME, CORS_ORIGINS
 from app.core.database import Base, engine
-from app.api import auth, images, inspections, dashboard
+from app import models
+from app.api import health, products, images, dashboard, defects, reports, auth
 
-# Import models so tables are registered
-from app.models import user as _user, inspection as _inspection  # noqa: F401
-
-Base.metadata.create_all(bind=engine)
-os.makedirs(settings.upload_dir, exist_ok=True)
-
-app = FastAPI(title=settings.app_name)
+app = FastAPI(title=APP_NAME, version="0.1.0", description="Manufacturing quality inspection platform API")
 app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    CORSMiddleware, allow_origins=CORS_ORIGINS,
+    allow_credentials=True, allow_methods=["*"], allow_headers=["*"]
 )
 
-app.include_router(auth.router)
-app.include_router(images.router)
-app.include_router(inspections.router)
-app.include_router(dashboard.router)
-
+@app.on_event("startup")
+def startup():
+    Base.metadata.create_all(bind=engine)
 
 @app.get("/")
 def root():
-    return {"name": settings.app_name, "status": "ok", "milestone": 1}
+    return {"name": APP_NAME, "status": "ok", "milestone": "application foundation"}
+
+app.include_router(health.router)
+app.include_router(auth.router)
+app.include_router(products.router)
+app.include_router(images.router)
+app.include_router(dashboard.router)
+app.include_router(defects.router)
+app.include_router(reports.router)

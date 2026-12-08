@@ -1,0 +1,11 @@
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+sqlalchemy==2.0.36
+psycopg[binary]
+python-dotenv
+pydantic==2.10.3
+pydantic-settings
+python-multipart
+passlib[bcrypt]
+python-jose[cryptography]
+Pillow

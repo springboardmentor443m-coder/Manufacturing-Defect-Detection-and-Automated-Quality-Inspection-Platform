@@ -1,2 +1,1 @@
-from .user import User
-from .inspection import Product, Image, Inspection, Defect
+from app.models.entities import User, Product, Inspection, Defect, AuditLog
