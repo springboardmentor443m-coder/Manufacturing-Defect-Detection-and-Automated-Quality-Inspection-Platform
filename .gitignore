@@ -1,0 +1,14 @@
+
+.venv312/
+backend/.venv/
+backend/.venv312/
+frontend/node_modules/
+
+.env
+**/.env
+**/.env.*
+
+
+__pycache__/
+*.py[cod]
+.pytest_cache/
