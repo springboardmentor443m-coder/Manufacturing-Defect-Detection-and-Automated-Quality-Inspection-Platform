@@ -1,0 +1,25 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+.env.*
+!.env.example
+node_modules/
+.pytest_cache/
+outputs/
+datasets/uploads/
+*.log
+# Dataset and trained model weights
+datasets/mvtec_ad/
+models/*.pth
+models/*.pt
+*.pth
+*.pt
+
+# Generated databases and artifacts
+*.db
+*.sqlite
+*.sqlite3
+
+# Notebook cache
+.ipynb_checkpoints/

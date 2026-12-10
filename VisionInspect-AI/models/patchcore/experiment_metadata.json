@@ -1,0 +1,18 @@
+{
+    "architecture": "ResNet18",
+    "method": "PatchCore-style nearest-neighbour anomaly detection",
+    "categories": [
+        "bottle",
+        "screw"
+    ],
+    "normal_training_images": {
+        "bottle": 209,
+        "screw": 320
+    },
+    "image_size": 256,
+    "feature_channels": 384,
+    "memory_bank_sampling": "random",
+    "memory_bank_size_target": 8000,
+    "distance_metric": "Euclidean",
+    "pretrained_weights": "ResNet18 ImageNet"
+}
