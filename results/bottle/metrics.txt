@@ -1,0 +1,58 @@
+VisionInspect AI - bottle anomaly evaluation
+Dataset: C:\Users\lenovo\Desktop\archive
+Checkpoint: C:\Users\lenovo\VisionInspect-AI\models\bottle_autoencoder.pt
+Thresholds were loaded from the checkpoint and were not changed during evaluation.
+
+Test images: 83
+Normal test images: 20
+Defective test images: 63
+Best training epoch: 39
+Best validation loss: 0.00151821
+Image threshold (95th percentile of normal validation scores): 0.00212365
+Pixel threshold (95th percentile of normal validation pixel errors): 0.00683849
+An image or pixel is predicted defective when its score is greater than the saved threshold.
+
+Image-level metrics
+  Precision: 0.975610
+  Recall:    0.634921
+  F1:        0.769231
+  AUROC:     0.873810
+  True positive:  40
+  False positive: 1
+  True negative:  19
+  False negative: 23
+
+Pixel-level metrics on all test images
+  Precision: 0.214847
+  Recall:    0.246829
+  F1:        0.229730
+  AUROC:     0.791714
+  Defect pixels: 3886731
+  Total pixels:  67230000
+
+Pixel-level metrics on defective test images only
+  Precision: 0.267622
+  Recall:    0.246829
+  F1:        0.256805
+  AUROC:     0.791143
+  Defect pixels: 3886731
+  Total pixels:  51030000
+
+Comparison figures
+Metrics use every bottle test image.
+Figures use the first 2 sorted images from each test folder.
+  broken_large_000.png
+  broken_large_001.png
+  broken_small_000.png
+  broken_small_001.png
+  contamination_000.png
+  contamination_001.png
+  good_000.png
+  good_001.png
+
+Notes
+  - Training and threshold calibration used normal bottle training images only.
+  - An image or pixel is predicted defective when its score is greater than the saved threshold.
+  - Pixel scores are the channel average of squared reconstruction error, enlarged from 128x128 to the original image size with bilinear interpolation.
+  - Normal test images are scored against a blank mask because the dataset has no ground-truth mask for good images.
+  - Comparison figures show the first 2 sorted images from each bottle test folder. Metrics use all 83 test images.

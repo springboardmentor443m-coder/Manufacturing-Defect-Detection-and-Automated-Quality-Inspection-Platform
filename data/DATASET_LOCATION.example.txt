@@ -1,0 +1,3 @@
+# Copy this file as DATASET_LOCATION.txt
+# Replace the next line with the path to your extracted MVTec AD dataset.
+YOUR_DATASET_ROOT_PATH_HERE

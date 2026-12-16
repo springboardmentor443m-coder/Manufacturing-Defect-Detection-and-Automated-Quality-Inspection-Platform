@@ -1,0 +1,67 @@
+{
+  "category": "bottle",
+  "dataset_root": "C:\\Users\\lenovo\\Desktop\\archive",
+  "checkpoint": "C:\\Users\\lenovo\\VisionInspect-AI\\models\\bottle_autoencoder.pt",
+  "image_size": 128,
+  "test_images": 83,
+  "test_normal": 20,
+  "test_defective": 63,
+  "best_epoch": 39,
+  "best_val_loss": 0.0015182089991867542,
+  "image_threshold": 0.0021236521890386937,
+  "pixel_threshold": 0.0068384929327294265,
+  "threshold_percentile": 95,
+  "image_level": {
+    "precision": 0.975609756097561,
+    "recall": 0.6349206349206349,
+    "f1": 0.7692307692307693,
+    "auroc": 0.8738095238095238,
+    "true_positive": 40,
+    "false_positive": 1,
+    "true_negative": 19,
+    "false_negative": 23,
+    "positive_count": 63,
+    "total_count": 83
+  },
+  "pixel_level_all_test_images": {
+    "precision": 0.21484654585977048,
+    "recall": 0.24682850446815074,
+    "f1": 0.22972977017947355,
+    "auroc": 0.7917135526237964,
+    "true_positive": 959356,
+    "false_positive": 3505952,
+    "true_negative": 59837317,
+    "false_negative": 2927375,
+    "positive_count": 3886731,
+    "total_count": 67230000
+  },
+  "pixel_level_defective_images_only": {
+    "precision": 0.26762152663966154,
+    "recall": 0.24682850446815074,
+    "f1": 0.25680480975656766,
+    "auroc": 0.7911426068780028,
+    "true_positive": 959356,
+    "false_positive": 2625393,
+    "true_negative": 44517876,
+    "false_negative": 2927375,
+    "positive_count": 3886731,
+    "total_count": 51030000
+  },
+  "comparison_images": [
+    "broken_large_000.png",
+    "broken_large_001.png",
+    "broken_small_000.png",
+    "broken_small_001.png",
+    "contamination_000.png",
+    "contamination_001.png",
+    "good_000.png",
+    "good_001.png"
+  ],
+  "notes": [
+    "Training and threshold calibration used normal bottle training images only.",
+    "An image or pixel is predicted defective when its score is greater than the saved threshold.",
+    "Pixel scores are the channel average of squared reconstruction error, enlarged from 128x128 to the original image size with bilinear interpolation.",
+    "Normal test images are scored against a blank mask because the dataset has no ground-truth mask for good images.",
+    "Comparison figures show the first 2 sorted images from each bottle test folder. Metrics use all 83 test images."
+  ]
+}
