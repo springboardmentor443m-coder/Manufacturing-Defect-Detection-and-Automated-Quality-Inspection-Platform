@@ -1,0 +1,3 @@
+model,best_threshold,validation_dice,validation_iou
+U-Net,0.55,0.5458785123002927,0.3754008980115029
+PatchCore,0.8,0.7432139244479581,0.5913607247132352

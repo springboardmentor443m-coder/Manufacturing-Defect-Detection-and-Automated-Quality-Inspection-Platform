@@ -1,0 +1,2 @@
+model,pixel_auroc,pixel_average_precision,pixel_dice_threshold_0.5,pixel_iou_threshold_0.5,image_auroc,image_average_precision,test_images
+PatchCore,0.9878739947965827,0.6714140317596557,0.6160735658599258,0.4451635221802362,1.0,1.0,34

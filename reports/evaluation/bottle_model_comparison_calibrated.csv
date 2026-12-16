@@ -1,0 +1,3 @@
+model,threshold,pixel_dice,pixel_iou,pixel_auroc,pixel_average_precision,image_auroc,image_average_precision
+U-Net,0.55,0.4614175681991843,0.2998978531550783,0.9071,0.4215,0.8679,0.868
+PatchCore,0.8,0.7075923173038108,0.5474993121579478,0.9879,0.6714,1.0,1.0

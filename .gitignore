@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.env
+*.db
+# Large experimental PatchCore checkpoints
+reports/patchcore/
+
+# Separate memory bank (keep locally)
+reports/models/bottle_patchcore_memory_bank.pt
+
+# Dataset files - keep locally
+data/

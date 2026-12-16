@@ -1,0 +1,2 @@
+model,pixel_dice,pixel_iou,pixel_auroc,pixel_average_precision,image_auroc,image_average_precision,test_images
+U-Net,0.42251314493286735,0.26783940771114767,0.9071211245720948,0.4215097830957896,0.8678571428571429,0.8679676741402105,34

@@ -1,0 +1,11 @@
+DATA_ROOT: "data/mvtec_anomaly_detection"
+CATEGORY: "bottle"
+IMAGE_SIZE: 256
+BATCH_SIZE: 8
+EPOCHS: 15
+LEARNING_RATE: 0.0003
+SEED: 42
+NUM_WORKERS: 0
+DEVICE: "auto"
+ARTIFACT_DIR: "artifacts"
+REPORT_DIR: "reports"
