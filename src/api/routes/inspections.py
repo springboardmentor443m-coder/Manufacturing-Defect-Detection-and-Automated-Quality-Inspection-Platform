@@ -7,9 +7,14 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, File, Form, Query, Response, UploadFile, status
 
-from src.api.dependencies import get_artifact_service, get_inspection_service
+from src.api.dependencies import (
+    get_artifact_service,
+    get_inspection_service,
+    require_authenticated_user,
+    require_authenticated_user_with_csrf,
+)
 from src.api.schemas.inspection import InspectionResponse
-from src.api.services import ArtifactRetrievalService, InspectionApplicationService
+from src.api.services import ArtifactRetrievalService, AuthenticatedContext, InspectionApplicationService
 from src.storage import ArtifactType
 
 router = APIRouter(prefix="/inspections", tags=["Inspections"])
@@ -25,6 +30,7 @@ async def create_inspection(
     image: Optional[UploadFile] = File(default=None),
     category: str = Form(...),
     model_mode: str = Form(default="dual"),
+    _auth: AuthenticatedContext = Depends(require_authenticated_user_with_csrf),
     service: InspectionApplicationService = Depends(get_inspection_service),
 ) -> InspectionResponse:
     return await service.create_inspection(
@@ -41,6 +47,7 @@ async def create_inspection(
 )
 async def get_inspection(
     inspection_id: uuid.UUID,
+    _auth: AuthenticatedContext = Depends(require_authenticated_user),
     service: InspectionApplicationService = Depends(get_inspection_service),
 ) -> InspectionResponse:
     return await service.get_inspection(inspection_id)
@@ -53,6 +60,7 @@ async def get_inspection(
 async def get_inspection_overlay(
     inspection_id: uuid.UUID,
     artifact_type: Optional[ArtifactType] = Query(default=None),
+    _auth: AuthenticatedContext = Depends(require_authenticated_user),
     service: ArtifactRetrievalService = Depends(get_artifact_service),
 ) -> Response:
     content, content_type, sha256, resolved_type = await service.get_inspection_artifact(

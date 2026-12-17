@@ -16,7 +16,9 @@ from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from src.api import create_app
+from src.api.dependencies import require_authenticated_user
 from src.core.config import Settings
+from auth_test_helpers import authenticate_sync_client, fake_authenticated_context
 from src.database import AsyncUnitOfWork, Base, InspectionORM, QCDecisionORM
 from src.storage import LocalFileArtifactStore
 
@@ -73,6 +75,7 @@ def test_analytics_overview_empty_populated_and_filters(tmp_path: Path) -> None:
     )
 
     with TestClient(app) as client:
+        authenticate_sync_client(client)
         # 1. Empty DB
         r_empty = client.get("/analytics/overview")
         assert r_empty.status_code == 200
@@ -167,6 +170,7 @@ def test_analytics_returns_503_when_database_unavailable(tmp_path: Path) -> None
         artifact_store_override=LocalFileArtifactStore(tmp_path / "store"),
         verify_registry_on_startup=False,
     )
+    app.dependency_overrides[require_authenticated_user] = fake_authenticated_context
     with TestClient(app) as client:
         r = client.get("/analytics/overview")
         assert r.status_code == 503

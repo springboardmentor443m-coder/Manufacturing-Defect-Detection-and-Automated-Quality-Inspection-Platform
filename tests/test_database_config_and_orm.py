@@ -86,7 +86,14 @@ def test_database_settings_validation_and_lazy_initialization(
 
 
 def test_orm_schema_postgresql_ddl_indexes_and_phase5c_compatibility() -> None:
-    expected_tables = {"inspections", "model_executions", "qc_decisions", "artifact_metadata"}
+    expected_tables = {
+        "inspections",
+        "model_executions",
+        "qc_decisions",
+        "artifact_metadata",
+        "users",
+        "user_sessions",
+    }
     assert set(Base.metadata.tables.keys()) == expected_tables
 
     # Verify PostgreSQL dialect DDL compiles cleanly for all tables (UUID & JSONB)
@@ -98,6 +105,12 @@ def test_orm_schema_postgresql_ddl_indexes_and_phase5c_compatibility() -> None:
     # Composite history index exists
     insp_indexes = {idx.name for idx in Base.metadata.tables["inspections"].indexes}
     assert "ix_inspections_category_status_created" in insp_indexes
+
+    # Auth FK cascades cleanly when a user is deleted
+    user_session_fks = list(Base.metadata.tables["user_sessions"].foreign_keys)
+    assert len(user_session_fks) == 1
+    assert user_session_fks[0].target_fullname == "users.id"
+    assert user_session_fks[0].ondelete == "CASCADE"
 
     # Foreign keys use CASCADE on child tables
     for child in ("model_executions", "qc_decisions", "artifact_metadata"):

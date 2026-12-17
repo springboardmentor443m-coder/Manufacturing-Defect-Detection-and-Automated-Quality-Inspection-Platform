@@ -20,6 +20,7 @@ from sqlalchemy.pool import StaticPool
 
 from src.api import create_app
 from src.api.exceptions import InferenceTimeoutAPIError
+from auth_test_helpers import authenticate_async_client
 from src.api.worker_manager import InferenceWorkerManager, ServiceShuttingDownError
 from src.core.config import Settings
 from src.database import Base, InspectionORM
@@ -306,6 +307,7 @@ def test_1_bounded_concurrency_under_normal_load(tmp_path: Any) -> None:
                 transport=httpx.ASGITransport(app=app),
                 base_url="http://testserver",
             ) as client:
+                await authenticate_async_client(client)
                 responses = await asyncio.gather(
                     *[_post_inspection(client) for _ in range(6)]
                 )
@@ -347,6 +349,7 @@ def test_2_timeout_retains_permit_and_prevents_oversubscription(tmp_path: Any) -
                 transport=httpx.ASGITransport(app=app),
                 base_url="http://testserver",
             ) as client:
+                await authenticate_async_client(client)
                 r1 = await _post_inspection(client)
                 assert r1.status_code == 504
                 assert r1.json()["error_code"] == "ERR_INFERENCE_TIMEOUT"
@@ -405,6 +408,7 @@ def test_3_permit_recovery_after_timed_out_worker_completes(tmp_path: Any) -> No
                 transport=httpx.ASGITransport(app=app),
                 base_url="http://testserver",
             ) as client:
+                await authenticate_async_client(client)
                 r1 = await _post_inspection(client)
                 assert r1.status_code == 504
                 assert mgr.active_count == 1
@@ -453,6 +457,7 @@ def test_4_late_worker_completion_does_not_mutate_state_after_timeout(
                 transport=httpx.ASGITransport(app=app),
                 base_url="http://testserver",
             ) as client:
+                await authenticate_async_client(client)
                 r1 = await _post_inspection(client)
                 assert r1.status_code == 504
 
@@ -516,6 +521,7 @@ def test_5_cancellation_and_client_disconnect_safety(tmp_path: Any) -> None:
                 transport=httpx.ASGITransport(app=app),
                 base_url="http://testserver",
             ) as client:
+                await authenticate_async_client(client)
                 task1 = asyncio.create_task(_post_inspection(client))
                 assert await asyncio.to_thread(entered1.wait, 5.0)
 
@@ -572,6 +578,7 @@ def test_6_worker_exception_releases_permit_cleanly(tmp_path: Any) -> None:
                 transport=httpx.ASGITransport(app=app, raise_app_exceptions=False),
                 base_url="http://testserver",
             ) as client:
+                await authenticate_async_client(client)
                 r1 = await _post_inspection(client)
                 assert r1.status_code == 500
                 await _wait_for_active_zero(mgr)
@@ -672,6 +679,7 @@ def test_7_dual_mode_runs_sequentially_in_single_slot(tmp_path: Any) -> None:
                 transport=httpx.ASGITransport(app=app),
                 base_url="http://testserver",
             ) as client:
+                await authenticate_async_client(client)
                 r = await _post_inspection(client, mode="dual")
                 assert r.status_code == 201
                 assert mgr.peak_active_count == 1
@@ -717,6 +725,7 @@ def test_8_queue_timeout_when_workers_busy_never_enters_executor(tmp_path: Any) 
                 transport=httpx.ASGITransport(app=app),
                 base_url="http://testserver",
             ) as client:
+                await authenticate_async_client(client)
                 t1 = asyncio.create_task(_post_inspection(client))
                 assert await asyncio.to_thread(entered1.wait, 5.0)
 

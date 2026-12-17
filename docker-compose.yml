@@ -53,6 +53,11 @@ services:
       MAX_CONCURRENT_INFERENCES: ${MAX_CONCURRENT_INFERENCES:-1}
       MAX_UPLOAD_SIZE_MB: ${MAX_UPLOAD_SIZE_MB:-15}
       CORS_ALLOW_ORIGINS: ${CORS_ALLOW_ORIGINS:-["http://localhost:5173","http://127.0.0.1:5173","http://localhost:4173","http://127.0.0.1:4173"]}
+      AUTH_COOKIE_SECURE: ${AUTH_COOKIE_SECURE:-false}
+      AUTH_COOKIE_SAMESITE: ${AUTH_COOKIE_SAMESITE:-lax}
+      AUTH_SESSION_TTL_MINUTES: ${AUTH_SESSION_TTL_MINUTES:-480}
+      AUTH_REMEMBER_ME_DAYS: ${AUTH_REMEMBER_ME_DAYS:-7}
+      PASSWORD_RESET_DELIVERY_CONFIGURED: ${PASSWORD_RESET_DELIVERY_CONFIGURED:-false}
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-visioninspect}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be configured}@postgres:5432/${POSTGRES_DB:-visioninspect}
     volumes:
       - ./artifacts/models:/app/artifacts/models:ro

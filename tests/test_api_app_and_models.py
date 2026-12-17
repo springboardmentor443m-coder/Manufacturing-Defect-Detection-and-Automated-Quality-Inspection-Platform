@@ -12,8 +12,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 from src.api import create_app
-from src.api.dependencies import get_inspection_service
+from src.api.dependencies import get_inspection_service, require_authenticated_user
 from src.core.config import Settings
+from auth_test_helpers import fake_authenticated_context
 from src.inference.registry import ArtifactIntegrityError, ModelRegistry
 from src.storage import LocalFileArtifactStore
 
@@ -137,6 +138,7 @@ def test_error_envelope_hides_secrets_and_supports_dependency_overrides(
             raise RuntimeError("boom: internal secret trace postgresql://u:pw@host/db")
 
     app.dependency_overrides[get_inspection_service] = lambda: _ExplodingService()
+    app.dependency_overrides[require_authenticated_user] = fake_authenticated_context
 
     with TestClient(app, raise_server_exceptions=False) as client:
         r_500 = client.get(f"/inspections/{uuid.uuid4()}")
@@ -168,11 +170,12 @@ def test_cors_allows_local_vite_origin_and_exposes_correlation_headers(
             headers={
                 "Origin": "http://localhost:5173",
                 "Access-Control-Request-Method": "POST",
-                "Access-Control-Request-Headers": "X-Request-ID",
+                "Access-Control-Request-Headers": "X-Request-ID, X-CSRF-Token",
             },
         )
         assert preflight.status_code == 200
         assert preflight.headers.get("access-control-allow-origin") == "http://localhost:5173"
+        assert preflight.headers.get("access-control-allow-credentials") == "true"
 
         resp = client.get("/models", headers={"Origin": "http://localhost:5173"})
         assert resp.status_code == 200

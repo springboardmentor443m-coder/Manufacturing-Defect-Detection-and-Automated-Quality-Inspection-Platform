@@ -1,16 +1,18 @@
 import { BrowserRouter } from "react-router-dom";
 import { ErrorBoundary } from "../components/common/ErrorBoundary";
-import { BackendStatusProvider } from "./providers";
+import { AuthProvider, BackendStatusProvider } from "./providers";
 import { AppRoutes } from "./router";
 
 export function App() {
   return (
     <ErrorBoundary>
-      <BackendStatusProvider>
-        <BrowserRouter>
-          <AppRoutes />
-        </BrowserRouter>
-      </BackendStatusProvider>
+      <AuthProvider>
+        <BackendStatusProvider>
+          <BrowserRouter>
+            <AppRoutes />
+          </BrowserRouter>
+        </BackendStatusProvider>
+      </AuthProvider>
     </ErrorBoundary>
   );
 }

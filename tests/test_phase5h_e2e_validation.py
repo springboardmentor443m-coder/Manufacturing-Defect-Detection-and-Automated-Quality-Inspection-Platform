@@ -18,7 +18,9 @@ from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from src.api import create_app
+from src.api.dependencies import require_authenticated_user
 from src.core.config import Settings
+from auth_test_helpers import authenticate_sync_client, fake_authenticated_context
 from src.database import ArtifactMetadataORM, Base, InspectionORM
 from src.inference.base import ModelExecutionError, PatchCoreRawOutput, RunnerPrediction, UNetRawOutput
 from src.inference.dispatcher import DispatchResult, InferenceDispatcher
@@ -298,12 +300,13 @@ def test_phase3_and_4_api_contracts_errors_and_artifact_integrity(tmp_path: Path
     )
 
     with TestClient(app) as client:
-        # Health & readiness & models
+        # Health & readiness & models (public probes/catalog)
         assert client.get("/health").status_code == 200
         r_ready = client.get("/ready")
         assert r_ready.status_code == 200
         assert r_ready.json()["status"] == "ready"
         assert client.get("/models").status_code == 200
+        authenticate_sync_client(client)
 
         # Valid upload + X-Request-ID round-trip
         req_id = "phase5h-e2e-req-0001"
@@ -410,6 +413,7 @@ def test_phase5_failure_injection_db_storage_and_cleanup(tmp_path: Path) -> None
         verify_registry_on_startup=False,
     )
     with TestClient(app_partial) as client:
+        authenticate_sync_client(client)
         r_part = client.post(
             "/inspections",
             files={"image": ("p.png", _png_bytes(), "image/png")},
@@ -433,6 +437,7 @@ def test_phase5_failure_injection_db_storage_and_cleanup(tmp_path: Path) -> None
         verify_registry_on_startup=False,
     )
     with TestClient(app_fail, raise_server_exceptions=False) as client:
+        authenticate_sync_client(client)
         r_fail = client.post(
             "/inspections",
             files={"image": ("f.png", _png_bytes(), "image/png")},
@@ -459,6 +464,7 @@ def test_phase5_failure_injection_db_storage_and_cleanup(tmp_path: Path) -> None
         verify_registry_on_startup=False,
     )
     with TestClient(app_store_err, raise_server_exceptions=False) as client:
+        authenticate_sync_client(client)
         r_se = client.post(
             "/inspections",
             files={"image": ("d.png", _png_bytes(), "image/png")},
@@ -474,6 +480,7 @@ def test_phase5_failure_injection_db_storage_and_cleanup(tmp_path: Path) -> None
         artifact_store_override=LocalFileArtifactStore(tmp_path / "s4"),
         verify_registry_on_startup=False,
     )
+    app_no_db.dependency_overrides[require_authenticated_user] = fake_authenticated_context
     with TestClient(app_no_db) as client:
         assert client.get("/health").status_code == 200
         r_nodb = client.get("/analytics/overview")
@@ -491,6 +498,7 @@ def test_phase5_failure_injection_db_storage_and_cleanup(tmp_path: Path) -> None
         verify_registry_on_startup=False,
     )
     with TestClient(app_p2_fail, raise_server_exceptions=False) as client:
+        authenticate_sync_client(client)
         # Inject failure on QC engine evaluate AFTER inference succeeds & visuals would render
         def _boom_qc(*_args: Any, **_kwargs: Any) -> Any:
             raise RuntimeError("Injected Phase 2 QC persistence failure")

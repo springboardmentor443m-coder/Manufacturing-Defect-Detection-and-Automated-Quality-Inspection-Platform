@@ -105,4 +105,35 @@ describe("ApiClient", () => {
       ApiError
     );
   });
+
+  it("sends credentials=include, attaches X-CSRF-Token on POST, and triggers unauthorized callback on 401", async () => {
+    const mockFetch = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      expect(init?.credentials).toBe("include");
+      const headers = new Headers(init?.headers);
+      expect(headers.get("X-CSRF-Token")).toBe("csrf-secret-xyz");
+      return new Response(
+        JSON.stringify({
+          error_code: "ERR_SESSION_INVALID_OR_EXPIRED",
+          message: "Session expired.",
+          request_id: "req-401",
+          details: null,
+        }),
+        {
+          status: 401,
+          headers: { "Content-Type": "application/json" },
+        }
+      );
+    });
+
+    const onUnauthorized = vi.fn();
+    const client = new ApiClient({ baseUrl: "http://localhost:8000", fetchFn: mockFetch });
+    client.setCsrfToken("csrf-secret-xyz");
+    client.setUnauthorizedHandler(onUnauthorized);
+
+    await expect(client.postJson("/auth/logout")).rejects.toMatchObject({
+      status: 401,
+      errorCode: "ERR_SESSION_INVALID_OR_EXPIRED",
+    });
+    expect(onUnauthorized).toHaveBeenCalledTimes(1);
+  });
 });

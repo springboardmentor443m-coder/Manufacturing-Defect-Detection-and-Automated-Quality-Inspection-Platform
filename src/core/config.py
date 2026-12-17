@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Literal, Optional
 from urllib.parse import urlsplit
 
-from pydantic import Field, SecretStr, field_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ALLOWED_APP_ENVS: tuple[str, ...] = ("development", "staging", "production", "test")
@@ -59,6 +59,19 @@ class Settings(BaseSettings):
             "http://127.0.0.1:4173",
         ]
     )
+
+    # Authentication & Server-Managed Cookie Sessions
+    AUTH_SESSION_COOKIE_NAME: str = "vi_session"
+    AUTH_CSRF_COOKIE_NAME: str = "vi_csrf"
+    AUTH_COOKIE_SECURE: Optional[bool] = None
+    AUTH_COOKIE_SAMESITE: Literal["lax", "strict", "none"] = "lax"
+    AUTH_SESSION_TTL_MINUTES: int = Field(default=480, ge=5, le=43200)
+    AUTH_REMEMBER_ME_DAYS: int = Field(default=7, ge=1, le=90)
+    AUTH_LOGIN_RATE_LIMIT_MAX: int = Field(default=10, ge=1, le=1000)
+    AUTH_LOGIN_RATE_LIMIT_WINDOW_SEC: int = Field(default=60, ge=1, le=3600)
+    AUTH_REGISTER_RATE_LIMIT_MAX: int = Field(default=5, ge=1, le=1000)
+    AUTH_REGISTER_RATE_LIMIT_WINDOW_SEC: int = Field(default=300, ge=1, le=3600)
+    PASSWORD_RESET_DELIVERY_CONFIGURED: bool = False
 
     # Kept unset (None) until deployment/environment supplies a connection URI.
     # Wrapped in SecretStr so credentials never appear in repr(), str(), or logs.
@@ -149,6 +162,48 @@ class Settings(BaseSettings):
                 f"Unsupported LOG_LEVEL {value!r}. Expected one of {ALLOWED_LOG_LEVELS}."
             )
         return norm
+
+    @field_validator("CORS_ALLOW_ORIGINS")
+    @classmethod
+    def _validate_cors_origins(cls, value: List[str]) -> List[str]:
+        cleaned: List[str] = []
+        for origin in value:
+            norm = origin.strip().rstrip("/")
+            if not norm:
+                continue
+            if norm == "*" or "*" in norm:
+                raise ValueError(
+                    "Wildcard '*' origins are forbidden when credentialed session cookies are enabled."
+                )
+            parsed = urlsplit(norm)
+            if parsed.scheme not in ("http", "https") or not parsed.netloc:
+                raise ValueError(
+                    f"CORS_ALLOW_ORIGINS entries must be explicit http/https origins, got {origin!r}."
+                )
+            cleaned.append(norm)
+        return cleaned
+
+    @field_validator("AUTH_COOKIE_SAMESITE", mode="before")
+    @classmethod
+    def _normalize_samesite(cls, value: Any) -> Any:
+        if isinstance(value, str):
+            return value.strip().lower()
+        return value
+
+    @model_validator(mode="after")
+    def _validate_cookie_security(self) -> Settings:
+        if self.AUTH_COOKIE_SAMESITE == "none" and not self.effective_auth_cookie_secure:
+            raise ValueError(
+                "AUTH_COOKIE_SAMESITE='none' requires AUTH_COOKIE_SECURE=True (HTTPS)."
+            )
+        return self
+
+    @property
+    def effective_auth_cookie_secure(self) -> bool:
+        """Uses HTTPS-only cookies automatically in staging/production unless explicitly set."""
+        if self.AUTH_COOKIE_SECURE is not None:
+            return bool(self.AUTH_COOKIE_SECURE)
+        return self.APP_ENV in ("production", "staging")
 
     @property
     def max_upload_size_bytes(self) -> int:

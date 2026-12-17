@@ -9,6 +9,7 @@ from typing import Any, Callable, Dict, List, Optional
 
 from fastapi import FastAPI
 
+from src.api.auth_security import AuthRateLimiter
 from src.api.middleware import configure_api_logging
 from src.api.worker_manager import InFlightRequestTracker, InferenceWorkerManager
 from src.core.config import Settings, get_settings
@@ -38,6 +39,7 @@ class AppContainer:
     session_factory: Optional[Callable[[], Any]]
     worker_manager: InferenceWorkerManager
     request_tracker: InFlightRequestTracker
+    rate_limiter: AuthRateLimiter = field(default_factory=AuthRateLimiter)
     require_database: bool = False
     is_ready: bool = False
     verification_results: Dict[str, VerificationResult] = field(default_factory=dict)
@@ -144,6 +146,7 @@ def build_lifespan(
             session_factory=session_factory,
             worker_manager=worker_manager,
             request_tracker=request_tracker,
+            rate_limiter=AuthRateLimiter(),
             require_database=require_db,
             is_ready=True,
             verification_results=verification_results,

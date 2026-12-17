@@ -1,16 +1,19 @@
 import { useState, type ReactNode } from "react";
-import { NavLink } from "react-router-dom";
+import { NavLink, useNavigate } from "react-router-dom";
 import {
   Activity,
   History,
   LayoutDashboard,
+  LogOut,
   Menu,
   PlusSquare,
   RefreshCw,
+  ShieldCheck,
   Wifi,
   WifiOff,
   X,
 } from "lucide-react";
+import { useAuth } from "../../hooks/useAuth";
 import { useBackendStatus } from "../../hooks/useBackendStatus";
 import { StatusBadge } from "../common/StatusBadge";
 
@@ -28,7 +31,20 @@ const NAV_ITEMS = [
 
 export function AppShell({ pageTitle, pageSubtitle, children }: AppShellProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
   const { connected, checking, catalog, refresh } = useBackendStatus();
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  async function handleLogout() {
+    setSigningOut(true);
+    try {
+      await logout();
+      navigate("/login", { replace: true });
+    } finally {
+      setSigningOut(false);
+    }
+  }
 
   return (
     <div className="app-shell">
@@ -38,9 +54,7 @@ export function AppShell({ pageTitle, pageSubtitle, children }: AppShellProps) {
         aria-hidden="true"
       />
 
-      <aside
-        className={`sidebar ${mobileOpen ? "open" : ""}`}
-      >
+      <aside className={`sidebar ${mobileOpen ? "open" : ""}`}>
         <div className="sidebar-brand">
           <div className="sidebar-logo" aria-hidden="true">
             VI
@@ -72,11 +86,32 @@ export function AppShell({ pageTitle, pageSubtitle, children }: AppShellProps) {
         </nav>
 
         <div className="sidebar-footer">
-          <strong>Internal Prototype Notice</strong>
-          <div>
-            Authentication and RBAC are not enabled on the current backend API. Operate in
-            a controlled internal environment only.
-          </div>
+          {user ? (
+            <div className="sidebar-user-card">
+              <div className="sidebar-user-meta">
+                <strong className="sidebar-user-name">{user.full_name}</strong>
+                <span className="sidebar-user-email">{user.email}</span>
+                <span className="sidebar-role-pill">
+                  <ShieldCheck size={12} aria-hidden="true" />
+                  <span>{user.role}</span>
+                </span>
+              </div>
+              <button
+                type="button"
+                className="sidebar-logout-btn"
+                onClick={handleLogout}
+                disabled={signingOut}
+              >
+                <LogOut size={14} aria-hidden="true" />
+                <span>{signingOut ? "Signing Out..." : "Sign Out"}</span>
+              </button>
+            </div>
+          ) : (
+            <>
+              <strong>Authenticated Session</strong>
+              <div>Protected inspection routes require an active operator session.</div>
+            </>
+          )}
         </div>
       </aside>
 

@@ -61,12 +61,14 @@ class APIServiceError(Exception):
         error_code: str,
         message: str,
         details: Optional[Dict[str, Any]] = None,
+        headers: Optional[Dict[str, str]] = None,
     ) -> None:
         super().__init__(message)
         self.status_code = int(status_code)
         self.error_code = str(error_code)
         self.message = str(message)
         self.details = details
+        self.headers = headers
 
 
 class PayloadTooLargeAPIError(APIServiceError):
@@ -138,13 +140,17 @@ def register_exception_handlers(app: FastAPI) -> None:
         logger.warning(
             "API error %s (%d): %s", exc.error_code, exc.status_code, exc.message
         )
-        return _error_json(
+        resp = _error_json(
             request,
             status_code=exc.status_code,
             error_code=exc.error_code,
             message=exc.message,
             details=exc.details,
         )
+        if exc.headers:
+            for k, v in exc.headers.items():
+                resp.headers[k] = v
+        return resp
 
     @app.exception_handler(RequestValidationError)
     async def _handle_request_validation(

@@ -12,6 +12,7 @@ from src.api.lifespan import build_lifespan
 from src.api.middleware import RequestCorrelationMiddleware
 from src.api.routes import (
     analytics_router,
+    auth_router,
     health_router,
     inspections_router,
     models_router,
@@ -62,14 +63,15 @@ def create_app(
         app.add_middleware(
             CORSMiddleware,
             allow_origins=list(cfg.CORS_ALLOW_ORIGINS),
-            allow_credentials=False,
+            allow_credentials=True,
             allow_methods=["GET", "POST", "OPTIONS"],
-            allow_headers=["Content-Type", "X-Request-ID"],
+            allow_headers=["Content-Type", "X-Request-ID", "X-CSRF-Token"],
             expose_headers=["X-Request-ID", "X-Artifact-SHA256", "X-Artifact-Type"],
         )
     register_exception_handlers(app)
 
     app.include_router(health_router)
+    app.include_router(auth_router)
     app.include_router(inspections_router)
     app.include_router(analytics_router)
     app.include_router(models_router)

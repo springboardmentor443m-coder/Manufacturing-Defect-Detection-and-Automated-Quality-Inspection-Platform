@@ -12,6 +12,8 @@ from src.database.repositories import (
     InspectionRepository,
     ModelExecutionRepository,
     QCDecisionRepository,
+    UserRepository,
+    UserSessionRepository,
 )
 
 
@@ -32,6 +34,8 @@ class AsyncUnitOfWork:
         self.model_executions: ModelExecutionRepository
         self.qc_decisions: QCDecisionRepository
         self.artifacts: ArtifactMetadataRepository
+        self.users: UserRepository
+        self.user_sessions: UserSessionRepository
 
     async def __aenter__(self) -> AsyncUnitOfWork:
         if self._session is not None:
@@ -45,6 +49,8 @@ class AsyncUnitOfWork:
         self.model_executions = ModelExecutionRepository(self._session)
         self.qc_decisions = QCDecisionRepository(self._session)
         self.artifacts = ArtifactMetadataRepository(self._session)
+        self.users = UserRepository(self._session)
+        self.user_sessions = UserSessionRepository(self._session)
         return self
 
     @property

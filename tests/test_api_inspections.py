@@ -18,6 +18,7 @@ from sqlalchemy.pool import StaticPool
 
 from src.api import create_app
 from src.core.config import Settings
+from auth_test_helpers import authenticate_sync_client
 from src.database import Base
 from src.inference.base import (
     ModelExecutionError,
@@ -222,6 +223,7 @@ def _make_client(
 
 def test_upload_validation_and_traversal_sanitization(tmp_path: Path) -> None:
     with _make_client(tmp_path, max_mb=1) as client:
+        authenticate_sync_client(client)
         # Missing file
         r_miss = client.post("/inspections", data={"category": "bottle", "model_mode": "dual"})
         assert r_miss.status_code == 400 and r_miss.json()["error_code"] == "ERR_MISSING_UPLOAD"
@@ -293,6 +295,7 @@ def test_upload_validation_and_traversal_sanitization(tmp_path: Path) -> None:
 
 def test_dual_single_partial_retrieval_and_overlay_endpoints(tmp_path: Path) -> None:
     with _make_client(tmp_path) as client:
+        authenticate_sync_client(client)
         # 1. Dual execution
         r_dual = client.post(
             "/inspections",
@@ -352,6 +355,7 @@ def test_partial_failure_timeout_and_failure_cleanup(
         tmp_path / "partial",
         dispatcher=_FakeDispatcher(scenario="partial_pc_fail"),
     ) as client_part:
+        authenticate_sync_client(client_part)
         r_part = client_part.post(
             "/inspections",
             data={"category": "bottle", "model_mode": "dual"},
@@ -368,6 +372,7 @@ def test_partial_failure_timeout_and_failure_cleanup(
         dispatcher=_FakeDispatcher(delay_sec=0.35),
         timeout_sec=0.05,
     ) as client_to:
+        authenticate_sync_client(client_to)
         r_to = client_to.post(
             "/inspections",
             data={"category": "bottle", "model_mode": "dual"},
@@ -383,6 +388,7 @@ def test_partial_failure_timeout_and_failure_cleanup(
     preexisting.write_bytes(b"keep-preexisting")
 
     with _make_client(tmp_path / "cleanup") as client_clean:
+        authenticate_sync_client(client_clean)
         from src.database.repositories import QCDecisionRepository
 
         async def _fail_qc_save(*args, **kwargs):

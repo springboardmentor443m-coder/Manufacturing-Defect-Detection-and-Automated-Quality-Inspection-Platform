@@ -2,6 +2,9 @@ import type { ErrorResponse } from "../types/api";
 
 export const DEFAULT_API_BASE_URL = "http://localhost:8000";
 
+const CSRF_COOKIE_NAME = "vi_csrf";
+const UNSAFE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+
 export class ApiError extends Error {
   readonly status: number;
   readonly errorCode: string;
@@ -62,6 +65,21 @@ function generateRequestId(): string {
   return `vi-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
+function readCookieValue(name: string): string | null {
+  if (typeof document === "undefined" || !document.cookie) {
+    return null;
+  }
+  const target = `${name}=`;
+  const parts = document.cookie.split(";");
+  for (const part of parts) {
+    const trimmed = part.trim();
+    if (trimmed.startsWith(target)) {
+      return decodeURIComponent(trimmed.slice(target.length));
+    }
+  }
+  return null;
+}
+
 function mapFriendlyFallbackMessage(status: number, errorCode: string, rawMsg: string): string {
   if (errorCode === "ERR_INFERENCE_TIMEOUT" || status === 504) {
     return rawMsg || "Inference timed out before completing. Please retry or check server load.";
@@ -74,6 +92,15 @@ function mapFriendlyFallbackMessage(status: number, errorCode: string, rawMsg: s
   }
   if (errorCode === "ERR_MODEL_UNAVAILABLE") {
     return rawMsg || "Requested model artifacts are unavailable or failed backend verification.";
+  }
+  if (status === 401) {
+    return rawMsg || "Authentication is required or your session has expired.";
+  }
+  if (status === 403) {
+    return rawMsg || "You are not authorized to perform this action or CSRF validation failed.";
+  }
+  if (status === 429) {
+    return rawMsg || "Too many requests. Please wait briefly before retrying.";
   }
   if (status === 413) {
     return rawMsg || "Uploaded image exceeds the server size limit.";
@@ -134,10 +161,24 @@ async function parseErrorResponse(response: Response): Promise<ApiError> {
 export class ApiClient {
   readonly baseUrl: string;
   private readonly fetchFn: typeof fetch;
+  private csrfToken: string | null = null;
+  private unauthorizedHandler: (() => void) | null = null;
 
   constructor(config: ApiClientConfig = {}) {
     this.baseUrl = resolveApiBaseUrl(config.baseUrl);
     this.fetchFn = config.fetchFn ?? ((input, init) => globalThis.fetch(input, init));
+  }
+
+  setCsrfToken(token: string | null): void {
+    this.csrfToken = token && token.trim() ? token.trim() : null;
+  }
+
+  clearCsrfToken(): void {
+    this.csrfToken = null;
+  }
+
+  setUnauthorizedHandler(handler: (() => void) | null): void {
+    this.unauthorizedHandler = handler;
   }
 
   buildUrl(path: string, query?: Record<string, string | undefined | null>): string {
@@ -155,16 +196,27 @@ export class ApiClient {
 
   private async execute(
     url: string,
-    init: RequestInit = {}
+    init: RequestInit = {},
+    options?: { skipUnauthorizedHook?: boolean }
   ): Promise<Response> {
     const headers = new Headers(init.headers);
     if (!headers.has("X-Request-ID")) {
       headers.set("X-Request-ID", generateRequestId());
     }
 
+    const method = (init.method ?? "GET").toUpperCase();
+    if (UNSAFE_METHODS.has(method) && !headers.has("X-CSRF-Token")) {
+      const token = this.csrfToken ?? readCookieValue(CSRF_COOKIE_NAME);
+      if (token) {
+        headers.set("X-CSRF-Token", token);
+      }
+    }
+
+    let response: Response;
     try {
-      return await this.fetchFn(url, {
+      response = await this.fetchFn(url, {
         ...init,
+        credentials: "include",
         headers,
       });
     } catch (err) {
@@ -179,6 +231,15 @@ export class ApiClient {
         isNetworkError: true,
       });
     }
+
+    if (
+      response.status === 401 &&
+      !options?.skipUnauthorizedHook &&
+      this.unauthorizedHandler
+    ) {
+      this.unauthorizedHandler();
+    }
+    return response;
   }
 
   async getJson<T>(
@@ -186,14 +247,47 @@ export class ApiClient {
     options?: {
       query?: Record<string, string | undefined | null>;
       signal?: AbortSignal;
+      skipUnauthorizedHook?: boolean;
     }
   ): Promise<T> {
     const url = this.buildUrl(path, options?.query);
-    const response = await this.execute(url, {
-      method: "GET",
-      headers: { Accept: "application/json" },
-      signal: options?.signal,
-    });
+    const response = await this.execute(
+      url,
+      {
+        method: "GET",
+        headers: { Accept: "application/json" },
+        signal: options?.signal,
+      },
+      { skipUnauthorizedHook: options?.skipUnauthorizedHook }
+    );
+    if (!response.ok) {
+      throw await parseErrorResponse(response);
+    }
+    return (await response.json()) as T;
+  }
+
+  async postJson<T>(
+    path: string,
+    body?: unknown,
+    options?: {
+      signal?: AbortSignal;
+      skipUnauthorizedHook?: boolean;
+    }
+  ): Promise<T> {
+    const url = this.buildUrl(path);
+    const response = await this.execute(
+      url,
+      {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+        },
+        body: body !== undefined ? JSON.stringify(body) : undefined,
+        signal: options?.signal,
+      },
+      { skipUnauthorizedHook: options?.skipUnauthorizedHook }
+    );
     if (!response.ok) {
       throw await parseErrorResponse(response);
     }
