@@ -1,5 +1,4 @@
-
-import { useEffect, useRef, useState } from "react";
+﻿import { useEffect, useRef, useState } from "react";
 import {
   Activity,
   AlertCircle,
@@ -10,7 +9,6 @@ import {
   Clock,
   Cpu,
   FileImage,
-  FileUp,
   Gauge,
   HelpCircle,
   ImagePlus,
@@ -22,7 +20,6 @@ import {
   Sparkles,
   Trash2,
   Upload,
-  X,
 } from "lucide-react";
 import "./App.css";
 
@@ -32,16 +29,39 @@ function formatScore(value) {
   if (typeof value !== "number" || !Number.isFinite(value)) {
     return "N/A";
   }
+
   return value.toFixed(6);
+}
+
+function formatPercentage(value) {
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    return "N/A";
+  }
+
+  return `${(value * 100).toFixed(2)}%`;
 }
 
 function formatFileSize(bytes) {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
-function Heatmap({ data }) {
+function getModelName(model) {
+  switch (model) {
+    case "patchcore":
+      return "PatchCore";
+    case "autoencoder":
+      return "Autoencoder";
+    case "unet":
+      return "U-Net";
+    default:
+      return "AI Model";
+  }
+}
+
+function Heatmap({ data, fixedScale = false }) {
   const canvasRef = useRef(null);
 
   useEffect(() => {
@@ -70,22 +90,26 @@ function Heatmap({ data }) {
     canvas.height = height;
 
     const context = canvas.getContext("2d");
+
     if (!context) return;
 
-    let min = Infinity;
-    let max = -Infinity;
+    let min = fixedScale ? 0 : Infinity;
+    let max = fixedScale ? 1 : -Infinity;
 
-    for (let y = 0; y < sourceHeight; y++) {
-      const row = data[y];
-      if (!Array.isArray(row)) continue;
+    if (!fixedScale) {
+      for (let y = 0; y < sourceHeight; y++) {
+        const row = data[y];
 
-      for (let x = 0; x < sourceWidth; x++) {
-        const value = Number(row[x]);
+        if (!Array.isArray(row)) continue;
 
-        if (!Number.isFinite(value)) continue;
+        for (let x = 0; x < sourceWidth; x++) {
+          const value = Number(row[x]);
 
-        if (value < min) min = value;
-        if (value > max) max = value;
+          if (!Number.isFinite(value)) continue;
+
+          min = Math.min(min, value);
+          max = Math.max(max, value);
+        }
       }
     }
 
@@ -106,7 +130,10 @@ function Heatmap({ data }) {
           Math.floor((x / width) * sourceWidth)
         );
 
-        const value = Number(data[sourceY][sourceX]);
+        const value = Number(data[sourceY]?.[sourceX]);
+
+        if (!Number.isFinite(value)) continue;
+
         const normalized = Math.max(
           0,
           Math.min(1, (value - min) / range)
@@ -143,7 +170,7 @@ function Heatmap({ data }) {
     }
 
     context.putImageData(imageData, 0, 0);
-  }, [data]);
+  }, [data, fixedScale]);
 
   if (!Array.isArray(data) || data.length === 0) {
     return (
@@ -159,6 +186,7 @@ function Heatmap({ data }) {
 
 function App() {
   const [file, setFile] = useState(null);
+  const [selectedModel, setSelectedModel] = useState("patchcore");
   const [preview, setPreview] = useState("");
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -171,7 +199,9 @@ function App() {
 
   useEffect(() => {
     return () => {
-      if (preview) URL.revokeObjectURL(preview);
+      if (preview) {
+        URL.revokeObjectURL(preview);
+      }
     };
   }, [preview]);
 
@@ -227,10 +257,13 @@ function App() {
       const formData = new FormData();
       formData.append("file", file);
 
-      const response = await fetch(API_URL, {
-        method: "POST",
-        body: formData,
-      });
+      const response = await fetch(
+        `${API_URL}?model=${encodeURIComponent(selectedModel)}`,
+        {
+          method: "POST",
+          body: formData,
+        }
+      );
 
       if (!response.ok) {
         let message = `Inspection failed with status ${response.status}.`;
@@ -239,7 +272,7 @@ function App() {
           const errorData = await response.json();
           message = errorData.detail || message;
         } catch {
-          // Keep the original error message.
+          message = `Inspection failed with status ${response.status}.`;
         }
 
         throw new Error(message);
@@ -247,21 +280,37 @@ function App() {
 
       const data = await response.json();
 
-      if (
-        !data.prediction ||
-        typeof data.anomaly_score !== "number"
-      ) {
-        throw new Error("The backend returned an unexpected response.");
+      const responseModel = data.model || selectedModel;
+
+      const validPrediction =
+        typeof data.prediction === "string" &&
+        ["normal", "defective"].includes(data.prediction.toLowerCase());
+
+      const validModelResponse =
+        responseModel === "unet"
+          ? Array.isArray(data.probability_map)
+          : typeof data.anomaly_score === "number" &&
+            Array.isArray(data.heatmap);
+
+      if (!validPrediction || !validModelResponse) {
+        throw new Error(
+          "The backend returned an unexpected response. Please check the selected model and API."
+        );
       }
 
       const inspection = {
         ...data,
+        model: responseModel,
         filename: data.filename || file.name,
         time: new Date().toLocaleTimeString(),
       };
 
       setResult(inspection);
-      setHistory((previous) => [inspection, ...previous].slice(0, 8));
+
+      setHistory((previous) =>
+        [inspection, ...previous].slice(0, 8)
+      );
+
       setInspectionCount((count) => count + 1);
     } catch (err) {
       console.error("Inspection error:", err);
@@ -275,7 +324,15 @@ function App() {
     }
   }
 
-  const isDefective = result?.prediction?.toLowerCase() === "defective";
+  const isDefective =
+    result?.prediction?.toLowerCase() === "defective";
+
+  const activeModel = result?.model || selectedModel;
+
+  const visualizationData =
+    activeModel === "unet"
+      ? result?.probability_map
+      : result?.heatmap;
 
   return (
     <div className="app-shell">
@@ -284,6 +341,7 @@ function App() {
           <div className="brand-icon">
             <ScanSearch size={26} />
           </div>
+
           <div>
             <h2>
               VisionInspect<span>AI</span>
@@ -356,7 +414,9 @@ function App() {
               <span className="online-dot" />
               Live System
             </div>
+
             <div className="topbar-divider" />
+
             <div className="date-label">
               <Clock size={16} />
               {new Date().toLocaleDateString()}
@@ -381,7 +441,7 @@ function App() {
 
           <div className="model-badge">
             <span className="online-dot" />
-            Autoencoder Model
+            {getModelName(activeModel)} Model
             <span className="version">v1.0</span>
           </div>
         </section>
@@ -394,9 +454,12 @@ function App() {
                 <ShieldCheck size={22} />
               </div>
             </div>
+
             <div className="stat-value">Active</div>
+
             <div className="stat-foot">
-              <span className="online-dot" /> Model loaded successfully
+              <span className="online-dot" />
+              Model loaded successfully
             </div>
           </div>
 
@@ -407,6 +470,7 @@ function App() {
                 <Cpu size={22} />
               </div>
             </div>
+
             <div className="stat-value">CPU</div>
             <div className="stat-foot">Local inference environment</div>
           </div>
@@ -418,10 +482,14 @@ function App() {
                 <ScanSearch size={22} />
               </div>
             </div>
+
             <div className="stat-value">
               {String(inspectionCount).padStart(2, "0")}
             </div>
-            <div className="stat-foot">Images analyzed in this session</div>
+
+            <div className="stat-foot">
+              Images analyzed in this session
+            </div>
           </div>
 
           <div className="stat-card">
@@ -431,6 +499,7 @@ function App() {
                 <Gauge size={22} />
               </div>
             </div>
+
             <div className="stat-value">Bottle</div>
             <div className="stat-foot">MVTec AD dataset</div>
           </div>
@@ -444,9 +513,38 @@ function App() {
                 <h2>Upload Product Image</h2>
                 <p>Select an image to begin anomaly inspection.</p>
               </div>
+
               <div className="heading-icon">
                 <ImagePlus size={22} />
               </div>
+            </div>
+
+            <div className="model-selector">
+              <label htmlFor="model-select">AI DETECTION MODEL</label>
+
+              <select
+                id="model-select"
+                value={selectedModel}
+                onChange={(event) => {
+                  setSelectedModel(event.target.value);
+                  setResult(null);
+                  setError("");
+                }}
+              >
+                <option value="patchcore">
+                  PatchCore — Recommended
+                </option>
+
+                <option value="autoencoder">
+                  Autoencoder
+                </option>
+
+                <option value="unet">
+                  U-Net — Experimental Segmentation
+                </option>
+              </select>
+
+              <p>Choose the model used to inspect your product image.</p>
             </div>
 
             <input
@@ -487,10 +585,13 @@ function App() {
                   <div className="upload-icon">
                     <Upload size={27} />
                   </div>
+
                   <h3>Drop your image here</h3>
+
                   <p>
                     or <span>browse files</span> from your computer
                   </p>
+
                   <div className="file-types">
                     <FileImage size={15} />
                     JPG, JPEG, PNG, WEBP
@@ -504,10 +605,12 @@ function App() {
                 <div className="file-icon">
                   <FileImage size={19} />
                 </div>
+
                 <div className="file-info">
                   <strong>{file.name}</strong>
                   <span>{formatFileSize(file.size)}</span>
                 </div>
+
                 <button
                   className="icon-button"
                   onClick={removeFile}
@@ -559,6 +662,7 @@ function App() {
                 <h2>Inspection Results</h2>
                 <p>AI-generated anomaly assessment.</p>
               </div>
+
               <div className="heading-icon">
                 <Activity size={22} />
               </div>
@@ -569,12 +673,17 @@ function App() {
                 <div className="empty-illustration">
                   <ScanSearch size={38} />
                 </div>
-                <h3>{loading ? "Analyzing Image..." : "Awaiting Inspection"}</h3>
+
+                <h3>
+                  {loading ? "Analyzing Image..." : "Awaiting Inspection"}
+                </h3>
+
                 <p>
                   {loading
-                    ? "Your image is being processed by the autoencoder model."
+                    ? `Your image is being processed by the ${getModelName(selectedModel)} model.`
                     : "Upload a product image and run AI inspection to view its analysis here."}
                 </p>
+
                 <div className="empty-steps">
                   <span>01</span> Upload image
                   <ChevronRight size={13} />
@@ -585,54 +694,129 @@ function App() {
               </div>
             ) : (
               <div className="result-content">
-                <div
-                  className={`prediction-banner ${
-                    isDefective ? "defective" : "normal"
-                  }`}
-                >
-                  {isDefective ? (
-                    <AlertCircle size={34} />
-                  ) : (
-                    <CheckCircle2 size={34} />
-                  )}
-                  <div>
-                    <span>INSPECTION PREDICTION</span>
-                    <h3>{isDefective ? "Defective Product" : "Normal Product"}</h3>
-                    <p>
-                      {isDefective
-                        ? "Anomaly score exceeds the configured threshold."
-                        : "Anomaly score is within the configured threshold."}
-                    </p>
+                {activeModel === "unet" ? (
+                  <div className="prediction-banner normal">
+                    <Activity size={34} />
+                    <div>
+                      <span>EXPERIMENTAL SEGMENTATION</span>
+                      <h3>Segmentation Result</h3>
+                      <p>
+                        The displayed regions represent predicted defect
+                        probabilities. U-Net segmentation is experimental and
+                        may flag regions in normal products. Do not treat this
+                        result as a definitive normal or defective
+                        classification.
+                      </p>
+                    </div>
                   </div>
-                </div>
+                ) : (
+                  <div
+                    className={`prediction-banner ${
+                      isDefective ? "defective" : "normal"
+                    }`}
+                  >
+                    {isDefective ? (
+                      <AlertCircle size={34} />
+                    ) : (
+                      <CheckCircle2 size={34} />
+                    )}
+
+                    <div>
+                      <span>INSPECTION PREDICTION</span>
+                      <h3>
+                        {isDefective
+                          ? "Defective Product"
+                          : "Normal Product"}
+                      </h3>
+                      <p>
+                        {isDefective
+                          ? "The anomaly score exceeds the configured threshold."
+                          : "The anomaly score is within the configured threshold."}
+                      </p>
+                    </div>
+                  </div>
+                )}
 
                 <div className="metric-box">
-                  <div>
-                    <span>Anomaly Score</span>
-                    <strong>{formatScore(result.anomaly_score)}</strong>
-                  </div>
-                  <div>
-                    <span>Image Threshold</span>
-                    <strong>{formatScore(result.image_threshold)}</strong>
-                  </div>
-                  <div className="secondary-metric">
-                    <span>Pixel Threshold</span>
-                    <strong>{formatScore(result.pixel_threshold)}</strong>
-                  </div>
-                  <div className="secondary-metric">
-                    <span>Image Dimensions</span>
-                    <strong>
-                      {result.original_width && result.original_height
-                        ? `${result.original_width} × ${result.original_height}`
-                        : "Available in API"}
-                    </strong>
-                  </div>
+                  {activeModel === "unet" ? (
+                    <>
+                      <div>
+                        <span>Defect Pixels</span>
+                        <strong>
+                          {result.defect_pixel_count ?? "N/A"}
+                        </strong>
+                      </div>
+
+                      <div>
+                        <span>Defect Area</span>
+                        <strong>
+                          {formatPercentage(result.defect_pixel_fraction)}
+                        </strong>
+                      </div>
+
+                      <div className="secondary-metric">
+                        <span>Max Probability</span>
+                        <strong>
+                          {formatScore(result.max_defect_probability)}
+                        </strong>
+                      </div>
+
+                      <div className="secondary-metric">
+                        <span>Probability Threshold</span>
+                        <strong>
+                          {formatScore(result.probability_threshold)}
+                        </strong>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div>
+                        <span>Anomaly Score</span>
+                        <strong>
+                          {formatScore(result.anomaly_score)}
+                        </strong>
+                      </div>
+
+                      <div>
+                        <span>Image Threshold</span>
+                        <strong>
+                          {formatScore(result.image_threshold)}
+                        </strong>
+                      </div>
+
+                      <div className="secondary-metric">
+                        <span>Pixel Threshold</span>
+                        <strong>
+                          {formatScore(result.pixel_threshold)}
+                        </strong>
+                      </div>
+
+                      <div className="secondary-metric">
+                        <span>Image Dimensions</span>
+                        <strong>
+                          {result.original_width && result.original_height
+                            ? `${result.original_width} × ${result.original_height}`
+                            : "Unavailable"}
+                        </strong>
+                      </div>
+                    </>
+                  )}
                 </div>
 
-                <div className="result-footnote">
-                  <CheckCircle2 size={15} />
-                  Inspection completed successfully
-                </div>
+                {activeModel === "unet" && (
+                  <div className="result-footnote">
+                    <AlertCircle size={15} />
+                    Experimental segmentation result — not an official
+                    untouched MVTec benchmark.
+                  </div>
+                )}
+
+                {activeModel !== "unet" && (
+                  <div className="result-footnote">
+                    <CheckCircle2 size={15} />
+                    Inspection completed successfully
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -643,7 +827,10 @@ function App() {
             <div>
               <div className="section-kicker">STEP 03</div>
               <h2>Visual Analysis</h2>
-              <p>Original product image and reconstruction-error heatmap.</p>
+
+              <p>
+                Original product image and model-generated visual analysis.
+              </p>
             </div>
 
             {result && (
@@ -658,7 +845,10 @@ function App() {
             <>
               <div className="visual-grid">
                 <div className="visual-card">
-                  <div className="visual-label">ORIGINAL IMAGE</div>
+                  <div className="visual-label">
+                    ORIGINAL IMAGE
+                  </div>
+
                   <div className="visual-image-wrap">
                     <img src={preview} alt="Original product" />
                   </div>
@@ -666,26 +856,52 @@ function App() {
 
                 <div className="visual-card">
                   <div className="visual-label">
-                    ANOMALY HEATMAP
-                    <span>Reconstruction error</span>
+                    {activeModel === "unet"
+                      ? "SEGMENTATION PROBABILITY MAP"
+                      : "ANOMALY HEATMAP"}
+
+                    <span>
+                      {activeModel === "patchcore"
+                        ? "Feature-distance anomaly map"
+                        : activeModel === "autoencoder"
+                          ? "Reconstruction error"
+                          : "Pixel-wise defect probability"}
+                    </span>
                   </div>
+
                   <div className="visual-image-wrap heatmap-wrap">
-                    <Heatmap data={result.heatmap} />
+                    <Heatmap
+                      data={visualizationData}
+                      fixedScale={activeModel === "unet"}
+                    />
                   </div>
                 </div>
               </div>
 
               <div className="heatmap-legend">
-                LOW ERROR
+                {activeModel === "unet" ? "LOW PROBABILITY" : "LOW ANOMALY"}
+
                 <div className="gradient-bar" />
-                HIGH ERROR
+
+                {activeModel === "unet"
+                  ? "HIGH PROBABILITY"
+                  : "HIGH ANOMALY"}
               </div>
 
               <p className="visual-disclaimer">
-                Heatmap colors represent reconstruction error. They indicate
-                areas of higher model error and are not definitive defect
-                segmentation.
+                {activeModel === "patchcore"
+                  ? "Heatmap colors represent feature-distance anomaly scores. They highlight suspicious regions and are not definitive defect segmentation."
+                  : activeModel === "autoencoder"
+                    ? "Heatmap colors represent reconstruction error. They highlight areas of higher reconstruction error and are not definitive defect segmentation."
+                    : "The probability map represents the U-Net model's predicted defect probability at each pixel. It is an experimental segmentation output, not a verified ground-truth mask."}
               </p>
+
+              {activeModel === "unet" && (
+                <p className="visual-disclaimer">
+                  {result.note ||
+                    "U-Net results are experimental and are not an official untouched MVTec AD benchmark."}
+                </p>
+              )}
             </>
           ) : (
             <div className="visual-empty">
@@ -702,6 +918,7 @@ function App() {
               <h2>Recent Inspections</h2>
               <p>Inspection records from this browser session.</p>
             </div>
+
             <div className="history-count">
               {history.length} RECORDS
             </div>
@@ -715,7 +932,10 @@ function App() {
           ) : (
             <div className="history-list">
               {history.map((item, index) => (
-                <div className="history-row" key={`${item.filename}-${index}`}>
+                <div
+                  className="history-row"
+                  key={`${item.filename}-${index}`}
+                >
                   <div className="history-file">
                     <FileImage size={17} />
                     <strong>{item.filename}</strong>
@@ -723,19 +943,27 @@ function App() {
 
                   <span
                     className={`history-status ${
-                      item.prediction.toLowerCase() === "defective"
-                        ? "defective"
-                        : "normal"
+                      item.model === "unet"
+                        ? "normal"
+                        : item.prediction.toLowerCase() === "defective"
+                          ? "defective"
+                          : "normal"
                     }`}
                   >
-                    {item.prediction.toUpperCase()}
+                    {item.model === "unet"
+                      ? "SEGMENTATION"
+                      : item.prediction.toUpperCase()}
                   </span>
 
                   <span className="history-score">
-                    {formatScore(item.anomaly_score)}
+                    {item.model === "unet"
+                      ? formatPercentage(item.defect_pixel_fraction)
+                      : formatScore(item.anomaly_score)}
                   </span>
 
-                  <span className="history-time">{item.time}</span>
+                  <span className="history-time">
+                    {item.time}
+                  </span>
                 </div>
               ))}
             </div>
@@ -747,6 +975,7 @@ function App() {
             VISIONINSPECT AI <span className="footer-dot">●</span> QUALITY
             INTELLIGENCE
           </span>
+
           <span>POWERED BY DEEP LEARNING</span>
         </footer>
       </main>

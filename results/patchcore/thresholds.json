@@ -1,0 +1,17 @@
+{
+    "model": "PatchCore",
+    "category": "bottle",
+    "calibration_data": "normal validation images only",
+    "validation_images": 42,
+    "image_threshold": 0.473167236149311,
+    "pixel_threshold": 0.2589389145374298,
+    "percentile": 95,
+    "image_score_min": 0.28317928314208984,
+    "image_score_max": 0.5568464398384094,
+    "image_score_mean": 0.368641625557627,
+    "pixel_score_min": 0.008583201095461845,
+    "pixel_score_max": 0.5568464398384094,
+    "pixel_score_mean": 0.15224106406111287,
+    "calibration_time_seconds": 2.42,
+    "device": "cpu"
+}

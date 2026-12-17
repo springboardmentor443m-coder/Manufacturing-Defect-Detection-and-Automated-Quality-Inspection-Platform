@@ -1,0 +1,44 @@
+VisionInspect AI - bottle U-Net segmentation evaluation
+These are exploratory results on an internal split of the original labeled MVTec bottle test images. The 13 test images were held out from U-Net training and from checkpoint selection. They are not the official MVTec training set, and these numbers are not an untouched official MVTec benchmark result. Metrics use the 128x128 images and nearest-neighbor masks seen by the network. The probability threshold is fixed at 0.5 and was not tuned on test masks.
+
+When a denominator is zero because the ground-truth mask and the prediction are both empty, precision, recall, F1, Dice, and IoU are 1. When a denominator is zero because the masks disagree, that score is 0.
+
+Checkpoint: C:\Users\lenovo\Desktop\VisionInspect-AI\models\bottle_unet.pt
+Split: C:\Users\lenovo\Desktop\VisionInspect-AI\results\segmentation\split.json
+Device: cpu
+Best checkpoint epoch: 48 (selected by validation loss before this run)
+Saved validation loss: 0.68229935
+Validation loss was not recomputed, and it was not used to set the threshold.
+Test images scored: 13
+Probability threshold: 0.5
+A pixel is predicted defective when its sigmoid probability is greater than or equal to 0.5.
+
+Pooled pixel metrics
+  Precision:      0.777921
+  Recall:         0.462281
+  F1:             0.579935
+  Dice:           0.579935
+  IoU:            0.408386
+  Pixel accuracy: 0.946608
+
+Mean of the 13 per-image scores
+  Dice: 0.597785
+  IoU:  0.452756
+
+Per-image Dice and IoU
+  01  broken_large/006.png  dice=0.384949  iou=0.238351
+  02  broken_large/007.png  dice=0.477921  iou=0.313992
+  03  broken_large/010.png  dice=0.571537  iou=0.400106
+  04  broken_large/014.png  dice=0.764877  iou=0.619271
+  05  broken_small/000.png  dice=0.727273  iou=0.571429
+  06  broken_small/001.png  dice=0.585516  iou=0.413943
+  07  broken_small/011.png  dice=0.668639  iou=0.502222
+  08  broken_small/018.png  dice=0.778348  iou=0.637127
+  09  broken_small/020.png  dice=0.525346  iou=0.356250
+  10  contamination/003.png  dice=0.714469  iou=0.555777
+  11  contamination/006.png  dice=0.923503  iou=0.857878
+  12  contamination/008.png  dice=0.130948  iou=0.070061
+  13  contamination/017.png  dice=0.517876  iou=0.349415
+
+Comparison figures: C:\Users\lenovo\Desktop\VisionInspect-AI\results\segmentation\unet_comparisons
+Original dataset images and masks were only read.

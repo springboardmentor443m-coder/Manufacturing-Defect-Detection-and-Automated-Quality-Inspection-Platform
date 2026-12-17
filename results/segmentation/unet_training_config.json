@@ -1,0 +1,29 @@
+{
+  "model": "UNet",
+  "category": "bottle",
+  "base_channels": 32,
+  "image_size": 128,
+  "device": "cpu",
+  "official_mvtec_benchmark": false,
+  "data_note": "The 37 training images come from an internal split of the original labeled MVTec bottle test images, not the official MVTec training set. Validation loss uses the 13 images in the internal validation split. The 13 internal test images are not used for training, threshold selection, or checkpoint selection. Do not describe this run as an untouched official MVTec benchmark result.",
+  "split_file": "results/segmentation/split.json",
+  "seed": 42,
+  "optimizer": "Adam",
+  "learning_rate": 0.001,
+  "batch_size": 4,
+  "loss": "BCEWithLogitsLoss + DiceLoss",
+  "dice_smooth": 1.0,
+  "epoch_limit": 50,
+  "epochs_completed": 50,
+  "split_sizes": {
+    "train": 37,
+    "validation": 13,
+    "test": 13
+  },
+  "test_samples_used_for_training": false,
+  "test_samples_used_for_threshold_selection": false,
+  "test_samples_used_for_checkpoint_selection": false,
+  "checkpoint_selected_by": "lowest validation loss",
+  "best_epoch": 48,
+  "best_validation_loss": 0.6822993480242215
+}

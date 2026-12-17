@@ -1,0 +1,26 @@
+VISIONINSPECT-AI - PATCHCORE EVALUATION
+=======================================================
+
+Test images: 83
+Device: cpu
+Image threshold: 0.47316724
+Pixel threshold: 0.25893891
+Evaluation time: 61.42 seconds
+
+IMAGE-LEVEL METRICS
+-----------------------------------
+accuracy: 0.9759036144578314
+precision: 0.9841269841269841
+recall: 0.9841269841269841
+f1: 0.9841269841269841
+auroc: 0.9968253968253968
+confusion_matrix: [[19, 1], [1, 62]]
+
+PIXEL-LEVEL METRICS
+-----------------------------------
+accuracy: 0.7742879220586047
+precision: 0.20378929749632382
+recall: 0.9990310623503401
+f1: 0.3385240974792543
+auroc: 0.9773030821266948
+confusion_matrix: [[48172412, 15170857], [3766, 3882965]]

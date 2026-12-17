@@ -1,0 +1,2 @@
+model,training_images,validation_images,memory_bank_size,feature_dimension,training_time_seconds,device
+PatchCore,167,42,5000,384,7.34,cpu

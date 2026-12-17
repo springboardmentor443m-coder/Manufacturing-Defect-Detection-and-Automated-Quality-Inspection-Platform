@@ -1,0 +1,630 @@
+{
+    "model": "PatchCore",
+    "category": "bottle",
+    "backbone": "ResNet18",
+    "test_images": 83,
+    "defective_images": 63,
+    "normal_images": 20,
+    "device": "cpu",
+    "neighbors": 1,
+    "image_threshold": 0.473167236149311,
+    "pixel_threshold": 0.2589389145374298,
+    "image_metrics": {
+        "accuracy": 0.9759036144578314,
+        "precision": 0.9841269841269841,
+        "recall": 0.9841269841269841,
+        "f1": 0.9841269841269841,
+        "auroc": 0.9968253968253968,
+        "confusion_matrix": [
+            [
+                19,
+                1
+            ],
+            [
+                1,
+                62
+            ]
+        ]
+    },
+    "pixel_metrics": {
+        "accuracy": 0.7742879220586047,
+        "precision": 0.20378929749632382,
+        "recall": 0.9990310623503401,
+        "f1": 0.3385240974792543,
+        "auroc": 0.9773030821266948,
+        "confusion_matrix": [
+            [
+                48172412,
+                15170857
+            ],
+            [
+                3766,
+                3882965
+            ]
+        ]
+    },
+    "evaluation_time_seconds": 61.42,
+    "per_image_results": [
+        {
+            "filename": "000.png",
+            "defect_type": "broken_large",
+            "ground_truth": "defective",
+            "prediction": "defective",
+            "anomaly_score": 0.8130301833152771
+        },
+        {
+            "filename": "001.png",
+            "defect_type": "broken_large",
+            "ground_truth": "defective",
+            "prediction": "defective",
+            "anomaly_score": 0.8396437764167786
+        },
+        {
+            "filename": "002.png",
+            "defect_type": "broken_large",
+            "ground_truth": "defective",
+            "prediction": "defective",
+            "anomaly_score": 0.8609676361083984
+        },
+        {
+            "filename": "003.png",
+            "defect_type": "broken_large",
+            "ground_truth": "defective",
+            "prediction": "defective",
+            "anomaly_score": 0.9347638487815857
+        },
+        {
+            "filename": "004.png",
+            "defect_type": "broken_large",
+            "ground_truth": "defective",
+            "prediction": "defective",
+            "anomaly_score": 0.8516309261322021
+        },
+        {
+            "filename": "005.png",
+            "defect_type": "broken_large",
+            "ground_truth": "defective",
+            "prediction": "defective",
+            "anomaly_score": 0.7569546699523926
+        },
+        {
+            "filename": "006.png",
+            "defect_type": "broken_large",
+            "ground_truth": "defective",
+            "prediction": "defective",
+            "anomaly_score": 0.872698187828064
+        },
+        {
+            "filename": "007.png",
+            "defect_type": "broken_large",
+            "ground_truth": "defective",
+            "prediction": "defective",
+            "anomaly_score": 0.7825043797492981
+        },
+        {
+            "filename": "008.png",
+            "defect_type": "broken_large",
+            "ground_truth": "defective",
+            "prediction": "defective",
+            "anomaly_score": 0.7858625650405884
+        },
+        {
+            "filename": "009.png",
+            "defect_type": "broken_large",
+            "ground_truth": "defective",
+            "prediction": "defective",
+            "anomaly_score": 0.8420996069908142
+        },
+        {
+            "filename": "010.png",
+            "defect_type": "broken_large",
+            "ground_truth": "defective",
+            "prediction": "defective",
+            "anomaly_score": 0.8720769882202148
+        },
+        {
+            "filename": "011.png",
+            "defect_type": "broken_large",
+            "ground_truth": "defective",
+            "prediction": "defective",
+            "anomaly_score": 0.7334515452384949
+        },
+        {
+            "filename": "012.png",
+            "defect_type": "broken_large",
+            "ground_truth": "defective",
+            "prediction": "defective",
+            "anomaly_score": 0.854840099811554
+        },
+        {
+            "filename": "013.png",
+            "defect_type": "broken_large",
+            "ground_truth": "defective",
+            "prediction": "defective",
+            "anomaly_score": 0.7827500700950623
+        },
+        {
+            "filename": "014.png",
+            "defect_type": "broken_large",
+            "ground_truth": "defective",
+            "prediction": "defective",
+            "anomaly_score": 0.7945935726165771
+        },
+        {
+            "filename": "015.png",
+            "defect_type": "broken_large",
+            "ground_truth": "defective",
+            "prediction": "defective",
+            "anomaly_score": 0.8480517864227295
+        },
+        {
+            "filename": "016.png",
+            "defect_type": "broken_large",
+            "ground_truth": "defective",
+            "prediction": "defective",
+            "anomaly_score": 0.7780231833457947
+        },
+        {
+            "filename": "017.png",
+            "defect_type": "broken_large",
+            "ground_truth": "defective",
+            "prediction": "defective",
+            "anomaly_score": 0.8507094383239746
+        },
+        {
+            "filename": "018.png",
+            "defect_type": "broken_large",
+            "ground_truth": "defective",
+            "prediction": "defective",
+            "anomaly_score": 0.8628804087638855
+        },
+        {
+            "filename": "019.png",
+            "defect_type": "broken_large",
+            "ground_truth": "defective",
+            "prediction": "defective",
+            "anomaly_score": 0.826663613319397
+        },
+        {
+            "filename": "000.png",
+            "defect_type": "broken_small",
+            "ground_truth": "defective",
+            "prediction": "defective",
+            "anomaly_score": 0.7081864476203918
+        },
+        {
+            "filename": "001.png",
+            "defect_type": "broken_small",
+            "ground_truth": "defective",
+            "prediction": "defective",
+            "anomaly_score": 0.7888849973678589
+        },
+        {
+            "filename": "002.png",
+            "defect_type": "broken_small",
+            "ground_truth": "defective",
+            "prediction": "defective",
+            "anomaly_score": 0.7855059504508972
+        },
+        {
+            "filename": "003.png",
+            "defect_type": "broken_small",
+            "ground_truth": "defective",
+            "prediction": "defective",
+            "anomaly_score": 0.7671780586242676
+        },
+        {
+            "filename": "004.png",
+            "defect_type": "broken_small",
+            "ground_truth": "defective",
+            "prediction": "defective",
+            "anomaly_score": 0.8419386744499207
+        },
+        {
+            "filename": "005.png",
+            "defect_type": "broken_small",
+            "ground_truth": "defective",
+            "prediction": "defective",
+            "anomaly_score": 0.6796517968177795
+        },
+        {
+            "filename": "006.png",
+            "defect_type": "broken_small",
+            "ground_truth": "defective",
+            "prediction": "defective",
+            "anomaly_score": 0.7880704402923584
+        },
+        {
+            "filename": "007.png",
+            "defect_type": "broken_small",
+            "ground_truth": "defective",
+            "prediction": "defective",
+            "anomaly_score": 0.7646258473396301
+        },
+        {
+            "filename": "008.png",
+            "defect_type": "broken_small",
+            "ground_truth": "defective",
+            "prediction": "defective",
+            "anomaly_score": 0.6507452726364136
+        },
+        {
+            "filename": "009.png",
+            "defect_type": "broken_small",
+            "ground_truth": "defective",
+            "prediction": "defective",
+            "anomaly_score": 0.696961522102356
+        },
+        {
+            "filename": "010.png",
+            "defect_type": "broken_small",
+            "ground_truth": "defective",
+            "prediction": "defective",
+            "anomaly_score": 0.8054980635643005
+        },
+        {
+            "filename": "011.png",
+            "defect_type": "broken_small",
+            "ground_truth": "defective",
+            "prediction": "defective",
+            "anomaly_score": 0.7792187333106995
+        },
+        {
+            "filename": "012.png",
+            "defect_type": "broken_small",
+            "ground_truth": "defective",
+            "prediction": "defective",
+            "anomaly_score": 0.8013082146644592
+        },
+        {
+            "filename": "013.png",
+            "defect_type": "broken_small",
+            "ground_truth": "defective",
+            "prediction": "defective",
+            "anomaly_score": 0.76146000623703
+        },
+        {
+            "filename": "014.png",
+            "defect_type": "broken_small",
+            "ground_truth": "defective",
+            "prediction": "defective",
+            "anomaly_score": 0.6983962655067444
+        },
+        {
+            "filename": "015.png",
+            "defect_type": "broken_small",
+            "ground_truth": "defective",
+            "prediction": "defective",
+            "anomaly_score": 0.5860983729362488
+        },
+        {
+            "filename": "016.png",
+            "defect_type": "broken_small",
+            "ground_truth": "defective",
+            "prediction": "defective",
+            "anomaly_score": 0.7486392259597778
+        },
+        {
+            "filename": "017.png",
+            "defect_type": "broken_small",
+            "ground_truth": "defective",
+            "prediction": "defective",
+            "anomaly_score": 0.818011462688446
+        },
+        {
+            "filename": "018.png",
+            "defect_type": "broken_small",
+            "ground_truth": "defective",
+            "prediction": "defective",
+            "anomaly_score": 0.8642187118530273
+        },
+        {
+            "filename": "019.png",
+            "defect_type": "broken_small",
+            "ground_truth": "defective",
+            "prediction": "defective",
+            "anomaly_score": 0.7247788310050964
+        },
+        {
+            "filename": "020.png",
+            "defect_type": "broken_small",
+            "ground_truth": "defective",
+            "prediction": "defective",
+            "anomaly_score": 0.8285971283912659
+        },
+        {
+            "filename": "021.png",
+            "defect_type": "broken_small",
+            "ground_truth": "defective",
+            "prediction": "defective",
+            "anomaly_score": 0.7028993368148804
+        },
+        {
+            "filename": "000.png",
+            "defect_type": "contamination",
+            "ground_truth": "defective",
+            "prediction": "defective",
+            "anomaly_score": 0.8022608160972595
+        },
+        {
+            "filename": "001.png",
+            "defect_type": "contamination",
+            "ground_truth": "defective",
+            "prediction": "defective",
+            "anomaly_score": 0.6490839123725891
+        },
+        {
+            "filename": "002.png",
+            "defect_type": "contamination",
+            "ground_truth": "defective",
+            "prediction": "defective",
+            "anomaly_score": 0.6792438626289368
+        },
+        {
+            "filename": "003.png",
+            "defect_type": "contamination",
+            "ground_truth": "defective",
+            "prediction": "defective",
+            "anomaly_score": 0.5039324164390564
+        },
+        {
+            "filename": "004.png",
+            "defect_type": "contamination",
+            "ground_truth": "defective",
+            "prediction": "defective",
+            "anomaly_score": 0.5197343826293945
+        },
+        {
+            "filename": "005.png",
+            "defect_type": "contamination",
+            "ground_truth": "defective",
+            "prediction": "defective",
+            "anomaly_score": 0.7861642241477966
+        },
+        {
+            "filename": "006.png",
+            "defect_type": "contamination",
+            "ground_truth": "defective",
+            "prediction": "defective",
+            "anomaly_score": 0.7078948616981506
+        },
+        {
+            "filename": "007.png",
+            "defect_type": "contamination",
+            "ground_truth": "defective",
+            "prediction": "defective",
+            "anomaly_score": 0.9978770017623901
+        },
+        {
+            "filename": "008.png",
+            "defect_type": "contamination",
+            "ground_truth": "defective",
+            "prediction": "defective",
+            "anomaly_score": 0.7766073942184448
+        },
+        {
+            "filename": "009.png",
+            "defect_type": "contamination",
+            "ground_truth": "defective",
+            "prediction": "defective",
+            "anomaly_score": 0.6955643892288208
+        },
+        {
+            "filename": "010.png",
+            "defect_type": "contamination",
+            "ground_truth": "defective",
+            "prediction": "defective",
+            "anomaly_score": 0.7555513978004456
+        },
+        {
+            "filename": "011.png",
+            "defect_type": "contamination",
+            "ground_truth": "defective",
+            "prediction": "defective",
+            "anomaly_score": 0.7511629462242126
+        },
+        {
+            "filename": "012.png",
+            "defect_type": "contamination",
+            "ground_truth": "defective",
+            "prediction": "defective",
+            "anomaly_score": 0.597944438457489
+        },
+        {
+            "filename": "013.png",
+            "defect_type": "contamination",
+            "ground_truth": "defective",
+            "prediction": "defective",
+            "anomaly_score": 0.9980587959289551
+        },
+        {
+            "filename": "014.png",
+            "defect_type": "contamination",
+            "ground_truth": "defective",
+            "prediction": "defective",
+            "anomaly_score": 0.9312768578529358
+        },
+        {
+            "filename": "015.png",
+            "defect_type": "contamination",
+            "ground_truth": "defective",
+            "prediction": "defective",
+            "anomaly_score": 0.7719005346298218
+        },
+        {
+            "filename": "016.png",
+            "defect_type": "contamination",
+            "ground_truth": "defective",
+            "prediction": "defective",
+            "anomaly_score": 0.6627006530761719
+        },
+        {
+            "filename": "017.png",
+            "defect_type": "contamination",
+            "ground_truth": "defective",
+            "prediction": "defective",
+            "anomaly_score": 1.0069369077682495
+        },
+        {
+            "filename": "018.png",
+            "defect_type": "contamination",
+            "ground_truth": "defective",
+            "prediction": "defective",
+            "anomaly_score": 0.8212152719497681
+        },
+        {
+            "filename": "019.png",
+            "defect_type": "contamination",
+            "ground_truth": "defective",
+            "prediction": "normal",
+            "anomaly_score": 0.43453267216682434
+        },
+        {
+            "filename": "020.png",
+            "defect_type": "contamination",
+            "ground_truth": "defective",
+            "prediction": "defective",
+            "anomaly_score": 0.6444462537765503
+        },
+        {
+            "filename": "000.png",
+            "defect_type": "good",
+            "ground_truth": "normal",
+            "prediction": "normal",
+            "anomaly_score": 0.4287685453891754
+        },
+        {
+            "filename": "001.png",
+            "defect_type": "good",
+            "ground_truth": "normal",
+            "prediction": "normal",
+            "anomaly_score": 0.3370378911495209
+        },
+        {
+            "filename": "002.png",
+            "defect_type": "good",
+            "ground_truth": "normal",
+            "prediction": "normal",
+            "anomaly_score": 0.4465310573577881
+        },
+        {
+            "filename": "003.png",
+            "defect_type": "good",
+            "ground_truth": "normal",
+            "prediction": "normal",
+            "anomaly_score": 0.26775702834129333
+        },
+        {
+            "filename": "004.png",
+            "defect_type": "good",
+            "ground_truth": "normal",
+            "prediction": "normal",
+            "anomaly_score": 0.42862412333488464
+        },
+        {
+            "filename": "005.png",
+            "defect_type": "good",
+            "ground_truth": "normal",
+            "prediction": "normal",
+            "anomaly_score": 0.3235386312007904
+        },
+        {
+            "filename": "006.png",
+            "defect_type": "good",
+            "ground_truth": "normal",
+            "prediction": "defective",
+            "anomaly_score": 0.517899215221405
+        },
+        {
+            "filename": "007.png",
+            "defect_type": "good",
+            "ground_truth": "normal",
+            "prediction": "normal",
+            "anomaly_score": 0.34144163131713867
+        },
+        {
+            "filename": "008.png",
+            "defect_type": "good",
+            "ground_truth": "normal",
+            "prediction": "normal",
+            "anomaly_score": 0.3602865934371948
+        },
+        {
+            "filename": "009.png",
+            "defect_type": "good",
+            "ground_truth": "normal",
+            "prediction": "normal",
+            "anomaly_score": 0.3899436295032501
+        },
+        {
+            "filename": "010.png",
+            "defect_type": "good",
+            "ground_truth": "normal",
+            "prediction": "normal",
+            "anomaly_score": 0.40387195348739624
+        },
+        {
+            "filename": "011.png",
+            "defect_type": "good",
+            "ground_truth": "normal",
+            "prediction": "normal",
+            "anomaly_score": 0.3198640048503876
+        },
+        {
+            "filename": "012.png",
+            "defect_type": "good",
+            "ground_truth": "normal",
+            "prediction": "normal",
+            "anomaly_score": 0.41716593503952026
+        },
+        {
+            "filename": "013.png",
+            "defect_type": "good",
+            "ground_truth": "normal",
+            "prediction": "normal",
+            "anomaly_score": 0.30550479888916016
+        },
+        {
+            "filename": "014.png",
+            "defect_type": "good",
+            "ground_truth": "normal",
+            "prediction": "normal",
+            "anomaly_score": 0.28204840421676636
+        },
+        {
+            "filename": "015.png",
+            "defect_type": "good",
+            "ground_truth": "normal",
+            "prediction": "normal",
+            "anomaly_score": 0.44714680314064026
+        },
+        {
+            "filename": "016.png",
+            "defect_type": "good",
+            "ground_truth": "normal",
+            "prediction": "normal",
+            "anomaly_score": 0.34296250343322754
+        },
+        {
+            "filename": "017.png",
+            "defect_type": "good",
+            "ground_truth": "normal",
+            "prediction": "normal",
+            "anomaly_score": 0.3411785662174225
+        },
+        {
+            "filename": "018.png",
+            "defect_type": "good",
+            "ground_truth": "normal",
+            "prediction": "normal",
+            "anomaly_score": 0.4260444641113281
+        },
+        {
+            "filename": "019.png",
+            "defect_type": "good",
+            "ground_truth": "normal",
+            "prediction": "normal",
+            "anomaly_score": 0.4048967957496643
+        }
+    ]
+}
