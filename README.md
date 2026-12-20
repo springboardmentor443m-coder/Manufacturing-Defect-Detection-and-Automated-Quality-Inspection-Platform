@@ -1,124 +1,58 @@
-# VisionInspect AI
-**Manufacturing Defect Detection & Quality Inspection System** — Infosys Springboard internship implementation.
+# Manufacturing-Defect-Detection-and-Automated-Quality-Inspection-Platform
+## Contributing Guidelines (For Interns / Collaborators)
 
-VisionInspect AI is a CPU-friendly, full-stack prototype built from the supplied internship project statement. It provides product image inspection, anomaly localization, quality decisions, reports, and role-controlled analytics.
+All interns added as collaborators to this repository must follow the branch workflow below. **Direct commits or pushes to the `main` branch are not allowed.**
 
-## Quick start (Windows / PowerShell)
-Prerequisites: Python 3.12 recommended, Node.js 20+ (for rebuilding the UI), Git. Python 3.13 may work if compatible wheels are available. Run these commands in the extracted project folder.
+> Note: `main` only contains the `LICENSE` and `README.md` — it is not used for active development. There is no need to pull the latest `main` into your branch at any point.
 
-```powershell
-cd backend
-py -3.12 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-$env:SUPERVISOR_EMAIL = "supervisor@example.com"
-$env:SUPERVISOR_PASSWORD = "choose-your-unique-password"
-python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
-```
+### 1. Branch Naming
 
-Open **http://127.0.0.1:8000** after building the frontend once with the commands below. Local working copies may already contain `frontend/dist`, but generated builds are excluded from Git. Register a quality engineer account or log in as the supervisor created by the environment variables. Supervisor provisioning happens on first startup; changing the variable later does not reset an existing user's password. Do not use the example password in production.
+- Every intern must create their own branch off `main`, named after themselves.
+- Suggested naming convention: `firstname-lastname` (all lowercase, hyphen-separated).
+  - Example: `john-doe`, `aisha-khan`
 
-If PowerShell prevents activating the virtual environment, run `.\.venv\Scripts\python.exe -m pip install -r requirements.txt` and `.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000` instead.
+### 2. How to Create Your Branch
 
-For Linux/macOS: use `python3.12 -m venv .venv`, `source .venv/bin/activate`, and `export SUPERVISOR_EMAIL=...` and `export SUPERVISOR_PASSWORD=...`.
-
-### Rebuild or develop the frontend
-From the project root:
-```bash
-cd frontend
-npm ci
-npm run build
-```
-Restart the backend after the first build so it mounts the production UI. For development, run `npm run dev` in the frontend terminal and the backend on port 8000 in a separate terminal; open http://localhost:5173.
-
-### Try a complete demo
-1. Sign in or register as an engineer.
-2. Go to **New inspection**, choose a product model, and upload one or more images. Alternatively, click a synthetic sample under **Camera simulation**.
-3. Open the completed result. Inspect the original, localization and anomaly heatmap.
-4. Review detected region types, severity, image quality and model recommendation.
-5. Open **Analytics** and **Reports**. Records are persisted and figures are calculated from those records, not fabricated.
-6. Log in as a supervisor to see all inspections, set final decisions with notes, and manage team roles.
-
-Camera capture uses the device's file capture capability when supported; the simulation uses generated metal samples. In browsers that do not support capture it opens a file picker. There is no physical factory camera integration.
-
-## MVTec AD: train your own inspection model
-The official dataset is excluded from Git. This workspace has an extracted copy at `datasets/mvtec_anomaly_detection`; other installations must obtain it from MVTec under its license. The directory has this structure:
-
-```
-datasets/mvtec_anomaly_detection/
-  metal_nut/
-    train/good/*.png
-    test/good/*.png
-    test/scratch/*.png
-    test/.../*.png
-    ground_truth/scratch/*_mask.png
-```
-
-Stop the backend, then from `backend/` with the virtual environment active:
+**Option A — Clone and push (recommended)**
 
 ```bash
-python -m app.train ../datasets/mvtec_anomaly_detection metal_nut
+# Clone the repository
+git clone https://github.com/springboardmentor443m-coder/Manufacturing-Defect-Detection-and-Automated-Quality-Inspection-Platform.git
+
+# Move into the project folder
+cd Manufacturing-Defect-Detection-and-Automated-Quality-Inspection-Platform
+
+# Create and switch to your own branch (off main)
+git checkout -b your-name
+
+# ... make your changes ...
+
+# Stage, commit, and push your changes to YOUR branch only
+git add .
+git commit -m "Describe your change here"
+git push origin your-name
 ```
 
-This trains a per-category anomaly model exclusively from good training samples, saves `data/models/metal_nut.joblib`, then evaluates on the independent test set. Results include accuracy, precision, recall, F1, a confusion matrix, image average precision, false-positive and false-negative rates, mask IoU, processing time, and training time. Metrics are saved to `data/models/metal_nut.json` and the model registry in the database. They appear on the **Model management** page after refresh.
+**Option B — GitHub UI upload**
 
-For a different product, use its category folder name. At least 5 good training images are required; up to 180 are sampled deterministically for CPU/memory limits. Calibrating thresholds, training stronger models and manually checking results are important for real deployment.
+1. Go to the repository on GitHub.
+2. Switch the branch dropdown from `main` to your own branch (create it first via **Branch: main → View all branches → New branch**, named after yourself).
+3. Once on your branch, use **Add file → Upload files** to upload your code.
+4. Commit directly to your branch (not `main`).
 
-Re-evaluation only:
+### 3. Rules
 
-```bash
-python -m app.train ../datasets/mvtec_anomaly_detection metal_nut --evaluate-only
-```
+- ❌ Do **not** push or upload code directly to `main`.
+- ❌ Do **not** push code to another intern's branch.
+- ✅ Only push/upload code to the branch that carries your own name.
+- Keep uploading/pushing your code to your branch regularly as you make progress. No pull requests are required — your branch itself is the deliverable.
 
-Train the optional image-level defect type classifier after anomaly evaluation:
+### 4. Summary
 
-```bash
-python -m app.train ../datasets/mvtec_anomaly_detection metal_nut --classifier-only
-```
-
-MVTec provides defect type labels in its test folders, not a separate defect training split. This command uses a stratified 75/25 split of those labeled defect images. The held-out 25% is used only for classifier validation. The classifier predicts a known type for an image with detected anomalies; its score is uncalibrated and does not change the quality decision. Categories with only one defect type cannot support a multi-class evaluation.
-
-**Model limitations:** The demonstration model is trained on synthetic metal plates. The anomaly detector is an unsupervised k-nearest-neighbor patch model, not YOLO or a CNN. An optional image-level defect classifier is trained separately on labeled MVTec images; region labels remain simple image-feature rules, not validated class predictions. Size approximates image area, location uses a central-zone proxy and detection confidence is a heuristic threshold-distance score, not a calibrated probability. Localization is at 16×16-pixel patch granularity on a resized 256×256 image. It can overestimate defect size. Adapt those features and critical-zone masks to your real products. The system requires validation before use in physical product rejection or any safety-critical setting.
-
-The real MVTec results in [docs/EVALUATION.md](docs/EVALUATION.md) show substantial variation across categories. The saved binary anomaly mask is coarse (16 by 16 pixel patches on a 256 by 256 image). Treat model confidence as a heuristic score, not a calibrated probability.
-
-## Backend
-- FastAPI REST API, OpenCV preprocessing (Gaussian denoising, resizing), NumPy/Pillow feature and image processing, SciPy connected components, scikit-learn patch model.
-- SQLite by default for a simple local setup; PostgreSQL supported using `DATABASE_URL` or PostgreSQL environment variables. Inspection images, model evaluations and supervisor audit events are persisted in the database.
-- JWT sessions, PBKDF2 password hashing, protected images, role-based permissions and supervisor review.
-- API docs: http://127.0.0.1:8000/docs
-
-## Docker + PostgreSQL
-Install Docker Desktop (or Docker Engine + Compose). From project root copy `.env.example` to `.env`, replace **all** secret/password values with random strong values, then:
-
-```bash
-docker compose up --build -d
-docker compose logs -f app
-```
-
-Open http://localhost:8000. PostgreSQL stores users, inspections and images; a named volume stores model files. Use HTTPS, proper secret management, backups, and a non-public database before a cloud rollout. The app is packaged for Docker but Docker and AWS/Azure deployment were not executed in the build environment.
-
-To train a MVTec model with Docker, mount the extracted dataset inside the application container (e.g. add `./datasets:/datasets:ro` under the app volumes in a local Compose override), then:
-```bash
-docker compose exec app python -m app.train /datasets/mvtec_anomaly_detection metal_nut --models /data/models
-```
-
-## Tests
-```bash
-cd backend
-python -m unittest discover -s tests -v
-```
-The automated suite uses a temporary database and synthetic images to check authentication, authorization, image uploads, anomaly localization, scoring, supervisor decisions, report generation and dataset-folder training/evaluation. It does not validate industrial model accuracy or cloud deployment.
-
-## Repository structure
-```
-backend/app/       FastAPI, auth, database, inspection model and training
-backend/tests/     Automated integration tests
-frontend/src/      React pages, styles, UI and API client
-docs/              Architecture, milestones and submission instructions
-Dockerfile         Multi-stage Docker build
-docker-compose.yml PostgreSQL and application containers
-.env.example       Environment variable template
-```
-
-Read [FREE_DEPLOYMENT.md](docs/FREE_DEPLOYMENT.md) for a zero-cost demo option, [PROJECT_STATUS.md](docs/PROJECT_STATUS.md) for verified work and remaining deployment tasks, [EVALUATION.md](docs/EVALUATION.md) for measured MVTec results, [IMPLEMENTATION.md](docs/IMPLEMENTATION.md) for the mentor's milestone mapping, and [GITHUB_SUBMISSION.md](docs/GITHUB_SUBMISSION.md) for the personal-branch workflow.
+| Action | Allowed? |
+|---|---|
+| Push to `main` directly | ❌ No |
+| Create your own branch from `main` | ✅ Yes |
+| Push/upload code to your own branch | ✅ Yes |
+| Push/upload code to someone else's branch | ❌ No |
+| Open a Pull Request | Not required |
