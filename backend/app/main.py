@@ -12,7 +12,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from .db import BASE,db,run,init,hash_password,verify_password,POSTGRES
-from .model import load_image,jpeg,analyze,valid_name,ensure_demo,demo_image,MAX_BYTES,PATCH
+from .model import load_image,jpeg,analyze,valid_name,ensure_demo,demo_image,MAX_BYTES,RES
 MODELS=BASE/'models'; IMAGES=BASE/'images'
 MODELS.mkdir(exist_ok=True); IMAGES.mkdir(exist_ok=True)
 SECRET=os.getenv('JWT_SECRET')
@@ -163,7 +163,8 @@ def inspect_one(data,filename,category,source,u):
     model=get_model(category)
     result,marked,heat,mask=analyze(im,model)
     ident=secrets.token_hex(16)
-    mask_image=Image.fromarray((np.repeat(np.repeat(mask,PATCH,axis=0),PATCH,axis=1)*255).astype('uint8'))
+    patch_size=RES//mask.shape[0]
+    mask_image=Image.fromarray((np.repeat(np.repeat(mask,patch_size,axis=0),patch_size,axis=1)*255).astype('uint8'))
     encoded={key:jpeg(img) for key,img in [('original',im),('marked',marked),('heatmap',heat),('segmentation',mask_image)]}
     result['model_method']=model['method']
     result['segmentation_available']=True

@@ -9,7 +9,7 @@ from scipy import ndimage as ndi
 from sklearn.neighbors import NearestNeighbors
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.model_selection import train_test_split
-from sklearn.metrics import precision_recall_fscore_support, accuracy_score, average_precision_score, confusion_matrix, f1_score
+from sklearn.metrics import precision_recall_fscore_support, accuracy_score, average_precision_score, confusion_matrix, f1_score, roc_auc_score
 import joblib
 try:
     import cv2
@@ -18,7 +18,6 @@ except ImportError:
 
 RES = 256
 PATCH = 16
-GRID = RES // PATCH
 SUFFIXES = {'.png','.jpg','.jpeg','.bmp','.tiff','.tif','.webp'}
 MAX_BYTES = 10 * 1024 * 1024
 Image.MAX_IMAGE_PIXELS = 25_000_000
@@ -55,39 +54,57 @@ def preprocess(im):
         clean = ndi.gaussian_filter(resized, (0.55,0.55,0))
     return np.asarray(clean, dtype=np.float32)
 
-def patches(a):
+def patches(a, version=1, patch_size=PATCH):
+    grid_size=RES//patch_size
     gray = a.mean(2)
     dy, dx = np.gradient(gray)
     edge = np.sqrt(dx*dx + dy*dy)
     def blocks(x):
         if x.ndim == 2: x = x[:,:,None]
-        return x.reshape(GRID,PATCH,GRID,PATCH,-1).transpose(0,2,1,3,4).reshape(GRID*GRID,PATCH*PATCH,-1)
+        return x.reshape(grid_size,patch_size,grid_size,patch_size,-1).transpose(0,2,1,3,4).reshape(grid_size*grid_size,patch_size*patch_size,-1)
     b, e = blocks(a), blocks(edge)
-    return np.concatenate([b.mean(1), b.std(1), e.mean(1), e.max(1)],axis=1).astype('float32')
+    basic=np.concatenate([b.mean(1), b.std(1), e.mean(1), e.max(1)],axis=1)
+    if version==1: return basic.astype('float32')
+    if version not in (2,3): raise ValueError('Unsupported patch feature version.')
+    luminance=blocks(gray)[:,:,0]
+    # Histogram and gradient orientation retain local structure lost by mean/std.
+    histogram=np.stack([((luminance>=low/8)&(luminance<(low+1)/8)).mean(1) for low in range(8)],axis=1)
+    direction=(np.arctan2(dy,dx)+np.pi) % np.pi
+    directions=blocks(direction)[:,:,0]
+    magnitudes=e[:,:,0]
+    orientation=np.stack([((directions>=low*np.pi/4)&(directions<(low+1)*np.pi/4))*magnitudes for low in range(4)],axis=2).mean(1)
+    enhanced=np.concatenate([basic,histogram,orientation],axis=1)
+    if version==3:
+        yy,xx=np.meshgrid((np.arange(grid_size)+.5)/grid_size,(np.arange(grid_size)+.5)/grid_size,indexing='ij')
+        enhanced=np.concatenate([enhanced,np.stack([xx.ravel(),yy.ravel()],axis=1)],axis=1)
+    return enhanced.astype('float32')
 
 def paths(root):
     return sorted(p for p in root.rglob('*') if p.suffix.lower() in SUFFIXES)
 
-def fit_images(images, category='demo-metal'):
+def fit_images(images, category='demo-metal', feature_version=1, patch_size=PATCH):
     if len(images) < 5:
         raise ValueError('At least five normal training images are required.')
-    features = [patches(preprocess(im)) for im in images]
+    if patch_size not in (8,16): raise ValueError('Patch size must be 8 or 16.')
+    features = [patches(preprocess(im),feature_version,patch_size) for im in images]
     # Deterministic calibration holdout; cap training bank for low-memory CPUs.
     split = max(3, int(len(features)*.8))
     bank = np.concatenate(features[:split])
     rng = np.random.default_rng(42)
     if len(bank)>10000: bank = bank[rng.choice(len(bank),10000,replace=False)]
     scale = np.maximum(np.std(bank,axis=0), .025)
+    if feature_version==3: scale[-2:]=.25
     mean = np.mean(bank,axis=0)
     nn = NearestNeighbors(n_neighbors=3, algorithm='kd_tree').fit((bank-mean)/scale)
-    model = {'category':category,'mean':mean,'scale':scale,'nn':nn,'training_images':len(images),'method':'patch-kNN','threshold':1.0}
+    model = {'category':category,'mean':mean,'scale':scale,'nn':nn,'training_images':len(images),'method':'patch-kNN','feature_version':feature_version,'patch_size':patch_size,'threshold':1.0}
     scores = np.concatenate([patch_scores(f,model).ravel() for f in features[split:]])
     model['threshold'] = float(max(.60,np.quantile(scores,.998)*1.3))
     return model
 
 def patch_scores(f, model):
     d, _ = model['nn'].kneighbors((f-model['mean'])/model['scale'])
-    return d.mean(axis=1).reshape(GRID,GRID)
+    grid_size=RES//model.get('patch_size',PATCH)
+    return d.mean(axis=1).reshape(grid_size,grid_size)
 
 def classification_features(features, grid):
     # Image-level label features use the most anomalous patches plus global context.
@@ -105,7 +122,7 @@ def train_defect_classifier(source, model):
     def extract(items):
         rows=[]
         for path in items:
-            features=patches(preprocess(load_image(path.read_bytes())))
+            features=patches(preprocess(load_image(path.read_bytes())),model.get('feature_version',1),model.get('patch_size',PATCH))
             rows.append(classification_features(features,patch_scores(features,model)))
         return np.asarray(rows,dtype=np.float32)
     train_x,val_x=extract(train_paths),extract(val_paths)
@@ -147,7 +164,9 @@ def ensure_demo(model_dir):
 def analyze(im, model):
     start=time.perf_counter()
     a=preprocess(im)
-    features=patches(a)
+    patch_size=model.get('patch_size',PATCH)
+    grid_size=RES//patch_size
+    features=patches(a,model.get('feature_version',1),patch_size)
     grid=patch_scores(features,model)
     threshold=model['threshold']
     active=grid>threshold
@@ -155,11 +174,11 @@ def analyze(im, model):
     defects=[]
     for i in range(1,n+1):
         ys,xs=np.where(labels==i)
-        x1,y1=int(xs.min()*PATCH),int(ys.min()*PATCH)
-        x2,y2=int((xs.max()+1)*PATCH),int((ys.max()+1)*PATCH)
+        x1,y1=int(xs.min()*patch_size),int(ys.min()*patch_size)
+        x2,y2=int((xs.max()+1)*patch_size),int((ys.max()+1)*patch_size)
         region=a[y1:y2,x1:x2]
         pixels=region.reshape(-1,3)
-        area=len(xs)/(GRID*GRID)
+        area=len(xs)/(grid_size*grid_size)
         aspect=max(x2-x1,y2-y1)/max(1,min(x2-x1,y2-y1))
         chrom=float(np.quantile(np.ptp(pixels,axis=1),.97))
         dark=float(np.quantile(pixels.mean(1),.02))
@@ -194,7 +213,7 @@ def analyze(im, model):
     for d in defects:
         xy=tuple(round(float(v)*RES) for v in d['box'])
         draw.rectangle(xy,outline='#ff433d',width=3)
-    heat=np.clip(ndi.zoom(grid/threshold, PATCH, order=1),0,3)/3
+    heat=np.clip(ndi.zoom(grid/threshold, patch_size, order=1),0,3)/3
     red=np.zeros((RES,RES,3),dtype=np.float32); red[:,:,0]=1; red[:,:,1]=.18
     blend=np.asarray(im.resize((RES,RES)),dtype=np.float32)/255
     alpha=(np.clip((heat-.25)*1.5,0,.75))[:,:,None]
@@ -207,19 +226,20 @@ def analyze(im, model):
         probabilities=classifier.predict_proba(sample)[0]
         classification={'type':str(classifier.classes_[int(np.argmax(probabilities))]),
                         'score':round(float(np.max(probabilities))*100,1),
-                        'score_kind':'uncalibrated classifier score'}
+                        'score_kind':'uncalibrated classifier score',
+                        'scope':'closest known category-specific label; unknown defect types are unsupported'}
     return {'decision':decision,'recommendation':action,'anomaly_score':round(float(grid.max()),3),
             'threshold':round(threshold,3),'defects':defects,'classification':classification,'quality':{'width':im.width,'height':im.height,
             'brightness':round(float(gray.mean())*100,1),'contrast':round(float(gray.std())*100,1),
             'sharpness':round(float(ndi.laplace(gray).var())*10000,2)},
             'duration_ms':round((time.perf_counter()-start)*1000,1)},preview,overlay,active
 
-def train_category(source, target, category):
+def train_category(source, target, category, feature_version=1, patch_size=PATCH):
     images=paths(source/'train'/'good')
     if not images: raise ValueError(f'No training images in {source}/train/good')
     rng=np.random.default_rng(42)
     if len(images)>180: images=[images[i] for i in sorted(rng.choice(len(images),180,replace=False))]
-    model=fit_images([load_image(p.read_bytes()).resize((RES,RES)) for p in images],category)
+    model=fit_images([load_image(p.read_bytes()).resize((RES,RES)) for p in images],category,feature_version,patch_size)
     target.mkdir(parents=True,exist_ok=True)
     destination=target/(valid_name(category)+'.joblib')
     temporary=destination.with_suffix('.joblib.tmp')
@@ -237,7 +257,8 @@ def evaluate(source, model):
         gt=source/'ground_truth'/p.parent.name/(p.stem+'_mask.png')
         if actual and gt.exists():
             expected=np.asarray(Image.open(gt).convert('L').resize((RES,RES),Image.Resampling.NEAREST))>127
-            predicted=np.repeat(np.repeat(mask,PATCH,axis=0),PATCH,axis=1)
+            patch_size=model.get('patch_size',PATCH)
+            predicted=np.repeat(np.repeat(mask,patch_size,axis=0),patch_size,axis=1)
             union=np.logical_or(expected,predicted).sum()
             if union: ious.append(float(np.logical_and(expected,predicted).sum()/union))
     if not true: raise ValueError('No test images found.')
@@ -245,6 +266,7 @@ def evaluate(source, model):
     tn,fp,fn,tp=confusion_matrix(true,pred,labels=[0,1]).ravel()
     return {'samples':len(true),'accuracy':float(accuracy_score(true,pred)),'precision':float(p),'recall':float(r),
             'f1':float(f),'image_average_precision':float(average_precision_score(true,scores)) if any(true) else None,
+            'image_auroc':float(roc_auc_score(true,scores)) if len(set(true))==2 else None,
             'confusion_matrix':{'true_negative':int(tn),'false_positive':int(fp),'false_negative':int(fn),'true_positive':int(tp)},
             'false_positive_rate':float(fp/max(1,tn+fp)),'false_negative_rate':float(fn/max(1,fn+tp)),
             'mean_mask_iou':float(np.mean(ious)) if ious else None,'mean_processing_ms':float(np.mean(processing))}

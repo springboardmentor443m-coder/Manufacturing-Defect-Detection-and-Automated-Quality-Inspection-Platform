@@ -84,6 +84,11 @@ class SystemTest(unittest.TestCase):
         self.assertEqual(len(r.json()['results']),1)
         self.assertEqual(len(r.json()['errors']),1)
         self.assertEqual(c.post('/api/inspect',headers=self.a,data={'category':'../bad'},files=[('files',('x.jpg',b'invalid','image/jpeg'))]).status_code,400)
+        self.assertEqual(c.post('/api/inspect',headers=self.a,data={'category':'demo-metal'},files=[('files',(f'{i}.jpg',jpeg(demo_image()),'image/jpeg')) for i in range(11)]).status_code,400)
+        self.assertEqual(c.post('/api/inspect',headers=self.a,data={'category':'demo-metal','source':'invalid'},files=[('files',('x.jpg',jpeg(demo_image()),'image/jpeg'))]).status_code,400)
+        self.assertEqual(c.post('/api/inspect',headers=self.a,data={'category':'missing'},files=[('files',('x.jpg',jpeg(demo_image()),'image/jpeg'))]).status_code,404)
+        self.assertEqual(c.get('/api/inspections/missing',headers=self.a).status_code,404)
+        self.assertEqual(c.get('/api/inspections/missing/image/marked',headers=self.a).status_code,404)
     def test_training_layout(self):
         root=Path(temp.name)/'testdata'/'sample'
         for d in ['train/good','test/good','test/scratch']:(root/d).mkdir(parents=True)
@@ -126,5 +131,14 @@ class SystemTest(unittest.TestCase):
         self.assertEqual(measured['validation_samples'],4)
         result,_,_,_=analyze(demo_image('scratch',99),model)
         self.assertIsNotNone(result['classification'])
+    def test_feature_version_compatibility(self):
+        candidate=fit_images([demo_image(seed=i) for i in range(8)],'candidate',feature_version=2)
+        self.assertEqual(candidate['feature_version'],2)
+        result,_,_,mask=analyze(demo_image('scratch',99),candidate)
+        self.assertEqual(mask.shape,(16,16))
+        self.assertIn(result['decision'],('PASS','FAIL','REVIEW'))
+        smaller=fit_images([demo_image(seed=i) for i in range(8)],'smaller',patch_size=8)
+        _,_,_,smaller_mask=analyze(demo_image('scratch',99),smaller)
+        self.assertEqual(smaller_mask.shape,(32,32))
 
 if __name__=='__main__': unittest.main()

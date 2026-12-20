@@ -12,7 +12,7 @@ export default function ModelManagement({models}) {
         <p>Models available for product inspection and their measured test results.</p>
       </div>
     </div>
-    <div className="notice">Metrics use independent MVTec AD test images. The synthetic demo model has no industrial evaluation.</div>
+    <div className="notice">Metrics use MVTec AD test images. Exploratory candidate comparisons reused this set, so final model selection needs new independent images. The synthetic demo model has no industrial evaluation.</div>
     {models.length === 0 && <section className="panel">No trained models are available yet.</section>}
     <div className="model-list">
       {models.map(model => {
@@ -29,6 +29,7 @@ export default function ModelManagement({models}) {
                 ['Accuracy', percent(m.accuracy)], ['Precision', percent(m.precision)],
                 ['Recall', percent(m.recall)], ['F1 score', percent(m.f1)],
                 ['Image average precision', percent(m.image_average_precision)],
+                ['Image AUROC', percent(m.image_auroc)],
                 ['Mean mask IoU', percent(m.mean_mask_iou)],
                 ['False positive rate', percent(m.false_positive_rate)],
                 ['False negative rate', percent(m.false_negative_rate)],
@@ -42,7 +43,7 @@ export default function ModelManagement({models}) {
           {model.classification && <div className="classifier-summary">
             <h3>Defect type classifier</h3>
             {model.classification.status === 'evaluated' ? <>
-              <p>Image-level labels from a separate stratified training and validation split. The classifier score is uncalibrated.</p>
+              <p>Image-level labels from a separate stratified training and validation split. The classifier chooses the closest known category-specific type; unknown types are unsupported. Its score is uncalibrated.</p>
               <div className="model-metrics">
                 <div><small>Validation accuracy</small><b>{percent(model.classification.accuracy)}</b></div>
                 <div><small>Macro F1</small><b>{percent(model.classification.macro_f1)}</b></div>
