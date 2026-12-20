@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: visioninspect-ai
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: PORT
+        value: 8000
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: SUPERVISOR_EMAIL
+        sync: false
+      - key: SUPERVISOR_PASSWORD
+        sync: false

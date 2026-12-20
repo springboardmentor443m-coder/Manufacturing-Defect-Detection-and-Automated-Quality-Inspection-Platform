@@ -1,0 +1,10 @@
+.git
+**/.git
+github-submission
+**/node_modules
+**/__pycache__
+**/.venv
+**/dist
+**/data
+datasets
+.env

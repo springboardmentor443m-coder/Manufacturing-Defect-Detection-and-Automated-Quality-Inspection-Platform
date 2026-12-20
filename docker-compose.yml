@@ -1,0 +1,43 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: visioninspect
+      POSTGRES_USER: visioninspect
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U visioninspect -d visioninspect"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+  app:
+    build: .
+    environment:
+      PGHOST: db
+      PGPORT: "5432"
+      PGDATABASE: visioninspect
+      PGUSER: visioninspect
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      SUPERVISOR_EMAIL: ${SUPERVISOR_EMAIL:?Set SUPERVISOR_EMAIL in .env}
+      SUPERVISOR_PASSWORD: ${SUPERVISOR_PASSWORD:?Set SUPERVISOR_PASSWORD in .env}
+      VISION_DATA: /data
+    ports:
+      - "8000:8000"
+    volumes:
+      - inspections:/data
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    restart: unless-stopped
+volumes:
+  pgdata:
+  inspections:
