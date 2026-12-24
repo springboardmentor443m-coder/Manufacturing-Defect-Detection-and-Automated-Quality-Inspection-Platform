@@ -1,0 +1,34 @@
+# VisionInspect AI — Quality Control Policy (metal_nut)
+# Explicitly unconfigured pending organization-supplied acceptance specifications.
+# No manufacturing tolerances are invented; evaluations fail closed to UNDECIDED.
+
+schema_version: "1.0.0"
+policy_version: "1.0.0-unconfigured"
+category: metal_nut
+policy_configured: false
+approval_status: UNAPPROVED_PENDING_ORG_SPEC
+required_models:
+  - patchcore
+  - unet
+on_disagreement_disposition: REVIEW
+
+reject_rule:
+  rule_id: metal_nut_reject_policy
+  enabled: false
+
+rework_rule:
+  rule_id: metal_nut_rework_policy
+  enabled: false
+
+review_rule:
+  rule_id: metal_nut_review_policy
+  enabled: false
+
+acceptance_rule:
+  rule_id: metal_nut_acceptance_policy
+  enabled: false
+
+notes: >
+  Organizational scrap, rework, and acceptance criteria for 'metal_nut' have not
+  been supplied yet. Provide approved limits and set policy_configured: true
+  only after QA engineering sign-off.
