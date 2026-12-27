@@ -1,0 +1,127 @@
+@import "tailwindcss";
+
+:root {
+  /* Primary colours */
+  --vi-primary: #0284C7;
+  --vi-primary-dark: #0369A1;
+  --vi-secondary: #0EA5E9;
+  --vi-teal: #0D9488;
+  --vi-light-blue: #E0F2FE;
+  --vi-very-light-blue: #F0F9FF;
+
+  /* Background colours */
+  --vi-bg-app: #F8FAFC;
+  --vi-bg-sidebar: #FFFFFF;
+  --vi-bg-header: #FFFFFF;
+  --vi-bg-card: #FFFFFF;
+  --vi-bg-input: #FFFFFF;
+  --vi-bg-hover: #F1F5F9;
+
+  /* Text colours */
+  --vi-text-heading: #0F172A;
+  --vi-text-primary: #1E293B;
+  --vi-text-secondary: #64748B;
+  --vi-text-muted: #94A3B8;
+  --vi-text-link: #0284C7;
+
+  /* Status colours */
+  --vi-success: #059669;
+  --vi-success-bg: #ECFDF5;
+  --vi-warning: #D97706;
+  --vi-warning-bg: #FFFBEB;
+  --vi-danger: #DC2626;
+  --vi-danger-bg: #FEF2F2;
+  --vi-info: #0284C7;
+  --vi-info-bg: #EFF6FF;
+
+  /* Borders and shadows */
+  --vi-border: #E2E8F0;
+  --vi-divider: #F1F5F9;
+  --vi-shadow-card: 0 1px 3px 0 rgba(15, 23, 42, 0.05), 0 1px 2px -1px rgba(15, 23, 42, 0.03);
+  --vi-shadow-card-hover: 0 6px 16px -4px rgba(15, 23, 42, 0.08), 0 2px 6px -2px rgba(15, 23, 42, 0.04);
+}
+
+@layer base {
+  body {
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background-color: var(--vi-bg-app);
+    color: var(--vi-text-primary);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3, h4 {
+    color: var(--vi-text-heading);
+  }
+}
+
+.vi-card {
+  background-color: var(--vi-bg-card);
+  border: 1px solid var(--vi-border);
+  border-radius: 12px;
+  box-shadow: var(--vi-shadow-card);
+}
+
+.vi-card-hover {
+  transition: box-shadow 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.vi-card-hover:hover {
+  box-shadow: var(--vi-shadow-card-hover);
+  border-color: #CBD5E1;
+}
+
+.vi-btn-primary {
+  background-color: var(--vi-primary);
+  color: #FFFFFF;
+  border-radius: 8px;
+  font-weight: 600;
+  transition: background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.vi-btn-primary:hover:not(:disabled) {
+  background-color: var(--vi-primary-dark);
+}
+
+.vi-btn-primary:disabled {
+  background-color: #94A3B8;
+  cursor: not-allowed;
+}
+
+.vi-btn-secondary {
+  background-color: var(--vi-light-blue);
+  color: var(--vi-primary-dark);
+  border-radius: 8px;
+  font-weight: 600;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.vi-btn-secondary:hover:not(:disabled) {
+  background-color: #BAE6FD;
+}
+
+.vi-btn-outline {
+  background-color: #FFFFFF;
+  color: var(--vi-text-primary);
+  border: 1px solid var(--vi-border);
+  border-radius: 8px;
+  font-weight: 600;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.vi-btn-outline:hover:not(:disabled) {
+  background-color: var(--vi-bg-hover);
+}
+
+.vi-input {
+  background-color: var(--vi-bg-input);
+  border: 1px solid var(--vi-border);
+  border-radius: 8px;
+  color: var(--vi-text-primary);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.vi-input:focus {
+  outline: none;
+  border-color: var(--vi-primary);
+  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15);
+}
