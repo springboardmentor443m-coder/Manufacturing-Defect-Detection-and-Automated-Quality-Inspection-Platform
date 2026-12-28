@@ -91,17 +91,27 @@ export default function Landing() {
           </dl>
         </div>
         <div className="animate-fadeUp [animation-delay:200ms]">
-          <div className="panel-pad relative overflow-hidden border-signal/20 bg-signal/5">
+          <div className="inspection-path panel-pad relative overflow-hidden border-signal/20 bg-signal/5">
             <div className="absolute -right-16 -top-16 h-48 w-48 rounded-full bg-signal/10 blur-3xl" />
-            <div className="relative flex items-center gap-3 text-signal"><ScanLine size={22} /><span className="font-mono text-xs uppercase tracking-[.2em]">Measured inspection path</span></div>
+            <div className="relative z-10 flex items-center gap-3 text-signal"><ScanLine size={22} /><span className="font-mono text-xs uppercase tracking-[.2em]">Measured inspection path</span></div>
             <div className="relative mt-6 space-y-4">
-              {[['01', 'Upload a product image'], ['02', 'Run the trained detector'], ['03', 'Review visible evidence'], ['04', 'Record the quality decision']].map(([n, label]) => (
-                <div key={n} className="flex items-center gap-3 border-b border-ink-700/70 pb-3 last:border-0 last:pb-0">
+              {[['01', 'Upload a product image'], ['02', 'Run the trained detector'], ['03', 'Review visible evidence'], ['04', 'Record the quality decision']].map(([n, label], i) => (
+                <div key={n} className="inspection-step relative z-10 flex items-center gap-3 border-b border-ink-700/70 pb-3 last:border-0 last:pb-0" style={{ '--step-delay': `${i * 0.8}s` }}>
                   <span className="font-mono text-xs text-signal">{n}</span><span className="text-sm text-slate-200">{label}</span>
                 </div>
               ))}
             </div>
-            <p className="relative mt-6 text-xs leading-relaxed text-slate-500">Results shown in the console come from uploaded images or the labelled MVTec AD benchmark. No pre-filled production history is used.</p>
+            <p className="relative z-10 mt-6 text-xs leading-relaxed text-slate-500">Results shown in the console come from uploaded images or the labelled MVTec AD benchmark. No pre-filled production history is used.</p>
+            <div className="relative z-10 mt-5 flex items-center justify-between gap-3 rounded-xl border border-signal/20 bg-ink-950/20 px-3.5 py-3">
+              <div>
+                <div className="font-mono text-[10px] uppercase tracking-[.18em] text-signal">Inspection signal</div>
+                <div className="mt-1 text-xs text-slate-400">Heatmap · regions · decision</div>
+              </div>
+              <div className="flex items-center gap-2 rounded-full bg-pass/10 px-2.5 py-1 text-[10px] font-medium uppercase tracking-wider text-pass ring-1 ring-pass/25">
+                <span className="relative flex h-2 w-2"><span className="absolute inset-0 rounded-full bg-pass animate-pulseRing" /><span className="relative h-2 w-2 rounded-full bg-pass" /></span>
+                Model ready
+              </div>
+            </div>
           </div>
         </div>
       </section>
