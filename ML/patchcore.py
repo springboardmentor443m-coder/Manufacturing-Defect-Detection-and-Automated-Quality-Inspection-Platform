@@ -126,19 +126,27 @@ class PatchCore:
         features = self.extract_features(images)
         flat_features = features.reshape(-1, features.shape[-1])
 
-        distances = torch.cdist(
-            flat_features,
-            self.memory_bank,
-            p=2,
-        )
+        chunk_size = 256
+        score_chunks = []
 
-        nearest_distances = distances.topk(
-            k=min(neighbors, len(self.memory_bank)),
-            largest=False,
-            dim=1,
-        ).values
+        for feature_chunk in flat_features.split(chunk_size, dim=0):
+            distances = torch.cdist(
+                feature_chunk,
+                self.memory_bank,
+                p=2,
+            )
 
-        scores = nearest_distances.mean(dim=1)
+            nearest_distances = distances.topk(
+                k=min(neighbors, len(self.memory_bank)),
+                largest=False,
+                dim=1,
+            ).values
+
+            score_chunks.append(nearest_distances.mean(dim=1))
+
+            del distances, nearest_distances
+
+        scores = torch.cat(score_chunks, dim=0)
 
         batch, patches, channels = features.shape
         side = int(patches ** 0.5)
