@@ -70,8 +70,8 @@ export default function CameraPage() {
 
   return (
     <>
-      <PageHeader eyebrow="Acquire" title="Line camera"
-        desc="Simulates a production-line camera. It captures MVTec parts with realistic lighting variation and sensor noise, mixing in defective parts at the rate you choose." />
+      <PageHeader eyebrow="Benchmark tool" title="Line camera simulator"
+        desc="This is a benchmark simulator, not a live factory camera. It generates test frames from MVTec AD images so you can exercise the inspection workflow." />
       <div className="grid gap-5 xl:grid-cols-[1fr_340px]">
         <div className="space-y-5">
           {/* live viewport */}

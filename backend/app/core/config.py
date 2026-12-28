@@ -20,8 +20,8 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = 60 * 8
 
     # Seeded on first start so someone can log in and create the other accounts.
-    first_admin_email: str = "admin@visioninspect.ai"
-    first_admin_password: str = "Admin@123"
+    first_admin_email: str = "user1@visioninspect.ai"
+    first_admin_password: str = "User1@123"
 
     storage_dir: Path = BACKEND_DIR / "storage"
     # Root of the extracted MVTec AD dataset (folder that contains bottle/, cable/, ...).
@@ -54,7 +54,7 @@ class Settings(BaseSettings):
         problems = []
         if self.jwt_secret in ("change-me-in-production", "") or len(self.jwt_secret) < 32:
             problems.append("JWT_SECRET must be set to a random value of at least 32 characters")
-        if self.first_admin_password == "Admin@123":
+        if self.first_admin_password == "User1@123":
             problems.append("FIRST_ADMIN_PASSWORD must not be the development default")
         if problems:
             raise RuntimeError("Unsafe production configuration: " + "; ".join(problems))

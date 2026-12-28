@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { Bar, BarChart, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { AlertOctagon, BrainCircuit, Gauge, RefreshCw, ScanSearch, ShieldCheck, Timer } from 'lucide-react'
 import { api } from '../api'
-import { AuthImage, EmptyState, ErrorNote, LabelBadge, PageHeader, Skeleton, StatCard, pct, timeAgo } from '../components/ui.jsx'
+import { AuthImage, EmptyState, ErrorNote, LabelBadge, PageHeader, Skeleton, StatCard, parseTimestamp, pct, timeAgo } from '../components/ui.jsx'
 import { useAxis, useChartTheme } from '../theme.jsx'
 
 
@@ -43,7 +43,7 @@ export default function Monitor() {
 function Content({ s }) {
   const c = useChartTheme()
   const axis = useAxis()
-  const days = s.per_day.map((d) => ({ ...d, day: new Date(d.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }), rate: d.inspected ? +(d.defective / d.inspected * 100).toFixed(1) : null }))
+  const days = s.per_day.map((d) => ({ ...d, day: parseTimestamp(d.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }), rate: d.inspected ? +(d.defective / d.inspected * 100).toFixed(1) : null }))
   const gt = s.ground_truth
   return (
     <div className="space-y-5">

@@ -5,13 +5,12 @@ import {
 } from 'lucide-react'
 import { useAuth } from '../auth.jsx'
 import Logo from '../components/Logo.jsx'
-import InspectionVisual from '../components/InspectionVisual.jsx'
 import ThemeToggle from '../components/ThemeToggle.jsx'
-import { useCountOnView, useReveal, useTilt } from '../effects.js'
+import { useCountOnView, useReveal } from '../effects.js'
 
 const MODULES = [
   { icon: ShieldCheck, title: 'User management', desc: 'Separate accounts for quality engineers and supervisors, with JWT login and role-based access.' },
-  { icon: Camera, title: 'Image acquisition', desc: 'Batch upload, a simulated line camera, and automatic checks for format, resolution, blur and exposure.' },
+  { icon: Camera, title: 'Image acquisition', desc: 'Batch upload and automatic checks for format, resolution, blur and exposure. The camera page is clearly marked as a benchmark simulator.' },
   { icon: ScanLine, title: 'Image processing', desc: 'Noise removal, contrast enhancement and feature extraction before images reach the model, plus quality reports.' },
   { icon: Crosshair, title: 'Defect detection', desc: 'PatchCore anomaly detection that learns from defect-free parts only and outlines each defect with a heatmap and boxes.' },
   { icon: Tags, title: 'Classification & severity', desc: "Names the defect type and scores it 0–100 from its size, location, type and the model's confidence." },
@@ -20,7 +19,7 @@ const MODULES = [
 ]
 
 const STEPS = [
-  { icon: Camera, title: 'Capture', desc: 'Images come in from line cameras, batch uploads or the MVTec AD dataset.' },
+  { icon: Camera, title: 'Capture', desc: 'Images come from uploads or the labelled MVTec AD benchmark.' },
   { icon: Cpu, title: 'Detect', desc: 'Computer vision models find and outline any defect.' },
   { icon: Layers, title: 'Score', desc: 'Each defect is classified and given a severity level from Low to Critical.' },
   { icon: Activity, title: 'Decide', desc: 'The part passes or fails, and the results feed into line analytics.' },
@@ -40,7 +39,6 @@ export default function Landing() {
   const { user } = useAuth()
   const [scrolled, setScrolled] = useState(false)
   const pageRef = useReveal()
-  const tilt = useTilt(5)
   useEffect(() => {
     const on = () => setScrolled(window.scrollY > 10)
     window.addEventListener('scroll', on, { passive: true }); return () => window.removeEventListener('scroll', on)
@@ -93,7 +91,18 @@ export default function Landing() {
           </dl>
         </div>
         <div className="animate-fadeUp [animation-delay:200ms]">
-          <div className="animate-float"><div ref={tilt.ref} onPointerMove={tilt.onPointerMove} onPointerLeave={tilt.onPointerLeave} style={tilt.style}><InspectionVisual /></div></div>
+          <div className="panel-pad relative overflow-hidden border-signal/20 bg-signal/5">
+            <div className="absolute -right-16 -top-16 h-48 w-48 rounded-full bg-signal/10 blur-3xl" />
+            <div className="relative flex items-center gap-3 text-signal"><ScanLine size={22} /><span className="font-mono text-xs uppercase tracking-[.2em]">Measured inspection path</span></div>
+            <div className="relative mt-6 space-y-4">
+              {[['01', 'Upload a product image'], ['02', 'Run the trained detector'], ['03', 'Review visible evidence'], ['04', 'Record the quality decision']].map(([n, label]) => (
+                <div key={n} className="flex items-center gap-3 border-b border-ink-700/70 pb-3 last:border-0 last:pb-0">
+                  <span className="font-mono text-xs text-signal">{n}</span><span className="text-sm text-slate-200">{label}</span>
+                </div>
+              ))}
+            </div>
+            <p className="relative mt-6 text-xs leading-relaxed text-slate-500">Results shown in the console come from uploaded images or the labelled MVTec AD benchmark. No pre-filled production history is used.</p>
+          </div>
         </div>
       </section>
 
@@ -188,7 +197,7 @@ export default function Landing() {
       {/* cta */}
       <section className="reveal relative mx-auto max-w-6xl px-4 pb-24 text-center sm:px-6">
         <h2 className="text-3xl font-semibold sm:text-4xl">Ready to <span className="text-gradient">inspect?</span></h2>
-        <p className="mt-3 text-slate-400">Sign in to the console to upload images, connect a line camera and watch your quality metrics live.</p>
+        <p className="mt-3 text-slate-400">Sign in to upload images, inspect labelled benchmark samples, and review measured quality results.</p>
         <Link to={cta.to} className="ring-gradient btn-primary mt-8 rounded-xl px-6 py-3 text-base">{cta.label}<ArrowRight size={17} /></Link>
         <p className="mt-6 text-xs text-slate-500">Tip: press <span className="kbd">T</span> to switch theme, or <span className="kbd">?</span> for shortcuts.</p>
       </section>

@@ -26,11 +26,21 @@ def init_db() -> None:
     add_missing_columns()
     settings.storage_dir.mkdir(parents=True, exist_ok=True)
     with SessionLocal() as db:
+        # Rename the original local demo account while keeping its permissions
+        # so the complete upload/inspection demo remains available.
+        if settings.environment == "development":
+            old = db.scalar(select(User).where(User.email == "admin@visioninspect.ai"))
+            new = db.scalar(select(User).where(User.email == settings.first_admin_email.lower()))
+            if old is not None and new is None:
+                old.email = settings.first_admin_email.lower()
+                old.full_name = "User One"
+                old.hashed_password = hash_password(settings.first_admin_password)
+                db.commit()
         if db.scalar(select(User.id).limit(1)) is None:
             db.add(
                 User(
                     email=settings.first_admin_email.lower(),
-                    full_name="Admin",
+                    full_name="User One",
                     role=Role.admin,
                     hashed_password=hash_password(settings.first_admin_password),
                 )

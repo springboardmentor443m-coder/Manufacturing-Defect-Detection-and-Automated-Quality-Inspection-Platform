@@ -222,10 +222,21 @@ export const fmtType = (t) => (t ? t.replaceAll('_', ' ') : 'unclassified')
 export const pct = (x, d = 1) => (x == null ? '—' : `${(x * 100).toFixed(d)}%`)
 
 // ---------- formatting ----------
-export const fmtDate = (s) => new Date(s).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+// API timestamps are UTC. SQLite may serialize them without an offset, so
+// explicitly mark those values as UTC before displaying local time.
+export const parseTimestamp = (s) => {
+  if (!s) return null
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return new Date(`${s}T00:00:00`)
+  return new Date(/(?:Z|[+-]\d{2}:?\d{2})$/.test(s) ? s : `${s}Z`)
+}
+export const fmtDate = (s) => {
+  const d = parseTimestamp(s)
+  if (!d || Number.isNaN(d.getTime())) return '—'
+  return d.toLocaleString(undefined, { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' })
+}
 export const fmtBytes = (n) => (n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.round(n / 1024)} KB`)
 export function timeAgo(s) {
-  const d = (Date.now() - new Date(s).getTime()) / 1000
+  const d = (Date.now() - parseTimestamp(s).getTime()) / 1000
   if (d < 60) return 'just now'
   if (d < 3600) return `${Math.floor(d / 60)}m ago`
   if (d < 86400) return `${Math.floor(d / 3600)}h ago`

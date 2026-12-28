@@ -4,7 +4,7 @@ import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis } from 'recharts'
 import { AlertTriangle, CheckCircle2, Download, FileBarChart, Info, Printer, XCircle } from 'lucide-react'
 import { api } from '../api'
 import { useToast } from '../components/Toast.jsx'
-import { EmptyState, ErrorNote, PageHeader, Skeleton, pct } from '../components/ui.jsx'
+import { EmptyState, ErrorNote, PageHeader, Skeleton, fmtDate, pct } from '../components/ui.jsx'
 import { useAxis, useChartTheme } from '../theme.jsx'
 
 const REC = { critical: [XCircle, 'border-fail/30 bg-fail/10 text-rose-200', 'text-fail'], warning: [AlertTriangle, 'border-warn/30 bg-warn/10 text-amber-100', 'text-warn'],
@@ -129,7 +129,7 @@ export default function Reports() {
               </table>
             )}
           </div>
-          <div className="text-xs text-slate-500">Generated {new Date(r.generated_at).toLocaleString()} · {r.analysed_images} of {r.total_images} images analysed</div>
+          <div className="text-xs text-slate-500">Generated {fmtDate(r.generated_at)} · {r.analysed_images} of {r.total_images} images analysed</div>
         </div>
       )}
     </>

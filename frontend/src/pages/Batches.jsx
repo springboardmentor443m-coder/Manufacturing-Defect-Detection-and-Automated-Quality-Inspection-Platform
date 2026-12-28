@@ -31,7 +31,7 @@ export default function Batches() {
 
   return (
     <>
-      <PageHeader eyebrow="Monitor" title="Inspection batches" desc="Every group of images that has come in, whether from an upload, the line camera or the dataset."
+      <PageHeader eyebrow="Monitor" title="Inspection batches" desc="Every group of uploaded images or imported MVTec benchmark images inspected by the system."
         actions={can.inspect(user) && <Link to="/app/upload" className="btn-primary"><UploadCloud size={15} />New batch</Link>} />
 
       <div className="mb-4 flex flex-wrap items-center gap-3">

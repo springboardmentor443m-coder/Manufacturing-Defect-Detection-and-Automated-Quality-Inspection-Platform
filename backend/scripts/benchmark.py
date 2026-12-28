@@ -81,8 +81,8 @@ def bench(client: Client, path: str, concurrency: int, requests: int) -> dict:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--base", default="http://127.0.0.1:8000")  # not "localhost": on Windows that tries IPv6 first and adds ~2 s per request
-    ap.add_argument("--email", default="admin@visioninspect.ai")
-    ap.add_argument("--password", default="Admin@123")
+    ap.add_argument("--email", default="user1@visioninspect.ai")
+    ap.add_argument("--password", default="User1@123")
     a = ap.parse_args()
     c = Client(a.base)
     c.login(a.email, a.password)

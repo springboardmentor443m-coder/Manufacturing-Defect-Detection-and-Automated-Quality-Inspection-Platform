@@ -122,7 +122,7 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "VisionInspect_AI.postman_collection.json").write_text(json.dumps(collection, indent=2), encoding="utf-8")
     envs = {
-        "local": ("VisionInspect AI: local", "http://127.0.0.1:8000", "admin@visioninspect.ai", "Admin@123"),
+        "local": ("VisionInspect AI: local", "http://127.0.0.1:8000", "user1@visioninspect.ai", "User1@123"),
         "live": ("VisionInspect AI: live (Vercel + Azure)", "https://visioninspect-five.vercel.app", "admin@visioninspect.ai",
                  "<admin password from the VM, see SETUP.md>"),
     }

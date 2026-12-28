@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { AlertTriangle, CheckCircle2, Download, Factory, Info, Printer, XCircle } from 'lucide-react'
 import { api } from '../api'
 import { useToast } from '../components/Toast.jsx'
-import { EmptyState, ErrorNote, PageHeader, Skeleton, fmtType, pct } from '../components/ui.jsx'
+import { EmptyState, ErrorNote, PageHeader, Skeleton, fmtDate, fmtType, pct } from '../components/ui.jsx'
 
 const INS = { critical: [XCircle, 'border-fail/30 bg-fail/10', 'text-fail'], warning: [AlertTriangle, 'border-warn/30 bg-warn/10', 'text-warn'],
   info: [Info, 'border-signal/25 bg-signal/5', 'text-signal'], ok: [CheckCircle2, 'border-pass/30 bg-pass/10', 'text-pass'] }
@@ -82,7 +82,7 @@ export default function ProductionReport() {
               ))}</ul>
             </div>
           )}
-          <div className="text-xs text-slate-500">Generated {new Date(r.generated_at).toLocaleString()} · period: last {r.period_days} days</div>
+          <div className="text-xs text-slate-500">Generated {fmtDate(r.generated_at)} · period: last {r.period_days} days</div>
         </div>
       )}
     </>

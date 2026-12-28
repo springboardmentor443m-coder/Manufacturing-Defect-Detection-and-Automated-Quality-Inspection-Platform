@@ -213,6 +213,7 @@ function Lightbox({ images, index, onIndex, onClose, onChanged }) {
   const [maskOpacity, setMaskOpacity] = useState(0.55)
   const [showMask, setShowMask] = useState(false)
   const [showHeat, setShowHeat] = useState(true)
+  const [showBoxes, setShowBoxes] = useState(true)
   const [zoom, setZoom] = useState(1)
   const pred = img.prediction
 
@@ -253,7 +254,7 @@ function Lightbox({ images, index, onIndex, onClose, onChanged }) {
           <div className="relative transition-transform duration-200" style={{ transform: `scale(${zoom})` }}>
             <AuthImage key={img.id} path={`/images/${img.id}/file`} className="max-h-[70vh] max-w-full rounded-xl" alt={img.original_filename} />
             {pred && showHeat && <AuthImage key={`h${img.id}`} path={`/images/${img.id}/heatmap`} className="pointer-events-none absolute inset-0 h-full w-full rounded-xl" />}
-            {pred && showHeat && pred.is_defective && <BoxOverlay regions={pred.regions} labels />}
+            {pred && showBoxes && pred.is_defective && <BoxOverlay regions={pred.regions} labels />}
             {hasMask && showMask && <MaskOverlay key={`m${img.id}`} imageId={img.id} opacity={maskOpacity} />}
           </div>
           <button onClick={() => go(1)} className="absolute right-3 z-10 rounded-full border border-ink-600 bg-ink-900/80 p-2.5 text-slate-300 hover:text-white hover:border-signal/50" aria-label="Next"><ChevronRight size={20} /></button>
@@ -270,8 +271,16 @@ function Lightbox({ images, index, onIndex, onClose, onChanged }) {
               </div>
               <div className="mt-2 flex justify-center"><ScoreGauge value={pred.normalized_score} size={180} /></div>
               <div className="mt-1 text-center text-[11px] text-slate-500">anomaly score · threshold at 50</div>
+              <div className="mt-4 rounded-lg border border-ink-700 bg-ink-950/60 p-3 text-[11px] text-slate-400">
+                <div className="mb-2 font-medium text-slate-200">What the model found</div>
+                <div className="flex items-center gap-2"><span className="h-3 w-3 rounded-sm bg-gradient-to-br from-yellow-300 to-fail" />Red/yellow = model evidence; hotter means more abnormal</div>
+                <div className="mt-1.5 flex items-center gap-2"><span className="h-3 w-3 rounded-sm border-2 border-fail" />Dashed box = detected region</div>
+                {hasMask && <div className="mt-1.5 flex items-center gap-2"><span className="h-3 w-3 rounded-sm bg-fail/70" />Striped overlay = reference defect mask</div>}
+              </div>
               <label className="mt-3 flex items-center justify-between text-xs text-slate-300">Anomaly heatmap <span className="kbd">H</span>
                 <input type="checkbox" className="h-4 w-4 accent-cyan-400" checked={showHeat} onChange={(e) => setShowHeat(e.target.checked)} /></label>
+              {pred.is_defective && <label className="mt-2 flex items-center justify-between text-xs text-slate-300">Detected region boxes
+                <input type="checkbox" className="h-4 w-4 accent-rose-400" checked={showBoxes} onChange={(e) => setShowBoxes(e.target.checked)} /></label>}
               {pred.regions.length > 0 && (
                 <ul className="mt-3 space-y-1.5 text-xs">
                   {pred.regions.map((r, i) => (

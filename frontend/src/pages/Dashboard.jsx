@@ -4,7 +4,7 @@ import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, Res
 import { AlertTriangle, ArrowRight, Camera, Clock, Database, Images, Layers, RefreshCw, UploadCloud, XCircle } from 'lucide-react'
 import { api } from '../api'
 import { can, useAuth } from '../auth.jsx'
-import { EmptyState, ErrorNote, PageHeader, Skeleton, SourceBadge, StatCard, timeAgo } from '../components/ui.jsx'
+import { EmptyState, ErrorNote, PageHeader, Skeleton, SourceBadge, StatCard, parseTimestamp, timeAgo } from '../components/ui.jsx'
 import { useAxis, useChartTheme } from '../theme.jsx'
 
 const VCOLORS = { valid: '#34D399', warning: '#FBBF24', rejected: '#F43F5E' }
@@ -44,7 +44,7 @@ function Content({ stats }) {
   const categories = Object.entries(stats.by_category).sort((a, b) => b[1] - a[1]).map(([name, value]) => ({ name, value }))
   const truth = Object.entries(stats.by_ground_truth).filter(([k]) => k !== 'unlabelled').sort((a, b) => b[1] - a[1])
   const truthMax = Math.max(1, ...truth.map(([, v]) => v))
-  const perDay = stats.uploads_per_day.map((d) => ({ ...d, day: new Date(d.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) }))
+  const perDay = stats.uploads_per_day.map((d) => ({ ...d, day: parseTimestamp(d.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) }))
   const spark = stats.uploads_per_day.map((d) => d.count)
   const total = stats.total_images
   const passRate = Math.round(((stats.by_validation.valid || 0) + (stats.by_validation.warning || 0)) / total * 100)
@@ -127,7 +127,7 @@ function Content({ stats }) {
         </div>
 
         <div className="panel-pad animate-fadeUp [animation-delay:80ms]">
-          <PanelTitle title="Ground-truth labels" sub="Known labels on dataset and camera images" />
+          <PanelTitle title="Ground-truth labels" sub="Known labels on imported MVTec benchmark images" />
           {truth.length === 0 ? (
             <EmptyState icon={Database} title="No labelled images yet" desc="Import MVTec AD images to see the mix of defect types." />
           ) : (
@@ -206,7 +206,7 @@ function DashboardSkeleton() {
 function FirstRun({ canInspect }) {
   const steps = [
     { to: '/app/dataset', icon: Database, title: 'Import MVTec AD images', desc: 'Load labelled images from any of the 15 product categories.' },
-    { to: '/app/camera', icon: Camera, title: 'Run the line camera', desc: 'Simulate a production line capturing parts in real time.' },
+          { to: '/app/camera', icon: Camera, title: 'Open benchmark camera', desc: 'Use the clearly labelled MVTec test-frame simulator.' },
     { to: '/app/upload', icon: UploadCloud, title: 'Upload your own images', desc: 'Drag and drop product photos to inspect them.' },
   ]
   return (

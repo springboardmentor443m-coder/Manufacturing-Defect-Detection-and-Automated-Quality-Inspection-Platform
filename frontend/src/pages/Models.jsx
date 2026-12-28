@@ -4,7 +4,7 @@ import { CheckCircle2, Cpu, Loader2, Play, RefreshCw, X } from 'lucide-react'
 import { api } from '../api'
 import { can, useAuth } from '../auth.jsx'
 import { useToast } from '../components/Toast.jsx'
-import { AuthImage, ErrorNote, PageHeader, Skeleton, pct } from '../components/ui.jsx'
+import { AuthImage, ErrorNote, PageHeader, Skeleton, fmtDate, pct } from '../components/ui.jsx'
 import { useAxis, useChartTheme } from '../theme.jsx'
 
 
@@ -133,7 +133,7 @@ function ModelDrawer({ category, onClose }) {
           <div>
             <div className="text-[11px] font-mono uppercase tracking-[.2em] text-signal">Model report</div>
             <h2 className="mt-1 font-mono text-2xl font-semibold">{category}</h2>
-            {m && <div className="mt-1 text-xs text-slate-500">{m.model_version} · {m.backbone} · trained {new Date(m.trained_at).toLocaleString()}</div>}
+            {m && <div className="mt-1 text-xs text-slate-500">{m.model_version} · {m.backbone} · trained {fmtDate(m.trained_at)}</div>}
           </div>
           <button onClick={onClose} className="rounded-lg p-2 text-slate-400 hover:bg-ink-800" aria-label="Close"><X size={18} /></button>
         </div>

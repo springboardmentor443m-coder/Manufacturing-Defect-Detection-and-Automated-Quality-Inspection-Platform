@@ -60,7 +60,7 @@ uvicorn app.main:app --reload
 ```
 
 The API runs at http://localhost:8000, with interactive docs at http://localhost:8000/docs.
-Default admin: `admin@visioninspect.ai` / `Admin@123`. Change these with `FIRST_ADMIN_EMAIL` and `FIRST_ADMIN_PASSWORD` in `backend/.env`.
+Local demo account: `user1@visioninspect.ai` / `User1@123` (shown in the app as **User One**). Change these with `FIRST_ADMIN_EMAIL` and `FIRST_ADMIN_PASSWORD` in `backend/.env`.
 
 **Frontend** (Node 18 or newer):
 

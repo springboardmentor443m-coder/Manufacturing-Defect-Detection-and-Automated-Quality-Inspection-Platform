@@ -4,7 +4,7 @@ import { ApiError, api, getToken, setToken } from './api'
 const AuthContext = createContext(null)
 
 export const ROLE_LABELS = {
-  admin: 'Admin',
+  admin: 'Platform owner',
   quality_engineer: 'Quality Engineer',
   supervisor: 'Factory Supervisor',
 }

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, CheckCircle2, FileImage, ImagePlus, Trash2, UploadCloud, X } from 'lucide-react'
+import { ArrowRight, CheckCircle2, FileImage, ImagePlus, ScanSearch, Trash2, UploadCloud, X } from 'lucide-react'
 import { api } from '../api'
 import { useToast } from '../components/Toast.jsx'
 import { ErrorNote, PageHeader, fmtBytes } from '../components/ui.jsx'
@@ -51,6 +51,15 @@ export default function Upload() {
   return (
     <>
       <PageHeader eyebrow="Acquire" title="Upload product images" desc="Each image is checked for file type, resolution, sharpness and exposure, then queued for defect detection." />
+
+      <div className="mb-5 grid gap-2 sm:grid-cols-4">
+        {[['1', 'Choose image'], ['2', 'Choose product'], ['3', 'Upload'], ['4', 'Run inspection']].map(([n, label], i) => (
+          <div key={n} className="flex items-center gap-2 rounded-xl border border-ink-700 bg-ink-900/50 px-3 py-2 text-xs">
+            <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full font-semibold ${i === 0 ? 'bg-signal text-ink-950' : 'bg-ink-700 text-slate-300'}`}>{n}</span>
+            <span className="text-slate-300">{label}</span>
+          </div>
+        ))}
+      </div>
 
       <form onSubmit={submit} className="grid gap-5 xl:grid-cols-[1fr_340px]">
         <div className="space-y-5">
@@ -128,7 +137,8 @@ export default function Upload() {
                 <div className="rounded-xl bg-fail/10 py-2"><div className="text-lg font-semibold text-fail">{result.rejected}</div><div className="text-[10px] uppercase text-slate-500">rejected</div></div>
                 <div className="rounded-xl bg-ink-800 py-2"><div className="text-lg font-semibold text-slate-300">{result.duplicates.length}</div><div className="text-[10px] uppercase text-slate-500">duplicates</div></div>
               </div>
-              <Link className="btn-ghost mt-4 w-full" to={`/app/batches/${result.batch.id}`}>Review batch<ArrowRight size={15} /></Link>
+              <div className="mt-3 rounded-lg bg-signal/5 px-3 py-2 text-xs text-slate-400">Next: open the batch and click <span className="font-medium text-signal">Run inspection</span> to see the model's defect evidence.</div>
+              <Link className="btn-primary mt-4 w-full" to={`/app/batches/${result.batch.id}`}><ScanSearch size={15} />Open batch & run inspection<ArrowRight size={15} /></Link>
             </div>
           )}
         </div>

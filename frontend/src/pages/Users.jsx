@@ -7,7 +7,7 @@ import { ErrorNote, PageHeader, Skeleton, initials, timeAgo } from '../component
 
 const EMPTY = { full_name: '', email: '', role: 'quality_engineer', password: '' }
 const ROLE_META = {
-  admin: { icon: ShieldCheck, cls: 'bg-indigo-400/10 text-indigo-300 ring-indigo-400/25', desc: 'Manage users and everything else' },
+  admin: { icon: ShieldCheck, cls: 'bg-indigo-400/10 text-indigo-300 ring-indigo-400/25', desc: 'Manage people and the workspace' },
   quality_engineer: { icon: Wrench, cls: 'bg-signal/10 text-signal ring-signal/25', desc: 'Upload, import and run inspections' },
   supervisor: { icon: Eye, cls: 'bg-amber-400/10 text-amber-300 ring-amber-400/25', desc: 'View dashboards and results' },
 }
@@ -42,7 +42,7 @@ export default function Users() {
 
   return (
     <>
-      <PageHeader eyebrow="Admin" title="Users & roles" desc="Control who can run inspections and who can only view results."
+      <PageHeader eyebrow="People" title="Users & roles" desc="Give each person the access they need: inspect products, review results, or manage the workspace."
         actions={<button className="btn-primary" onClick={() => setShowForm((s) => !s)}>{showForm ? <><X size={15} />Cancel</> : <><UserPlus size={15} />Add user</>}</button>} />
 
       <div className="mb-5 grid gap-3 md:grid-cols-3">

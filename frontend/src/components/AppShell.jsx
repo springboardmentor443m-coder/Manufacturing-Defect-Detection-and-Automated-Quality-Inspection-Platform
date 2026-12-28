@@ -23,7 +23,7 @@ export const NAV = [
   { to: '/app/camera', label: 'Line Camera', icon: Camera, show: can.inspect, group: 'Acquire' },
   { to: '/app/processing', label: 'Processing Lab', icon: SlidersHorizontal, show: () => true, group: 'Analyse' },
   { to: '/app/models', label: 'Detection Models', icon: BrainCircuit, show: () => true, group: 'Analyse' },
-  { to: '/app/users', label: 'Users & Roles', icon: Users, show: can.manageUsers, group: 'Admin' },
+  { to: '/app/users', label: 'Users & Roles', icon: Users, show: can.manageUsers, group: 'People' },
 ]
 
 const COLLAPSE_KEY = 'vi_nav_collapsed'

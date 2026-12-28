@@ -66,16 +66,17 @@ curl -s https://visioninspect-five.vercel.app/api/health                # same A
 If the API doesn't come up, see section 5.
 
 ### Admin login for the live site
-- Email: `admin@visioninspect.ai`
+- Email: `user1@visioninspect.ai`
 - The password is random and generated on the VM. **Show it to the user. Don't paste it into commits or docs.**
 ```bash
 ssh -i ~/.ssh/visioninspect_azure azureuser@172.198.69.245 "grep FIRST_ADMIN_PASSWORD ~/visioninspect/.env.production"
 ```
 
-### Demo data
+### Data used in the local project
 The live VM holds **3 MVTec categories: `bottle`, `metal_nut` and `screw`**, with their trained detector and classifier.
 - If the database is empty, sign in, open **MVTec Dataset**, import `bottle` (test split), open the batch and click **Run inspection**.
-- The **Line Camera** works for those three categories.
+- There is no pre-filled production history. Import MVTec AD images or upload your own images to create inspection results.
+- The **Line Camera** is a clearly labelled MVTec benchmark simulator, not a claim of live factory data.
 - The demo flow is in `docs/DEMO_SCRIPT.md`.
 
 ---
@@ -93,9 +94,9 @@ Start-Process -WindowStyle Hidden -FilePath "E:\infosysspringinternship\backend\
 Start-Process -WindowStyle Hidden -FilePath "cmd.exe" -ArgumentList "/c","npm run dev" -WorkingDirectory "E:\infosysspringinternship\frontend"
 ```
 
-Then open **http://localhost:5173** and sign in as `admin@visioninspect.ai` / `Admin@123`. Those are the local development defaults, from `backend/app/core/config.py`.
+Then open **http://localhost:5173** and sign in as `user1@visioninspect.ai` / `User1@123`. Those are the local development defaults, from `backend/app/core/config.py`.
 
-The local SQLite database `backend/visioninspect.db` already holds about 450 inspected parts, including simulated production history.
+The local SQLite database stores uploaded and MVTec inspection records. New results are created by importing or uploading images.
 
 **Notes:**
 - Use `127.0.0.1`, not `localhost`, when calling the backend from scripts on this machine. On Windows, `localhost` tries IPv6 first and adds about 2 s to every request.
