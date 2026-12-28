@@ -5,6 +5,7 @@ import {
   ShieldCheck, Sparkles, Square, Workflow, X,
 } from 'lucide-react'
 import { CATEGORY_RESULTS, HEADLINE_RESULTS, SHOWCASE_EXAMPLES } from '../landingEvidence.js'
+import ArchitectureExplorer from './ArchitectureExplorer.jsx'
 
 const ARCHITECTURE = {
   training: [
@@ -150,5 +151,5 @@ export function GallerySection() {
 function Metric({ label, value }) { return <div><div className="text-[10px] uppercase tracking-wider text-slate-500">{label}</div><div className="mt-1 font-mono text-slate-100">{value}</div></div> }
 
 export default function LandingShowcase() {
-  return <><ArchitectureSection /><PerformanceSection /><GallerySection /></>
+  return <><ArchitectureExplorer /><PerformanceSection /><GallerySection /></>
 }

@@ -104,6 +104,73 @@
   .architecture-arrow { display: grid; flex: 0 0 auto; place-items: center; color: rgb(var(--signal) / .62); animation: architectureFlow 1.8s ease-in-out infinite; }
   .architecture-arrow::before { content: ''; position: absolute; width: 1.4rem; border-top: 1px dashed rgb(var(--signal) / .35); transform: translateX(-.7rem); }
   @keyframes architectureFlow { 0%, 100% { transform: translateX(0); opacity: .5; } 50% { transform: translateX(3px); opacity: 1; } }
+  .architecture-explorer { position: relative; }
+  .architecture-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+  .architecture-tabs, .architecture-controls { display: flex; align-items: center; gap: .45rem; flex-wrap: wrap; }
+  .architecture-tabs button, .architecture-controls button, .architecture-step-controls button { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; border: 1px solid rgb(var(--ink-600)); border-radius: .65rem; padding: .48rem .72rem; color: rgb(var(--slate-400)); font-size: .72rem; transition: color .2s, border-color .2s, background .2s, opacity .2s; }
+  .architecture-tabs button:hover, .architecture-controls button:hover, .architecture-step-controls button:hover:not(:disabled) { border-color: rgb(var(--signal) / .55); color: rgb(var(--signal)); background: rgb(var(--signal) / .06); }
+  .architecture-tabs button.is-active { border-color: rgb(var(--signal) / .55); background: rgb(var(--signal) / .14); color: rgb(var(--signal)); }
+  .architecture-controls button:disabled, .architecture-step-controls button:disabled { cursor: not-allowed; opacity: .35; }
+  .architecture-progress { position: relative; overflow: hidden; height: 2.45rem; margin-top: 1rem; border: 1px solid rgb(var(--ink-700)); border-radius: .75rem; background: rgb(var(--ink-950) / .32); }
+  .architecture-progress > span { position: absolute; inset: 0 auto 0 0; width: 0; background: linear-gradient(90deg, rgb(var(--signal) / .18), rgb(var(--signal) / .04)); transition: width .45s ease; }
+  .architecture-progress > div { position: relative; z-index: 1; display: flex; height: 100%; align-items: center; justify-content: space-between; gap: 1rem; padding: 0 .85rem; color: rgb(var(--slate-500)); font-size: .68rem; }
+  .architecture-progress > div span:last-child { color: rgb(var(--signal)); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .architecture-canvas { margin-top: 1rem; overflow: hidden; border: 1px solid rgb(var(--ink-700)); border-radius: 1rem; background: radial-gradient(circle at 50% 0%, rgb(var(--signal) / .06), transparent 36%), rgb(var(--ink-950) / .4); padding: clamp(1rem, 2.5vw, 2rem); }
+  .arch-diagram-space { display: flex; flex-direction: column; gap: 1rem; }
+  .arch-group { position: relative; border: 1px solid rgb(var(--ink-700)); border-radius: 1rem; background: rgb(var(--ink-900) / .62); padding: clamp(.9rem, 2vw, 1.35rem); }
+  .arch-group-blue { border-color: rgb(56 189 248 / .24); }
+  .arch-group-violet { border-color: rgb(167 139 250 / .24); }
+  .arch-group-green { border-color: rgb(52 211 153 / .24); }
+  .arch-group-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.1rem; }
+  .arch-group-heading h3 { margin-top: .28rem; color: rgb(var(--slate-100)); font-size: 1rem; font-weight: 600; }
+  .arch-group-heading p { max-width: 58rem; margin-top: .3rem; color: rgb(var(--slate-500)); font-size: .72rem; line-height: 1.5; }
+  .arch-group-eyebrow { color: rgb(var(--signal)); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .62rem; letter-spacing: .18em; text-transform: uppercase; }
+  .arch-group-line { display: block; width: 24%; min-width: 4rem; height: 1px; background: linear-gradient(90deg, rgb(var(--signal) / .6), transparent); }
+  .arch-row { display: flex; align-items: stretch; gap: .6rem; }
+  .arch-row-item { display: flex; min-width: 0; flex: 1; align-items: center; gap: .6rem; }
+  .arch-node { position: relative; display: flex; min-width: 0; min-height: 160px; flex: 1; align-items: flex-start; gap: .7rem; border: 1px solid rgb(var(--ink-600)); border-radius: .85rem; background: rgb(var(--ink-950) / .58); padding: .85rem; text-align: left; transition: border-color .25s, background .25s, box-shadow .25s, transform .25s; }
+  .arch-node:hover { border-color: rgb(var(--signal) / .62); background: rgb(var(--signal) / .06); transform: translateY(-2px); }
+  .arch-node-selected { border-color: rgb(var(--signal)); background: rgb(var(--signal) / .12); box-shadow: 0 0 0 1px rgb(var(--signal) / .16), 0 0 25px rgb(var(--signal) / .1); }
+  .arch-node-highlighted { animation: architectureNodePulse 1.35s ease-in-out infinite; }
+  .arch-node-icon { display: grid; width: 2.1rem; height: 2.1rem; flex: 0 0 auto; place-items: center; border: 1px solid rgb(var(--signal) / .28); border-radius: .65rem; background: rgb(var(--signal) / .1); color: rgb(var(--signal)); }
+  .arch-node-copy { display: block; min-width: 0; }
+  .arch-node-title { display: block; color: rgb(var(--slate-100)); font-size: .84rem; font-weight: 600; line-height: 1.25; white-space: normal; }
+  .arch-node-tech { display: block; margin-top: .35rem; color: rgb(var(--signal)); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .59rem; line-height: 1.4; white-space: normal; }
+  .arch-node-purpose { display: block; margin-top: .65rem; color: rgb(var(--slate-400)); font-size: .69rem; line-height: 1.48; white-space: normal; }
+  .arch-node-io { display: block; margin-top: .7rem; color: rgb(var(--slate-500)); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .57rem; line-height: 1.45; white-space: normal; }
+  .arch-node-io b { color: rgb(var(--signal)); font-weight: 500; }
+  .arch-node-info { position: absolute; right: .65rem; top: .7rem; color: rgb(var(--slate-600)); }
+  .arch-flow-arrow { position: relative; display: grid; width: 1.6rem; flex: 0 0 1.6rem; place-items: center; color: rgb(var(--signal) / .75); }
+  .arch-flow-arrow span { position: absolute; left: 0; right: 0; border-top: 1px dashed rgb(var(--signal) / .42); }
+  .arch-flow-arrow svg { position: relative; background: rgb(var(--ink-950)); }
+  .arch-vertical-arrow { display: grid; height: 1.25rem; place-items: center; color: rgb(var(--signal) / .7); animation: architectureFlowVertical 1.8s ease-in-out infinite; }
+  .arch-split-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; }
+  .arch-split-grid > .arch-group { min-width: 0; }
+  .arch-split-grid .arch-row { flex-wrap: wrap; }
+  .arch-split-grid .arch-row-item { min-width: min(100%, 220px); }
+  .arch-split-grid .arch-node { min-height: 178px; }
+  .arch-mini-flow { display: flex; align-items: center; justify-content: center; gap: .45rem; padding: .6rem 0; color: rgb(var(--slate-500)); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .6rem; text-align: center; }
+  .arch-mini-flow svg { color: rgb(var(--signal) / .7); }
+  .arch-artifact-pill { display: flex; align-items: center; justify-content: center; gap: .5rem; margin: .7rem 0; border: 1px dashed rgb(var(--signal) / .5); border-radius: .7rem; background: rgb(var(--signal) / .07); padding: .55rem .7rem; color: rgb(var(--signal)); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .62rem; text-align: center; }
+  .arch-artifact-pill b { color: rgb(var(--slate-200)); font-weight: 500; }
+  .arch-branch { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
+  .arch-branch .arch-node { min-height: 180px; }
+  .arch-branch-connector { display: flex; align-items: center; justify-content: center; gap: .5rem; padding: .55rem 0; color: rgb(var(--signal) / .7); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .6rem; }
+  .architecture-step-controls { display: flex; justify-content: space-between; gap: .7rem; margin-top: .8rem; }
+  .architecture-detail { margin-top: .8rem; border: 1px solid rgb(var(--signal) / .24); border-radius: 1rem; background: linear-gradient(120deg, rgb(var(--signal) / .08), rgb(var(--ink-900) / .72)); padding: 1rem 1.15rem; }
+  .architecture-detail-heading { display: flex; align-items: center; gap: .75rem; }
+  .architecture-detail-icon { display: grid; width: 2.25rem; height: 2.25rem; place-items: center; border-radius: .7rem; background: rgb(var(--signal) / .14); color: rgb(var(--signal)); }
+  .architecture-detail h3 { margin-top: .15rem; color: rgb(var(--slate-50)); font-size: 1.05rem; font-weight: 600; }
+  .architecture-detail-heading p { margin-top: .2rem; color: rgb(var(--signal)); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .64rem; }
+  .architecture-detail-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .8rem; margin-top: 1rem; border-top: 1px solid rgb(var(--ink-700)); padding-top: .85rem; }
+  .architecture-detail-grid span { color: rgb(var(--slate-500)); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .59rem; letter-spacing: .12em; text-transform: uppercase; }
+  .architecture-detail-grid p { margin-top: .35rem; color: rgb(var(--slate-300)); font-size: .72rem; line-height: 1.48; }
+  .architecture-modal { position: fixed; z-index: 100; inset: 0; display: flex; flex-direction: column; background: rgb(var(--ink-950) / .98); padding: 1rem; }
+  .architecture-modal-bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .4rem .4rem 1rem; }
+  .architecture-modal-scroll { min-height: 0; flex: 1; overflow: auto; padding: .25rem; }
+  .architecture-modal-scroll > div { min-width: 980px; padding-bottom: 2rem; }
+  @keyframes architectureNodePulse { 0%, 100% { box-shadow: 0 0 0 0 rgb(var(--signal) / .05); } 50% { box-shadow: 0 0 0 5px rgb(var(--signal) / .12), 0 0 28px rgb(var(--signal) / .12); } }
+  @keyframes architectureFlowVertical { 0%, 100% { transform: translateY(0); opacity: .55; } 50% { transform: translateY(3px); opacity: 1; } }
   .benchmark-stage img, .comparison-stage img { transition: opacity .45s ease, transform .45s ease; }
   .benchmark-scan { position: absolute; inset-inline: 0; top: -20%; height: 24%; pointer-events: none; opacity: 0; background: linear-gradient(180deg, transparent, rgb(var(--signal) / .3), transparent); filter: blur(5px); }
   .benchmark-scan.is-visible { opacity: 1; animation: benchmarkScan 1.7s ease-in-out infinite; }
@@ -140,4 +207,19 @@
   .architecture-lane { overflow-x: auto; padding-bottom: .35rem; }
   .architecture-lane > div { min-width: 190px; }
   .architecture-node { min-width: 180px; }
+  .arch-split-grid { grid-template-columns: 1fr; }
+  .architecture-detail-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 700px) {
+  .arch-row { flex-direction: column; }
+  .arch-row-item { flex-direction: column; }
+  .arch-row-item .arch-node { width: 100%; }
+  .arch-flow-arrow { height: 1.25rem; width: 100%; flex-basis: 1.25rem; }
+  .arch-flow-arrow span { left: 50%; right: auto; height: 1rem; border-top: 0; border-left: 1px dashed rgb(var(--signal) / .42); }
+  .arch-flow-arrow svg { transform: rotate(90deg); }
+  .arch-branch { grid-template-columns: 1fr; }
+  .architecture-progress > div { align-items: flex-start; flex-direction: column; justify-content: center; gap: .1rem; }
+  .architecture-detail-grid { grid-template-columns: 1fr; }
+  .architecture-modal-scroll > div { min-width: 0; }
 }
