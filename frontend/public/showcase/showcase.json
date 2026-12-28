@@ -1,0 +1,93 @@
+[
+  {
+    "category": "bottle",
+    "label": "broken_large",
+    "source": "MVTec AD test/broken_large/000.png",
+    "original": "/showcase/bottle-broken-large-original.png",
+    "heatmap": "/showcase/bottle-broken-large-heatmap.png",
+    "regions_image": "/showcase/bottle-broken-large-regions.png",
+    "ground_truth": "/showcase/bottle-broken-large-ground-truth.png",
+    "is_defective": true,
+    "anomaly_score": 91.2,
+    "regions": [
+      {
+        "x": 0.3008,
+        "y": 0.2266,
+        "w": 0.625,
+        "h": 0.7344,
+        "area": 0.2852,
+        "peak": 88.1
+      },
+      {
+        "x": 0.2773,
+        "y": 0.4727,
+        "w": 0.043,
+        "h": 0.0469,
+        "area": 0.00162,
+        "peak": 38.9
+      }
+    ],
+    "defect_type": "broken_large",
+    "type_probability": 0.9986,
+    "severity_level": "critical",
+    "severity_score": 86.9,
+    "confidence_score": 99.9,
+    "decision": "reject",
+    "model_version": "patchcore-r18-v1"
+  },
+  {
+    "category": "bottle",
+    "label": "good",
+    "source": "MVTec AD test/good/000.png",
+    "original": "/showcase/bottle-good-original.png",
+    "heatmap": "/showcase/bottle-good-heatmap.png",
+    "regions_image": "/showcase/bottle-good-regions.png",
+    "ground_truth": null,
+    "is_defective": false,
+    "anomaly_score": 37.4,
+    "regions": [],
+    "defect_type": null,
+    "type_probability": null,
+    "severity_level": "none",
+    "severity_score": 0.0,
+    "confidence_score": 89.1,
+    "decision": "pass",
+    "model_version": "patchcore-r18-v1"
+  },
+  {
+    "category": "metal_nut",
+    "label": "bent",
+    "source": "MVTec AD test/bent/000.png",
+    "original": "/showcase/metal-nut-bent-original.png",
+    "heatmap": "/showcase/metal-nut-bent-heatmap.png",
+    "regions_image": "/showcase/metal-nut-bent-regions.png",
+    "ground_truth": "/showcase/metal-nut-bent-ground-truth.png",
+    "is_defective": true,
+    "anomaly_score": 64.5,
+    "regions": [
+      {
+        "x": 0.7695,
+        "y": 0.2266,
+        "w": 0.2305,
+        "h": 0.4023,
+        "area": 0.06609,
+        "peak": 60.9
+      },
+      {
+        "x": 0.3555,
+        "y": 0.0391,
+        "w": 0.1914,
+        "h": 0.1367,
+        "area": 0.02136,
+        "peak": 58.2
+      }
+    ],
+    "defect_type": "bent",
+    "type_probability": 0.9988,
+    "severity_level": "critical",
+    "severity_score": 83.4,
+    "confidence_score": 95.8,
+    "decision": "reject",
+    "model_version": "patchcore-r18-v1"
+  }
+]
