@@ -1,8 +1,8 @@
-# Tanisha's Presentation Guide — VisionInspect AI
+# Tanisha's Presentation Guide — DefectIQ
 
 ## One-line introduction
 
-> VisionInspect AI is an end-to-end manufacturing quality-inspection platform that detects product defects, localizes them with heatmaps, classifies the defect type, calculates severity, and supports human quality decisions.
+> DefectIQ is an end-to-end manufacturing quality-inspection platform that detects product defects, localizes them with heatmaps, classifies the defect type, calculates severity, and supports human quality decisions.
 
 ## Presentation plan
 

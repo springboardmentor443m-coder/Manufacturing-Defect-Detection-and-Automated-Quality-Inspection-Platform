@@ -81,7 +81,7 @@ export default function Landing() {
             Find every defect<br className="hidden sm:block" /> <span className="text-gradient">before it ships.</span>
           </h1>
           <p className="mt-6 max-w-xl animate-fadeUp text-lg leading-relaxed text-slate-400 [animation-delay:160ms]">
-            VisionInspect AI checks product images automatically. It finds and classifies defects, scores how severe they are, and makes a pass/fail call, so quality teams spend less time on manual inspection and catch more problems.
+            DefectIQ checks product images automatically. It finds and classifies defects, scores how severe they are, and makes a pass/fail call, so quality teams spend less time on manual inspection and catch more problems.
           </p>
           <div className="mt-8 flex animate-fadeUp flex-wrap gap-3 [animation-delay:240ms]">
             <Link to={cta.to} className="ring-gradient btn-primary rounded-xl px-5 py-3 text-base">{user ? 'Open console' : 'Get started'}<ArrowRight size={17} className="transition-transform group-hover:translate-x-1" /></Link>

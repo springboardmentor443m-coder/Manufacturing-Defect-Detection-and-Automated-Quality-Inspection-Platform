@@ -48,7 +48,7 @@ export default function App() {
         <div className="panel max-w-sm p-8 text-center">
           <Logo size={36} />
           <h1 className="mt-6 text-lg font-semibold">Can't reach the server</h1>
-          <p className="mt-2 text-sm text-slate-400">The VisionInspect backend isn't responding. It may be restarting. You're still signed in.</p>
+          <p className="mt-2 text-sm text-slate-400">The DefectIQ backend isn't responding. It may be restarting. You're still signed in.</p>
           <div className="mt-6 flex justify-center gap-2">
             <button className="btn-primary" onClick={retry}>Try again</button>
             <button className="btn-ghost" onClick={logout}>Sign out</button>

@@ -9,7 +9,7 @@ export default function Logo({ size = 28, withText = true }) {
       </svg>
       {withText && (
         <span className="font-semibold tracking-tight text-slate-50">
-          VisionInspect<span className="text-signal"> AI</span>
+          Defect<span className="text-signal">IQ</span>
         </span>
       )}
     </span>
