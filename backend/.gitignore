@@ -10,9 +10,7 @@ frontend/.next/
 
 # Data and models (too big for git)
 backend/storage/
-backend/models/
 datasets/
-*.pt
 *.pth
 *.ckpt
 
