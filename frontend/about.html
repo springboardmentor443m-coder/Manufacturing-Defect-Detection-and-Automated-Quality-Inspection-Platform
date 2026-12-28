@@ -1,0 +1,1008 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>About | VisionInspect AI</title>
+
+    <link rel="stylesheet" href="style.css">
+
+    <style>
+        /* ABOUT PAGE */
+
+        .about-hero {
+            padding: 35px;
+            border-radius: 18px;
+            background: linear-gradient(135deg, #1b3453, #17263d);
+            border: 1px solid #2d4564;
+            margin-bottom: 25px;
+        }
+
+        .about-hero .eyebrow {
+            color: #43c5ff;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            margin-bottom: 12px;
+        }
+
+        .about-hero h2 {
+            font-size: 30px;
+            margin-bottom: 12px;
+        }
+
+        .about-hero p {
+            color: #b5c5d9;
+            line-height: 1.8;
+            max-width: 900px;
+            font-size: 14px;
+        }
+
+        .about-section {
+            margin-bottom: 30px;
+        }
+
+        .about-section > h2 {
+            font-size: 21px;
+            margin-bottom: 16px;
+        }
+
+        .section-description {
+            color: #aebfd4;
+            font-size: 13px;
+            line-height: 1.7;
+            margin-top: -8px;
+            margin-bottom: 18px;
+        }
+
+        .about-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 18px;
+        }
+
+        .about-card {
+            background: #192a42;
+            border: 1px solid #293e5b;
+            border-radius: 14px;
+            padding: 22px;
+        }
+
+        .about-card h3 {
+            margin-bottom: 12px;
+            color: #f1f5fb;
+            font-size: 17px;
+        }
+
+        .about-card p,
+        .about-card li {
+            color: #aebfd4;
+            line-height: 1.8;
+            font-size: 13px;
+        }
+
+        .about-card ul {
+            padding-left: 19px;
+            margin-top: 12px;
+        }
+
+        .about-card li {
+            margin-bottom: 5px;
+        }
+
+        .model-number {
+            color: #39bdf8;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            margin-bottom: 10px;
+        }
+
+        .product-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 18px;
+        }
+
+        .product-tag {
+            background: #203b5b;
+            border: 1px solid #345575;
+            color: #b9e5ff;
+            border-radius: 20px;
+            padding: 9px 16px;
+            font-size: 13px;
+        }
+
+        .workflow {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 13px;
+        }
+
+        .workflow-step {
+            background: #192a42;
+            border: 1px solid #293e5b;
+            border-radius: 14px;
+            padding: 18px;
+        }
+
+        .workflow-step span {
+            color: #38bdf8;
+            font-weight: 700;
+            font-size: 12px;
+        }
+
+        .workflow-step h3 {
+            margin: 12px 0 8px;
+            font-size: 15px;
+        }
+
+        .workflow-step p {
+            color: #aebfd4;
+            font-size: 12px;
+            line-height: 1.7;
+        }
+
+        .metrics-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: #192a42;
+            border-radius: 12px;
+            overflow: hidden;
+            margin-top: 15px;
+        }
+
+        .metrics-table th,
+        .metrics-table td {
+            padding: 14px;
+            text-align: left;
+            border-bottom: 1px solid #2b405d;
+            font-size: 13px;
+        }
+
+        .metrics-table th {
+            color: #55c4ff;
+            background: #203550;
+            font-weight: 600;
+        }
+
+        .metrics-table td {
+            color: #d0dbea;
+        }
+
+        .metrics-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .metric-highlight {
+            color: #45c4ff !important;
+            font-weight: 700;
+        }
+
+        .evaluation-block {
+            margin-bottom: 22px;
+        }
+
+        .evaluation-block h3 {
+            font-size: 16px;
+            margin-bottom: 8px;
+        }
+
+        .evaluation-block p {
+            color: #aebfd4;
+            font-size: 13px;
+            line-height: 1.7;
+        }
+
+        .evaluation-summary {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 14px;
+            margin-bottom: 20px;
+        }
+
+        .evaluation-stat {
+            background: #192a42;
+            border: 1px solid #293e5b;
+            padding: 18px;
+            border-radius: 12px;
+        }
+
+        .evaluation-stat span {
+            color: #9eb2cb;
+            font-size: 12px;
+        }
+
+        .evaluation-stat h3 {
+            color: #55c4ff;
+            font-size: 25px;
+            margin-top: 9px;
+        }
+
+        .about-note {
+            background: #202e43;
+            border-left: 4px solid #38bdf8;
+            border-radius: 8px;
+            padding: 20px;
+            color: #b8c9dd;
+            font-size: 13px;
+            line-height: 1.8;
+        }
+
+        .about-note p {
+            margin-top: 10px;
+        }
+
+        .project-vision {
+            background: linear-gradient(135deg, #1b3453, #17263d);
+            border: 1px solid #2d4564;
+            border-radius: 14px;
+            padding: 25px;
+        }
+
+        .project-vision h3 {
+            margin-bottom: 12px;
+            color: #55c4ff;
+        }
+
+        .project-vision p {
+            color: #b5c5d9;
+            font-size: 13px;
+            line-height: 1.8;
+        }
+
+        .about-footer {
+            text-align: center;
+            color: #8295ad;
+            font-size: 13px;
+            padding: 25px 0;
+        }
+
+        @media (max-width: 1100px) {
+            .workflow {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 900px) {
+            .about-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .evaluation-summary {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .workflow {
+                grid-template-columns: 1fr;
+            }
+
+            .about-hero {
+                padding: 22px;
+            }
+
+            .about-hero h2 {
+                font-size: 23px;
+            }
+
+            .metrics-table {
+                display: block;
+                overflow-x: auto;
+            }
+        }
+    </style>
+
+</head>
+
+<body>
+
+<div class="app-container">
+
+    <!-- ====================================== -->
+    <!-- SIDEBAR -->
+    <!-- ====================================== -->
+
+    <aside class="sidebar">
+
+        <div class="logo">
+            <div class="logo-icon">V</div>
+
+            <div>
+                <h2>VisionInspect</h2>
+                <span>AI QUALITY SYSTEM</span>
+            </div>
+        </div>
+
+        <nav>
+            <a href="index.html" class="nav-item">▦ Dashboard</a>
+            <a href="index.html#inspection" class="nav-item">◉ Inspection</a>
+            
+            <a href="about.html" class="nav-item active">ⓘ About</a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <span class="status-dot"></span>
+            AI Engine Connected
+        </div>
+
+    </aside>
+
+
+    <!-- ====================================== -->
+    <!-- MAIN CONTENT -->
+    <!-- ====================================== -->
+
+    <main class="main-content">
+
+        <!-- HEADER -->
+
+        <header class="topbar">
+
+            <div>
+                <h1>About VisionInspect AI</h1>
+                <p>Understanding the intelligent quality inspection platform</p>
+            </div>
+
+            <div class="system-status">
+                <span class="status-dot"></span>
+                System Online
+            </div>
+
+        </header>
+
+
+        <!-- ====================================== -->
+        <!-- HERO SECTION -->
+        <!-- ====================================== -->
+
+        <section class="about-hero">
+
+            <div class="eyebrow">INTELLIGENT MANUFACTURING</div>
+
+            <h2>VisionInspect AI</h2>
+
+            <p>
+                An AI-powered manufacturing defect detection and automated
+                quality inspection platform developed to identify defective
+                products, localize abnormal regions, perform pixel-level
+                segmentation and classify defect categories using deep
+                learning and computer vision.
+            </p>
+
+        </section>
+
+
+        <!-- ====================================== -->
+        <!-- PROJECT OVERVIEW -->
+        <!-- ====================================== -->
+
+        <section class="about-section">
+
+            <h2>Project Overview</h2>
+
+            <div class="about-grid">
+
+                <div class="about-card">
+
+                    <h3>Problem Statement</h3>
+
+                    <p>
+                        Traditional manufacturing quality inspection
+                        frequently relies on manual visual examination.
+                        This process can be time-consuming, inconsistent
+                        and susceptible to human variability. Minor
+                        surface abnormalities and complex defect patterns
+                        may be difficult to identify through conventional
+                        inspection methods.
+                    </p>
+
+                </div>
+
+                <div class="about-card">
+
+                    <h3>Proposed Solution</h3>
+
+                    <p>
+                        VisionInspect AI integrates anomaly detection,
+                        pixel-level defect segmentation and deep learning
+                        based classification into a unified inspection
+                        workflow. The platform analyzes product images
+                        and provides visual and quantitative information
+                        to support automated quality assessment.
+                    </p>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- ====================================== -->
+        <!-- PROJECT OBJECTIVES -->
+        <!-- ====================================== -->
+
+        <section class="about-section">
+
+            <h2>Project Objectives</h2>
+
+            <div class="about-card">
+
+                <ul>
+                    <li>
+                        Develop an automated image-based manufacturing
+                        defect inspection workflow.
+                    </li>
+
+                    <li>
+                        Identify abnormal products using image-level
+                        anomaly detection.
+                    </li>
+
+                    <li>
+                        Localize potentially defective regions using
+                        anomaly heatmaps.
+                    </li>
+
+                    <li>
+                        Generate pixel-level defect masks using
+                        semantic segmentation.
+                    </li>
+
+                    <li>
+                        Classify detected defects into predefined
+                        product-specific categories.
+                    </li>
+
+                    <li>
+                        Integrate model predictions and visualizations
+                        into an interactive web dashboard.
+                    </li>
+                </ul>
+
+            </div>
+
+        </section>
+
+
+        <!-- ====================================== -->
+        <!-- SUPPORTED PRODUCTS -->
+        <!-- ====================================== -->
+
+        <section class="about-section">
+
+            <h2>Supported Product Categories</h2>
+
+            <p class="section-description">
+                The current implementation is developed using four
+                product categories from the MVTec Anomaly Detection dataset.
+            </p>
+
+            <div class="about-card">
+
+                <div class="product-tags">
+                    <span class="product-tag">Bottle</span>
+                    <span class="product-tag">Cable</span>
+                    <span class="product-tag">Hazelnut</span>
+                    <span class="product-tag">Metal Nut</span>
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- ====================================== -->
+        <!-- AI MODELS -->
+        <!-- ====================================== -->
+
+        <section class="about-section">
+
+            <h2>AI Architecture and Core Models</h2>
+
+            <p class="section-description">
+                The platform combines three complementary deep learning
+                components to perform anomaly detection, defect segmentation
+                and defect classification.
+            </p>
+
+            <div class="about-grid">
+
+
+                <!-- PATCHCORE -->
+
+                <div class="about-card">
+
+                    <div class="model-number">MODEL 01</div>
+
+                    <h3>PatchCore – Anomaly Detection</h3>
+
+                    <p>
+                        PatchCore is an industrial anomaly detection
+                        approach that identifies deviations from normal
+                        product appearance.
+                    </p>
+
+                    <p>
+                        The implementation uses a pretrained ResNet18
+                        feature extractor to obtain multi-level feature
+                        representations. Spatial patch embeddings are
+                        compared against a memory bank containing
+                        representative features from normal training images.
+                    </p>
+
+                    <ul>
+                        <li>Normal and defective product identification.</li>
+                        <li>Image-level anomaly scoring.</li>
+                        <li>Patch-level anomaly localization.</li>
+                        <li>Anomaly heatmap generation.</li>
+                    </ul>
+
+                </div>
+
+
+                <!-- U-NET -->
+
+                <div class="about-card">
+
+                    <div class="model-number">MODEL 02</div>
+
+                    <h3>U-Net – Defect Segmentation</h3>
+
+                    <p>
+                        U-Net is an encoder-decoder convolutional neural
+                        network designed for pixel-level image segmentation.
+                        The architecture combines contextual feature
+                        extraction with skip connections to preserve
+                        spatial information.
+                    </p>
+
+                    <p>
+                        In VisionInspect AI, U-Net operates as an
+                        independent segmentation component and generates
+                        binary masks representing predicted defect locations.
+                    </p>
+
+                    <ul>
+                        <li>Pixel-level defect segmentation.</li>
+                        <li>Spatial identification of defect regions.</li>
+                        <li>Binary mask generation.</li>
+                        <li>Defect area estimation.</li>
+                        <li>White represents defect; black represents background.</li>
+                    </ul>
+
+                </div>
+
+
+                <!-- RESNET CLASSIFIER -->
+
+                <div class="about-card">
+
+                    <div class="model-number">MODEL 03</div>
+
+                    <h3>ResNet18 – Defect Classification</h3>
+
+                    <p>
+                        A fine-tuned ResNet18 convolutional neural
+                        network is used to classify product images
+                        into predefined product-defect categories.
+                    </p>
+
+                    <p>
+                        The classifier contains 23 output classes
+                        distributed across the four supported
+                        product categories.
+                    </p>
+
+                    <ul>
+                        <li>Classification across 23 product-defect categories.</li>
+                        <li>Pretrained ResNet18 feature representations.</li>
+                        <li>Product-specific defect identification.</li>
+                        <li>Predicted defect label generation.</li>
+                        <li>Softmax-based classification confidence.</li>
+                    </ul>
+
+                </div>
+
+
+                <!-- TECHNOLOGIES -->
+
+                <div class="about-card">
+
+                    <div class="model-number">TECHNOLOGY STACK</div>
+
+                    <h3>Development Technologies</h3>
+
+                    <ul>
+                        <li>Python</li>
+                        <li>PyTorch and Torchvision</li>
+                        <li>ResNet18 and U-Net</li>
+                        <li>FastAPI backend</li>
+                        <li>Uvicorn</li>
+                        <li>HTML5, CSS3 and JavaScript</li>
+                        <li>OpenCV and NumPy</li>
+                        <li>MVTec AD dataset</li>
+                    </ul>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- ====================================== -->
+        <!-- SYSTEM WORKFLOW -->
+        <!-- ====================================== -->
+
+        <section class="about-section">
+
+            <h2>System Workflow</h2>
+
+            <p class="section-description">
+                The inspection pipeline processes an uploaded product
+                image through a sequence of model inference and
+                visualization stages.
+            </p>
+
+            <div class="workflow">
+
+                <div class="workflow-step">
+
+                    <span>STAGE 01</span>
+
+                    <h3>Image Acquisition</h3>
+
+                    <p>
+                        Select a supported product category and
+                        upload a product image through the web interface.
+                    </p>
+
+                </div>
+
+                <div class="workflow-step">
+
+                    <span>STAGE 02</span>
+
+                    <h3>Anomaly Detection</h3>
+
+                    <p>
+                        PatchCore extracts image features, compares
+                        them against the normal feature memory bank
+                        and generates an anomaly score and heatmap.
+                    </p>
+
+                </div>
+
+                <div class="workflow-step">
+
+                    <span>STAGE 03</span>
+
+                    <h3>Defect Segmentation</h3>
+
+                    <p>
+                        U-Net generates a binary pixel-level mask
+                        representing the spatial extent of
+                        potential defects.
+                    </p>
+
+                </div>
+
+                <div class="workflow-step">
+
+                    <span>STAGE 04</span>
+
+                    <h3>Defect Classification</h3>
+
+                    <p>
+                        The fine-tuned ResNet18 classifier predicts
+                        the defect category for images classified
+                        as defective by the current integrated workflow.
+                    </p>
+
+                </div>
+
+                <div class="workflow-step">
+
+                    <span>STAGE 05</span>
+
+                    <h3>Result Visualization</h3>
+
+                    <p>
+                        The dashboard displays inspection predictions,
+                        classification results, anomaly heatmaps,
+                        localization overlays and segmentation masks.
+                    </p>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- ====================================== -->
+        <!-- MODEL EVALUATION -->
+        <!-- ====================================== -->
+
+        <section class="about-section">
+
+            <h2>Model Evaluation and Experimental Results</h2>
+
+            <p class="section-description">
+                The models are evaluated using task-specific metrics
+                to assess anomaly detection, segmentation and
+                classification performance.
+            </p>
+
+
+            <!-- PATCHCORE RESULTS -->
+
+            <div class="about-card evaluation-block">
+
+                <div class="model-number">MODEL 01</div>
+
+                <h3>PatchCore – Anomaly Detection</h3>
+
+                <p>
+                    Image-level accuracy and Area Under the Receiver
+                    Operating Characteristic Curve (AUROC).
+                </p>
+
+                <table class="metrics-table">
+
+                    <thead>
+                        <tr>
+                            <th>Product</th>
+                            <th>Accuracy</th>
+                            <th>AUROC</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        <tr>
+                            <td>Bottle</td>
+                            <td>98.80%</td>
+                            <td class="metric-highlight">99.92%</td>
+                        </tr>
+
+                        <tr>
+                            <td>Cable</td>
+                            <td>88.00%</td>
+                            <td class="metric-highlight">95.75%</td>
+                        </tr>
+
+                        <tr>
+                            <td>Hazelnut</td>
+                            <td>95.45%</td>
+                            <td class="metric-highlight">99.68%</td>
+                        </tr>
+
+                        <tr>
+                            <td>Metal Nut</td>
+                            <td>92.17%</td>
+                            <td class="metric-highlight">98.83%</td>
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+
+            <!-- U-NET RESULTS -->
+
+            <div class="about-card evaluation-block">
+
+                <div class="model-number">MODEL 02</div>
+
+                <h3>U-Net – Defect Segmentation</h3>
+
+                <p>
+                    Mean Defect Dice and Mean Defect Intersection
+                    over Union (IoU) measure pixel-level overlap
+                    between predicted and ground-truth defect regions.
+                </p>
+
+                <table class="metrics-table">
+
+                    <thead>
+                        <tr>
+                            <th>Product</th>
+                            <th>Mean Defect Dice</th>
+                            <th>Mean Defect IoU</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        <tr>
+                            <td>Bottle</td>
+                            <td class="metric-highlight">70.97%</td>
+                            <td>58.55%</td>
+                        </tr>
+
+                        <tr>
+                            <td>Cable</td>
+                            <td class="metric-highlight">54.97%</td>
+                            <td>44.82%</td>
+                        </tr>
+
+                        <tr>
+                            <td>Hazelnut</td>
+                            <td class="metric-highlight">78.35%</td>
+                            <td>65.25%</td>
+                        </tr>
+
+                        <tr>
+                            <td>Metal Nut</td>
+                            <td class="metric-highlight">66.77%</td>
+                            <td>55.94%</td>
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+
+            <!-- RESNET RESULTS -->
+
+            <div class="about-card evaluation-block">
+
+                <div class="model-number">MODEL 03</div>
+
+                <h3>ResNet18 – Defect Classification</h3>
+
+                <p>
+                    The classifier is evaluated using validation
+                    accuracy and macro-averaged F1-score.
+                </p>
+
+                <div class="evaluation-summary">
+
+                    <div class="evaluation-stat">
+
+                        <span>Validation Accuracy</span>
+
+                        <h3>83.70%</h3>
+
+                    </div>
+
+                    <div class="evaluation-stat">
+
+                        <span>Macro F1-score</span>
+
+                        <h3>78.27%</h3>
+
+                    </div>
+
+                    <div class="evaluation-stat">
+
+                        <span>Classification Classes</span>
+
+                        <h3>23</h3>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- ====================================== -->
+        <!-- LIMITATIONS -->
+        <!-- ====================================== -->
+
+        <section class="about-section">
+
+            <h2>Evaluation Scope and Limitations</h2>
+
+            <div class="about-note">
+
+                <strong>Experimental Evaluation and Scope</strong>
+
+                <p>
+                    The reported metrics represent the current
+                    experimental development and evaluation workflow.
+                    They should not be interpreted as official MVTec AD
+                    benchmark results.
+                </p>
+
+                <p>
+                    The classification training and validation subsets
+                    were derived from labelled MVTec AD test images.
+                    Consequently, the reported classification performance
+                    does not constitute an independent evaluation of
+                    generalization to unseen real-world manufacturing data.
+                </p>
+
+                <p>
+                    Anomaly detection, segmentation and classification
+                    are separate model components. Their predictions
+                    may differ, and accurate anomaly detection does not
+                    necessarily guarantee accurate defect localization
+                    or classification.
+                </p>
+
+                <p>
+                    Classification confidence represents a softmax
+                    output and is not a calibrated probability
+                    of prediction correctness.
+                </p>
+
+                <p>
+                    Further evaluation is required to improve
+                    defect-specific detection, localization accuracy,
+                    classification reliability and robustness across
+                    manufacturing conditions before production deployment.
+                </p>
+
+            </div>
+
+        </section>
+
+
+        <!-- ====================================== -->
+        <!-- PROJECT VISION -->
+        <!-- ====================================== -->
+
+        <section class="about-section">
+
+            <div class="project-vision">
+
+                <h3>Project Vision</h3>
+
+                <p>
+                    VisionInspect AI demonstrates how complementary
+                    computer vision techniques can be integrated into
+                    a unified manufacturing quality inspection workflow.
+                    By combining anomaly detection, pixel-level
+                    segmentation and defect classification, the platform
+                    provides an experimental foundation for intelligent
+                    and interpretable visual quality inspection.
+                </p>
+
+                <br>
+
+                <p>
+                    <strong>
+                        VisionInspect AI – Towards Intelligent and
+                        Automated Manufacturing Quality Inspection.
+                    </strong>
+                </p>
+
+            </div>
+
+        </section>
+
+
+        <!-- ====================================== -->
+        <!-- FOOTER -->
+        <!-- ====================================== -->
+
+        <footer class="about-footer">
+
+            VisionInspect AI © 2026 |
+            Intelligent Manufacturing Quality Inspection
+
+        </footer>
+
+    </main>
+
+</div>
+
+</body>
+
+</html>

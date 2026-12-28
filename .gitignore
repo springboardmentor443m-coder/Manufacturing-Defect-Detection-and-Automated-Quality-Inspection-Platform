@@ -1,0 +1,24 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Environment and secrets
+.env
+.env.*
+
+# Cache and temporary files
+.pytest_cache/
+.mypy_cache/
+.DS_Store
+*.lnk
+
+# Dataset files
+datasets/
+dataset/
+
+# Unused model checkpoints
+backend/models/defect_classifier_baseline.pth
+backend/models/defect_classifier_best.pth
+backend/models/unet_previous_best.pth
