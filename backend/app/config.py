@@ -20,6 +20,9 @@ if not SECRET_KEY:
 
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "1440"))
+if ACCESS_TOKEN_EXPIRE_MINUTES <= 0:
+    raise ValueError("ACCESS_TOKEN_EXPIRE_MINUTES must be a positive integer")
+ACCESS_TOKEN_EXPIRE_SECONDS = ACCESS_TOKEN_EXPIRE_MINUTES * 60
 
 DATABASE_URL = os.getenv(
     "DATABASE_URL", f"sqlite:///{(BASE_DIR / 'visioninspect.db').as_posix()}"

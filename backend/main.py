@@ -9,11 +9,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from sqlalchemy import inspect as inspect_database
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, defer
 import jwt
 
 from app.auth import create_access_token, get_password_hash, verify_password
 from app.config import (
+    ACCESS_TOKEN_EXPIRE_SECONDS,
     ALGORITHM,
     CORS_ORIGINS,
     SECRET_KEY,
@@ -39,6 +40,7 @@ INSPECTION_MIGRATIONS = {
     "action": "VARCHAR(50)",
     "model_status": "VARCHAR(50)",
     "regions_json": "TEXT",
+    "analysis_json": "TEXT",
 }
 
 
@@ -100,13 +102,18 @@ def get_model_service(request: Request) -> ModelService:
     return service
 
 
-def inspection_to_response(inspection: Inspection):
+def inspection_to_response(inspection: Inspection, include_analysis: bool = False):
     response = {
         column.name: getattr(inspection, column.name)
         for column in Inspection.__table__.columns
-        if column.name not in {"regions_json", "file_path"}
+        if column.name not in {"regions_json", "analysis_json", "file_path"}
     }
     response["regions"] = json.loads(inspection.regions_json or "[]")
+    response["analysis"] = (
+        json.loads(inspection.analysis_json)
+        if include_analysis and inspection.analysis_json
+        else None
+    )
     return response
 
 
@@ -151,6 +158,7 @@ def register(user: UserCreate, db: Session = Depends(get_db)):
     return {
         "access_token": access_token,
         "token_type": "bearer",
+        "expires_in": ACCESS_TOKEN_EXPIRE_SECONDS,
         "user": {
             "id": user_data.id,
             "full_name": user_data.full_name,
@@ -176,6 +184,7 @@ def login(
     return {
         "access_token": access_token,
         "token_type": "bearer",
+        "expires_in": ACCESS_TOKEN_EXPIRE_SECONDS,
         "user": {
             "id": db_user.id,
             "full_name": db_user.full_name,
@@ -264,6 +273,7 @@ def predict_inspection(
             Inspection.id == inspection_id,
             Inspection.user_id == current_user.id,
         )
+        .options(defer(Inspection.analysis_json))
         .first()
     )
     if inspection is None:
@@ -297,6 +307,7 @@ def predict_inspection(
     inspection.action = result.get("action", "PASS")
     inspection.model_status = result.get("model_status")
     inspection.regions_json = json.dumps(result.get("regions", []))
+    inspection.analysis_json = json.dumps(result)
     review_reasons = []
     if result.get("review_reason"):
         review_reasons.append(result["review_reason"])
@@ -320,6 +331,7 @@ def get_inspections(
     inspections = (
         db.query(Inspection)
         .filter(Inspection.user_id == current_user.id)
+        .options(defer(Inspection.analysis_json))
         .order_by(Inspection.id.desc())
         .all()
     )
@@ -342,7 +354,7 @@ def get_inspection(
     )
     if inspection is None:
         raise HTTPException(status_code=404, detail="Inspection not found")
-    return inspection_to_response(inspection)
+    return inspection_to_response(inspection, include_analysis=True)
 
 
 @app.get("/dashboard")
@@ -352,6 +364,7 @@ def dashboard(
     inspections = (
         db.query(Inspection)
         .filter(Inspection.user_id == current_user.id)
+        .options(defer(Inspection.analysis_json))
         .all()
     )
     defective = sum(item.status == "defective" for item in inspections)
@@ -364,4 +377,5 @@ def dashboard(
         "needs_review_count": sum(item.status == "needs_review" for item in inspections),
         "defect_rate_pct": round(defective / reviewed * 100, 2) if reviewed else 0,
         "user": current_user.email,
+        "full_name": current_user.full_name,
     }
