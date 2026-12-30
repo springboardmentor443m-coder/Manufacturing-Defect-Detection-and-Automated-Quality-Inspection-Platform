@@ -1,0 +1,13 @@
+model,category,status,best_val_loss,duration_minutes,error
+unet_resnet34,cable,completed,0.09990009643575724,6.03320810397466,
+unet_resnet34,capsule,completed,0.05478143438019536,5.820811597506205,
+unet_resnet34,hazelnut,completed,0.042799620589209816,10.404434410730998,
+deeplabv3plus_resnet50,cable,completed,0.09646243306205553,6.21486667394638,
+deeplabv3plus_resnet50,capsule,completed,0.05055201838188099,6.055838008721669,
+deeplabv3plus_resnet50,hazelnut,completed,0.049117823794357855,11.23603941599528,
+deeplabv3plus_resnet101,cable,completed,0.11912701958242584,7.682402670383453,
+deeplabv3plus_resnet101,capsule,completed,0.05371739421830033,7.342285692691803,
+deeplabv3plus_resnet101,hazelnut,completed,0.06321631116255866,12.7775621453921,
+segformer_b2,cable,failed,,2.392133076985677e-06,Unknown segmentation model: segformer_b2
+segformer_b2,capsule,failed,,5.364418029785156e-07,Unknown segmentation model: segformer_b2
+segformer_b2,hazelnut,failed,,3.218650817871094e-07,Unknown segmentation model: segformer_b2
