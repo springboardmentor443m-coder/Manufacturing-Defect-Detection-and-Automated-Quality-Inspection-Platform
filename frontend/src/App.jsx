@@ -1,84 +1,437 @@
-import { useEffect, useMemo, useState } from 'react'
-import { Activity, AlertTriangle, Bell, Boxes, CheckCircle2, ChevronDown, ClipboardCheck, Factory, FileBarChart, FileClock, Gauge, LayoutDashboard, LogOut, Menu, Package, Search, ScanLine, Settings, ShieldCheck, Users, X, UploadCloud, Image as ImageIcon, Download, CircleHelp, SlidersHorizontal } from 'lucide-react'
-import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import api from './services/api'
+import React,{useEffect,useMemo,useState}from'react';
+import{Activity,Boxes,ClipboardList,Upload,LogOut,ShieldCheck,RefreshCw,FileText,AlertTriangle,CheckCircle2,LayoutDashboard,Users,Search,ChartNoAxesCombined,PackageCheck,Clock3,ArrowUpRight,Image as ImageIcon}from'lucide-react';
+import{ResponsiveContainer,BarChart,Bar,XAxis,YAxis,Tooltip,CartesianGrid,AreaChart,Area}from'recharts';
+import AdvancedQualityAnalytics from'./components/analytics/AdvancedQualityAnalytics';
+import api from'./lib/api';
 
-const nav = [
-  ['Dashboard', LayoutDashboard], ['Products', Package], ['New Inspection', ScanLine],
-  ['Inspection History', FileClock], ['Defect Management', AlertTriangle],
-  ['Quality Control', ShieldCheck], ['Analytics & Reports', FileBarChart],
-  ['User Management', Users], ['Notifications', Bell], ['Settings', Settings]
-]
-const demoRows = [
-  {id:'INSP-1024', product:'Metal Nut', category:'Metal Nut', result:'Rejected', severity:'Critical', time:'10:42 AM'},
-  {id:'INSP-1023', product:'Bottle', category:'Bottle', result:'Passed', severity:'Low', time:'10:35 AM'},
-  {id:'INSP-1022', product:'Cable', category:'Cable', result:'Review', severity:'Medium', time:'10:21 AM'},
-  {id:'INSP-1021', product:'Screw', category:'Screw', result:'Rejected', severity:'High', time:'09:58 AM'},
-]
-const chartData = [{day:'Mon',inspections:42,defects:8},{day:'Tue',inspections:55,defects:12},{day:'Wed',inspections:48,defects:7},{day:'Thu',inspections:70,defects:15},{day:'Fri',inspections:62,defects:11},{day:'Sat',inspections:80,defects:17},{day:'Sun',inspections:58,defects:9}]
-const initialProducts = [
-  {code:'PRD-001',name:'Industrial Bottle',category:'Bottle',batch:'BT-2026-01'},
-  {code:'PRD-002',name:'Copper Cable',category:'Cable',batch:'CB-2026-04'},
-  {code:'PRD-003',name:'Precision Metal Nut',category:'Metal Nut',batch:'MN-2026-02'}
-]
-function Badge({children,tone='slate'}) { const c={green:'bg-emerald-50 text-emerald-700',red:'bg-rose-50 text-rose-700',amber:'bg-amber-50 text-amber-700',blue:'bg-blue-50 text-blue-700',slate:'bg-slate-100 text-slate-600'}; return <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${c[tone]}`}>{children}</span> }
-function Stat({title,value,sub,icon:Icon,tone='blue'}) { const tones={blue:'bg-blue-50 text-blue-700',green:'bg-emerald-50 text-emerald-700',red:'bg-rose-50 text-rose-700',amber:'bg-amber-50 text-amber-700'}; return <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"><div className="flex items-center justify-between"><span className="text-sm text-slate-500">{title}</span><span className={`rounded-lg p-2 ${tones[tone]}`}><Icon size={19}/></span></div><div className="mt-3 text-3xl font-bold tracking-tight text-slate-900">{value}</div><div className="mt-1 text-xs text-slate-500">{sub}</div></div> }
-function Dashboard({summary}) {
- const rows=summary?.recent?.length ? summary.recent.map(x=>({id:x.id,product:x.product,category:x.category,result:x.result,severity:x.severity,time:x.time})) : demoRows
- return <div className="space-y-6">
-  <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-sm text-slate-500">Overview / Dashboard</p><h1 className="mt-1 text-2xl font-bold text-slate-900">Manufacturing overview</h1><p className="mt-1 text-sm text-slate-500">Monitor inspection performance and product quality.</p></div><Badge tone="amber">Demo analytics</Badge></div>
-  <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-   <Stat title="Total inspections" value={(summary?.total_inspections??1284).toLocaleString()} sub="Across all product categories" icon={ScanLine}/>
-   <Stat title="Passed products" value={(summary?.passed??1098).toLocaleString()} sub="85.5% pass rate (demo)" icon={CheckCircle2} tone="green"/>
-   <Stat title="Failed products" value={(summary?.failed??186).toLocaleString()} sub="Requires quality review" icon={AlertTriangle} tone="red"/>
-   <Stat title="Critical defects" value={summary?.critical_defects??24} sub="Supervisor attention required" icon={Activity} tone="amber"/>
-  </div>
-  <div className="grid gap-5 xl:grid-cols-3">
-   <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm xl:col-span-2"><div className="flex justify-between"><div><h2 className="font-semibold text-slate-900">Inspection activity</h2><p className="text-xs text-slate-500">Weekly inspection and defect volume · demo data</p></div><Badge>Last 7 days</Badge></div><div className="mt-5 h-64"><ResponsiveContainer width="100%" height="100%"><AreaChart data={chartData}><defs><linearGradient id="inspections" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor="#2563eb" stopOpacity={.22}/><stop offset="95%" stopColor="#2563eb" stopOpacity={0}/></linearGradient></defs><CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e8edf4"/><XAxis dataKey="day" axisLine={false} tickLine={false}/><YAxis axisLine={false} tickLine={false}/><Tooltip/><Area type="monotone" dataKey="inspections" stroke="#2563eb" fill="url(#inspections)" strokeWidth={2.5}/><Area type="monotone" dataKey="defects" stroke="#f59e0b" fill="none" strokeWidth={2}/></AreaChart></ResponsiveContainer></div></div>
-   <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"><h2 className="font-semibold">Quality distribution</h2><p className="text-xs text-slate-500">Sample category defect counts</p><div className="mt-5 h-64"><ResponsiveContainer width="100%" height="100%"><BarChart data={[{name:'Bottle',n:12},{name:'Cable',n:19},{name:'Nut',n:8},{name:'Screw',n:15},{name:'Tile',n:6}]}><CartesianGrid strokeDasharray="3 3" vertical={false}/><XAxis dataKey="name" axisLine={false} tickLine={false}/><YAxis axisLine={false} tickLine={false}/><Tooltip/><Bar dataKey="n" fill="#0f766e" radius={[5,5,0,0]}/></BarChart></ResponsiveContainer></div></div>
-  </div>
-  <div className="rounded-xl border border-slate-200 bg-white shadow-sm"><div className="flex items-center justify-between border-b border-slate-100 px-5 py-4"><div><h2 className="font-semibold">Recent inspections</h2><p className="text-xs text-slate-500">Latest recorded quality checks</p></div><button className="text-sm font-semibold text-blue-700" onClick={()=>window.dispatchEvent(new CustomEvent('navigate',{detail:'Inspection History'}))}>View all</button></div><Table rows={rows}/></div>
- </div>
-}
-function Table({rows}) { return <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500"><tr>{['Inspection ID','Product','Category','Result','Severity','Time'].map(x=><th className="px-5 py-3 font-semibold" key={x}>{x}</th>)}</tr></thead><tbody>{rows.map((r,i)=><tr key={r.id||i} className="border-t border-slate-100"><td className="px-5 py-4 font-semibold text-slate-700">{r.id}</td><td className="px-5 py-4">{r.product}</td><td className="px-5 py-4 capitalize">{r.category?.replace('_',' ')}</td><td className="px-5 py-4"><Badge tone={r.result==='Passed'?'green':r.result==='Rejected'?'red':'amber'}>{r.result}</Badge></td><td className="px-5 py-4"><Badge tone={r.severity==='Critical'?'red':r.severity==='High'?'amber':'slate'}>{r.severity}</Badge></td><td className="px-5 py-4 text-slate-500">{r.time}</td></tr>)}</tbody></table></div> }
-function Products({products,setProducts}) {
- const [form,setForm]=useState({code:'',name:'',category:'Bottle',batch:''})
- function add(e){e.preventDefault();if(!form.code||!form.name)return;setProducts(p=>[...p,form]);setForm({code:'',name:'',category:'Bottle',batch:''})}
- return <div className="space-y-5"><PageTitle title="Product management" desc="Maintain product identifiers, categories and production batches."/><form onSubmit={add} className="grid gap-3 rounded-xl border bg-white p-5 sm:grid-cols-4"><input className="rounded-lg border p-2.5 text-sm" placeholder="Product code" value={form.code} onChange={e=>setForm({...form,code:e.target.value})}/><input className="rounded-lg border p-2.5 text-sm" placeholder="Product name" value={form.name} onChange={e=>setForm({...form,name:e.target.value})}/><select className="rounded-lg border p-2.5 text-sm" value={form.category} onChange={e=>setForm({...form,category:e.target.value})}>{['Bottle','Cable','Capsule','Carpet','Grid','Hazelnut','Leather','Metal Nut','Pill','Screw','Tile','Toothbrush','Transistor','Wood','Zipper'].map(x=><option>{x}</option>)}</select><div className="flex gap-2"><input className="min-w-0 flex-1 rounded-lg border p-2.5 text-sm" placeholder="Batch no." value={form.batch} onChange={e=>setForm({...form,batch:e.target.value})}/><button className="rounded-lg bg-blue-700 px-4 text-sm font-semibold text-white">Add</button></div></form><div className="rounded-xl border bg-white"><div className="border-b p-5 font-semibold">Registered products <Badge>{products.length}</Badge></div><div className="divide-y">{products.map(p=><div className="flex flex-wrap items-center justify-between gap-3 p-4" key={p.code}><div><div className="font-semibold">{p.name}</div><div className="text-xs text-slate-500">{p.code} · {p.category} · Batch {p.batch||'—'}</div></div><button onClick={()=>setProducts(all=>all.filter(x=>x.code!==p.code))} className="text-sm text-rose-600">Remove</button></div>)}</div></div></div>
-}
-function PageTitle({title,desc}) { return <div><p className="text-sm text-slate-500">VisionInspect AI / Workspace</p><h1 className="mt-1 text-2xl font-bold">{title}</h1><p className="mt-1 text-sm text-slate-500">{desc}</p></div> }
-function Inspection() {
- const [file,setFile]=useState(null),[category,setCategory]=useState('metal_nut'),[result,setResult]=useState(null),[busy,setBusy]=useState(false)
- async function submit(e){e.preventDefault();if(!file)return;setBusy(true);setResult(null);const fd=new FormData();fd.append('file',file);fd.append('category',category);try{const {data}=await api.post('/api/inspections/upload',fd);setResult(data)}catch(err){setResult({status:'api_unavailable',message:err.response?.data?.detail||'Backend is not reachable. Start FastAPI and try again.'})}finally{setBusy(false)}}
- return <div className="space-y-5"><PageTitle title="New inspection" desc="Upload a product image and prepare it for AI inspection."/><div className="grid gap-5 lg:grid-cols-5"><form onSubmit={submit} className="space-y-4 rounded-xl border bg-white p-5 lg:col-span-3"><label className="block text-sm font-semibold">Product category<select className="mt-2 w-full rounded-lg border p-3 font-normal" value={category} onChange={e=>setCategory(e.target.value)}>{['bottle','cable','capsule','carpet','grid','hazelnut','leather','metal_nut','pill','screw','tile','toothbrush','transistor','wood','zipper'].map(x=><option value={x}>{x.replace('_',' ')}</option>)}</select></label><label className="flex min-h-56 cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-blue-200 bg-blue-50/50 p-6 text-center"><UploadCloud className="text-blue-700" size={34}/><span className="mt-3 font-semibold">Choose a product image</span><span className="mt-1 text-xs text-slate-500">JPG, JPEG or PNG · max 10 MB</span><input type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" className="hidden" onChange={e=>{setFile(e.target.files?.[0]||null);setResult(null)}}/></label>{file&&<div className="flex items-center gap-2 text-sm text-slate-600"><ImageIcon size={17}/>{file.name}</div>}<button disabled={!file||busy} className="w-full rounded-lg bg-blue-700 px-4 py-3 font-semibold text-white disabled:opacity-50">{busy?'Uploading…':'Upload for inspection'}</button></form><div className="rounded-xl border bg-white p-5"><h3 className="font-semibold">AI inspection status</h3><div className="mt-4 rounded-lg bg-amber-50 p-4 text-sm text-amber-800"><strong>AI integration pending</strong><p className="mt-1 text-xs">This build stores the image and prepares the inspection request. PatchCore and U-Net inference will be connected later.</p></div>{result&&<div className="mt-4 rounded-lg border p-4 text-sm"><div className="font-semibold">Upload response</div><Badge tone={result.status==='pending_ai_integration'?'amber':'blue'}>{result.status}</Badge><p className="mt-2 text-slate-600">{result.message}</p></div>}</div></div></div>
-}
-function GenericPage({page}) {
- const content={
- 'Inspection History':['Inspection history','Search and review previously submitted inspections.','Inspection records will appear here when the database-backed inspection workflow is enabled.'],
- 'Defect Management':['Defect management','Review defect classifications, severity and resolution status.','Defect records will be populated by the AI inspection pipeline later.'],
- 'Quality Control':['Quality control','Review product decisions, approvals and reinspection workflows.','Manual approval, rejection and override workflows are planned for this module.'],
- 'Analytics & Reports':['Analytics & reports','Explore quality trends and export manufacturing reports.','Charts on the dashboard currently use labelled demo data. PDF and CSV export will be added in a later phase.'],
- 'User Management':['User management','Manage administrator, supervisor and quality engineer access.','Real JWT authentication and role-based permissions are not enabled yet.'],
- 'Notifications':['Notifications','Critical defect alerts and pending review notifications.','Notifications will be generated from inspection and approval events.'],
- 'Settings':['Settings','Configure application preferences and system integrations.','Database, model service and deployment settings will be configured here.']
- }
- const [title,desc,note]=content[page]||content.Settings
- return <div className="space-y-5"><PageTitle title={title} desc={desc}/><div className="rounded-xl border bg-white p-8"><div className="mx-auto max-w-lg text-center"><div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 text-blue-700"><SlidersHorizontal size={26}/></div><h2 className="mt-4 text-lg font-semibold">Module workspace created</h2><p className="mt-2 text-sm leading-6 text-slate-500">{note}</p><Badge tone="amber">Development module</Badge></div></div></div>
-}
-function InspectionHistory() {
- const [rows,setRows]=useState(null),[err,setErr]=useState(null),[q,setQ]=useState('')
- useEffect(()=>{api.get('/api/inspections').then(r=>setRows(r.data)).catch(()=>setErr('Could not load inspection history. Is the backend running?'))},[])
- const filtered=(rows||[]).filter(r=>!q||`${r.inspection_code||''} ${r.category||''} ${r.status||''} ${r.decision||''}`.toLowerCase().includes(q.toLowerCase()))
- return <div className="space-y-5"><PageTitle title="Inspection history" desc="Search and review previously submitted inspections."/>
-  <div className="flex flex-wrap items-center justify-between gap-3"><input value={q} onChange={e=>setQ(e.target.value)} placeholder="Search ID, category, status…" className="w-full max-w-xs rounded-lg border p-2.5 text-sm"/><button onClick={()=>window.dispatchEvent(new CustomEvent('navigate',{detail:'New Inspection'}))} className="rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white">New inspection</button></div>
-  <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
-   {err?<div className="p-8 text-center text-sm text-rose-600">{err}</div>:rows===null?<div className="p-8 text-center text-sm text-slate-500">Loading…</div>:filtered.length===0?<div className="p-8 text-center text-sm text-slate-500">{rows.length===0?'No inspections recorded yet. Submitted inspections will appear here.':'No matching records.'}</div>:<div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500"><tr>{['Inspection ID','Category','Status','Decision','Anomaly score','Time'].map(x=><th className="px-5 py-3 font-semibold" key={x}>{x}</th>)}</tr></thead><tbody>{filtered.map(r=><tr key={r.id||r.inspection_code} className="border-t border-slate-100"><td className="px-5 py-4 font-semibold text-slate-700">{r.inspection_code||r.id}</td><td className="px-5 py-4 capitalize">{(r.category||'').replace('_',' ')}</td><td className="px-5 py-4"><Badge tone={r.status==='completed'?'green':'slate'}>{r.status||'—'}</Badge></td><td className="px-5 py-4"><Badge tone={r.decision==='threshold_not_configured'?'amber':'slate'}>{r.decision||'—'}</Badge></td><td className="px-5 py-4 tabular-nums text-slate-600">{r.anomaly_score==null?'—':Number(r.anomaly_score).toFixed(3)}</td><td className="px-5 py-4 text-slate-500">{r.created_at?new Date(r.created_at).toLocaleString():'—'}</td></tr>)}</tbody></table></div>}
-  </div></div>
-}
+const cats=['bottle','metal_nut','hazelnut','carpet','toothbrush','leather','wood'];
+const pretty=s=>(s||'').replaceAll('_',' ').replace(/\b\w/g,c=>c.toUpperCase());
+
+const PIPELINES=[
+ {id:'unet',label:'U-Net Segmentation',short:'Segment',summary:'Mask, heatmap and overlay',description:'Pixel-level defect mask, heatmap and overlay',icon:ImageIcon,availability:'unet_available'},
+ {id:'patchcore',label:'PatchCore Anomaly',short:'Anomaly',summary:'Normal-only anomaly detection',description:'Normal-only anomaly detection and localization',icon:Activity,availability:'patchcore_available'},
+ {id:'classifier',label:'Defect Classification',short:'Classify',summary:'Category + defect prediction',description:'ResNet18 semantic defect-type classification',icon:Boxes,availability:'classifier_available'},
+];
+
 export default function App(){
- const [page,setPage]=useState('Dashboard'),[mobile,setMobile]=useState(false),[summary,setSummary]=useState(null),[products,setProducts]=useState(initialProducts),[apiStatus,setApiStatus]=useState('Checking')
- useEffect(()=>{api.get('/api/dashboard/summary').then(r=>{setSummary(r.data);setApiStatus('Connected')}).catch(()=>setApiStatus('Offline'))},[])
- useEffect(()=>{const fn=e=>setPage(e.detail);window.addEventListener('navigate',fn);return()=>window.removeEventListener('navigate',fn)},[])
- const Icon=nav.find(x=>x[0]===page)?.[1]||LayoutDashboard
- return <div className="min-h-screen bg-[#f4f7fb] text-slate-800"><aside className={`fixed inset-y-0 left-0 z-30 flex w-64 flex-col bg-[#10243e] text-white transition-transform lg:translate-x-0 ${mobile?'translate-x-0':'-translate-x-full'}`}><div className="flex h-20 items-center gap-3 border-b border-white/10 px-5"><div className="rounded-xl bg-blue-500 p-2"><Factory size={22}/></div><div><div className="font-bold tracking-wide">VisionInspect <span className="text-blue-300">AI</span></div><div className="text-[10px] uppercase tracking-[.2em] text-slate-400">Quality intelligence</div></div><button className="ml-auto lg:hidden" onClick={()=>setMobile(false)}><X/></button></div><div className="px-4 pt-6 text-[10px] font-bold uppercase tracking-[.18em] text-slate-400">Workspace</div><nav className="mt-2 flex-1 space-y-1 overflow-y-auto px-3">{nav.map(([name,I])=><button key={name} onClick={()=>{setPage(name);setMobile(false)}} className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-[13px] transition ${page===name?'bg-blue-600 text-white shadow-lg shadow-blue-950/30':'text-slate-300 hover:bg-white/10 hover:text-white'}`}><I size={17}/>{name}{name==='Notifications'&&<span className="ml-auto rounded-full bg-rose-500 px-1.5 py-0.5 text-[10px]">3</span>}</button>)}</nav><div className="m-3 rounded-xl border border-white/10 bg-white/5 p-3"><div className="flex items-center gap-2 text-xs font-semibold"><span className={`h-2 w-2 rounded-full ${apiStatus==='Connected'?'bg-emerald-400':'bg-amber-400'}`}/>API {apiStatus}</div><div className="mt-1 text-[10px] text-slate-400">Model service: integration pending</div></div><div className="border-t border-white/10 p-4"><div className="flex items-center gap-3"><div className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-500 text-sm font-bold">QE</div><div className="min-w-0"><div className="text-xs font-semibold">Quality Engineer</div><div className="text-[10px] text-slate-400">Demo workspace</div></div><LogOut className="ml-auto text-slate-400" size={16}/></div></div></aside><main className="min-h-screen lg:pl-64"><header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-slate-200 bg-white/90 px-4 backdrop-blur sm:px-7"><div className="flex items-center gap-3"><button className="lg:hidden" onClick={()=>setMobile(true)}><Menu/></button><div className="hidden text-sm text-slate-400 sm:block">Manufacturing / <span className="font-semibold text-slate-700">{page}</span></div><div className="font-semibold sm:hidden">{page}</div></div><div className="flex items-center gap-3"><div className="hidden items-center gap-2 rounded-lg bg-slate-100 px-3 py-2 text-xs text-slate-500 md:flex"><Search size={14}/> Search workspace</div><button className="relative rounded-lg p-2 text-slate-500 hover:bg-slate-100"><Bell size={19}/><span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-rose-500"/></button><div className="hidden h-8 w-8 items-center justify-center rounded-full bg-blue-100 text-xs font-bold text-blue-700 sm:flex">QE</div></div></header><div className="mx-auto max-w-[1500px] p-4 sm:p-7">{page==='Dashboard'?<Dashboard summary={summary}/>:page==='Products'?<Products products={products} setProducts={setProducts}/>:page==='New Inspection'?<Inspection/>:page==='Inspection History'?<InspectionHistory/>:<GenericPage page={page}/>}<footer className="mt-10 border-t border-slate-200 py-5 text-center text-xs text-slate-400">VisionInspect AI · Manufacturing quality inspection platform · Development build</footer></div></main></div>
+ const[token,setToken]=useState(localStorage.getItem('vi_token'));
+ const[user,setUser]=useState(null);
+ const[page,setPage]=useState('overview');
+ const[health,setHealth]=useState('checking');
+ const[stats,setStats]=useState(null);
+ const[history,setHistory]=useState([]);
+ const[models,setModels]=useState(null);
+ const[trends,setTrends]=useState([]);
+ const[error,setError]=useState('');
+ const[result,setResult]=useState(null);
+ const[busy,setBusy]=useState(false);
+ const[authMode,setAuthMode]=useState('login');
+ const[search,setSearch]=useState('');
+ const[batchResults,setBatchResults]=useState([]);
+ const[users,setUsers]=useState([]);
+ const[files,setFiles]=useState([]);
+ const[previews,setPreviews]=useState([]);
+ const[progress,setProgress]=useState('');
+ const[activeModel,setActiveModel]=useState('unet');
+ const[category,setCategory]=useState('bottle');
+
+ async function load(){
+  try{
+   const[h,s,i,m,t,me]=await Promise.all([api.get('/health'),api.get('/analytics/overview'),api.get('/inspections'),api.get('/models'),api.get('/analytics/trends'),api.get('/auth/me')]);
+   setHealth('online');setStats(s.data);setHistory(i.data);setModels(m.data);setTrends(t.data);setUser(me.data);setError('');
+  }catch(e){
+   setHealth('offline');setError(e.response?.data?.detail||e.message||'Unable to connect to the API');
+  }
+ }
+
+ useEffect(()=>{if(token)load();else setHealth('offline')},[token]);
+ useEffect(()=>()=>{previews.forEach(p=>URL.revokeObjectURL(p.url))},[previews]);
+ useEffect(()=>{
+  if(token&&page==='users'&&user?.role==='admin')api.get('/users').then(r=>setUsers(r.data)).catch(e=>setError(e.response?.data?.detail||'Unable to load users'));
+ },[token,page,user?.role]);
+
+ async function changeRole(id,role){
+  try{await api.patch(`/users/${id}/role`,{role});const r=await api.get('/users');setUsers(r.data)}
+  catch(e){setError(e.response?.data?.detail||'Unable to update role')}
+ }
+
+ async function authenticate(e){
+  e.preventDefault();setBusy(true);setError('');
+  try{
+   if(authMode==='register'){
+    await api.post('/auth/register',{email:e.target.email.value,full_name:e.target.full_name.value,password:e.target.password.value});
+    setAuthMode('login');setError('Account created. Sign in with your credentials.');
+   }else{
+    const f=new URLSearchParams();f.append('username',e.target.email.value);f.append('password',e.target.password.value);
+    const r=await api.post('/auth/login',f);localStorage.setItem('vi_token',r.data.access_token);setToken(r.data.access_token);
+   }
+  }catch(x){setError(x.response?.data?.detail||'Authentication failed')}
+  finally{setBusy(false)}
+ }
+
+ function pickFiles(e){
+  const selected=Array.from(e.target.files||[]);
+  setFiles(selected);
+  setPreviews(selected.map(f=>({name:f.name,url:URL.createObjectURL(f)})));
+  setResult(null);setBatchResults([]);setProgress('');setError('');
+  e.target.value='';
+ }
+ function clearFiles(){setFiles([]);setPreviews([]);setResult(null);setBatchResults([]);setError('')}
+
+ function choosePipeline(id){
+  if(id===activeModel)return;
+  setActiveModel(id);setResult(null);setBatchResults([]);setError('');
+ }
+
+ function openPipeline(id){
+  setActiveModel(id);setResult(null);setBatchResults([]);setError('');setPage('inspect');
+ }
+
+ async function inspect(e){
+  e.preventDefault();
+  if(!files.length){setError('Select at least one image first.');return}
+  setBusy(true);setError('');setResult(null);setBatchResults([]);
+  const outputs=[];
+  try{
+   for(let i=0;i<files.length;i++){
+    setProgress(files.length>1?`Inspecting image ${i+1} of ${files.length}...`:'Running inference...');
+    const f=new FormData();if(activeModel!=='classifier')f.append('category',category);f.append('model_name',activeModel);f.append('file',files[i]);
+    const r=await api.post('/inspections',f);
+    outputs.push(r.data);setBatchResults([...outputs]);if(files.length===1)setResult(r.data);
+   }
+   setProgress('');load();
+  }catch(x){setError(x.response?.data?.detail||x.message||'Inspection failed')}
+  finally{setProgress('');setBusy(false)}
+ }
+
+ function logout(){localStorage.removeItem('vi_token');setToken(null);setUser(null)}
+
+ async function openProtected(path){
+  try{
+   const r=await api.get(path,{responseType:'blob'});const u=URL.createObjectURL(r.data);
+   const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener';a.click();
+   setTimeout(()=>URL.revokeObjectURL(u),60000);
+  }catch(e){setError(e.response?.data?.detail||'Could not open file')}
+ }
+
+ const selectedModelInfo=models?.categories?.find(m=>m.category===category);
+ const activePipeline=PIPELINES.find(p=>p.id===activeModel)||PIPELINES[0];
+ const classifierInfo=models?.classifier;
+ const classifierReady=!!classifierInfo?.available;
+ function pipelineStatus(id){
+  if(id==='classifier'){
+   if(!models)return{ok:false,text:'Checking...'};
+   return classifierReady?{ok:true,text:`${classifierInfo?.num_classes||0} classes ready`}:{ok:false,text:'Not configured'};
+  }
+  const key=PIPELINES.find(p=>p.id===id)?.availability;
+  if(!selectedModelInfo)return{ok:false,text:'Checking...'};
+  const ok=!!selectedModelInfo[key];
+  return{ok,text:ok?'Ready':'Missing checkpoint'};
+ }
+ function overallStatus(id){
+  if(id==='classifier'){
+   if(!models)return{ok:false,text:'Checking...'};
+   return classifierReady?{ok:true,text:`${classifierInfo?.num_classes||0} classes ready`}:{ok:false,text:'Not configured'};
+  }
+  const key=PIPELINES.find(p=>p.id===id)?.availability;
+  const total=models?.categories?.length||0;
+  const available=models?.categories?.filter(m=>m[key]).length||0;
+  return{ok:total>0&&available===total,text:total?`${available}/${total} categories ready`:'Checking...'};
+ }
+
+ const filtered=useMemo(()=>history.filter(x=>[x.filename,x.category,x.model,x.inspection_result,x.qc_decision].join(' ').toLowerCase().includes(search.toLowerCase())),[history,search]);
+ const shownResults=batchResults.length?batchResults:(result?[result]:[]);
+ const totalInspections=Number(stats?.total_inspections||0);
+ const acceptedCount=Number(stats?.pass_count||0);
+ const attentionCount=Number(stats?.review_count||0)+Number(stats?.rework_count||0);
+ const rejectedCount=Number(stats?.reject_count||0);
+ const passRate=totalInspections?Math.round(acceptedCount*100/totalInspections):0;
+ const attentionShare=totalInspections?Math.round(attentionCount*100/totalInspections):0;
+ const rejectShare=totalInspections?Math.round(rejectedCount*100/totalInspections):0;
+ const categoryCounts=Object.fromEntries((stats?.by_category||[]).map(x=>[x.category,Number(x.count||0)]));
+ const maxCategoryCount=Math.max(1,...cats.map(c=>categoryCounts[c]||0));
+ const latestTrend=trends[trends.length-1]||null;
+ const trendMax=Math.max(1,...trends.map(t=>Math.max(Number(t.inspections||0),Number(t.defects||0))));
+ const readyPipelineCount=PIPELINES.filter(p=>overallStatus(p.id).ok).length;
+
+ if(!token)return (
+  <div className="auth-shell">
+   <div className="auth-art">
+    <div className="auth-brand"><div className="brandmark">VI</div><span>VISIONINSPECT <b>AI</b></span></div>
+    <div className="auth-copy">
+     <span className="kicker">INDUSTRIAL QUALITY INTELLIGENCE</span>
+     <h1>Precision inspection.<br/><em>Confident decisions.</em></h1>
+     <p>AI-powered visual quality control for modern manufacturing operations.</p>
+     <div className="auth-points">
+      <span><ShieldCheck/> Secure role-based access</span>
+      <span><Activity/> AI-assisted defect analysis</span>
+      <span><ChartNoAxesCombined/> Production quality insights</span>
+     </div>
+    </div>
+    <div className="auth-foot">VISIONINSPECT AI - RESEARCH PROTOTYPE</div>
+   </div>
+   <div className="auth-panel">
+    <form className="auth-card" onSubmit={authenticate}>
+     <span className="kicker">WELCOME TO VISIONINSPECT</span>
+     <h2>{authMode==='login'?'Sign in to your workspace':'Create your account'}</h2>
+     <p>Access inspections, reports and quality analytics.</p>
+     {authMode==='register'&&<label>Full name<input name="full_name" placeholder="Your full name" required/></label>}
+     <label>Work email<input name="email" type="email" placeholder="name@company.com" required/></label>
+     <label>Password<input name="password" type="password" placeholder="At least 8 characters" minLength="8" required/></label>
+     <button className="primary full" disabled={busy}>{busy?'Please wait...':authMode==='login'?'Sign in securely':'Create account'}</button>
+     {error&&<div className="notice">{error}</div>}
+     <div className="auth-switch">
+      {authMode==='login'?<>New to VisionInspect? <button type="button" onClick={()=>{setAuthMode('register');setError('')}}>Create account</button></>:<>Already registered? <button type="button" onClick={()=>{setAuthMode('login');setError('')}}>Sign in</button></>}
+     </div>
+     <small>First registered account receives administrator access. Subsequent public registrations receive engineer access.</small>
+    </form>
+   </div>
+  </div>
+ );
+
+ const nav=[['overview','Overview',LayoutDashboard],['inspect','New inspection',Upload],['history','Inspection history',ClipboardList],['models','AI model registry',Boxes],['analytics','Quality analytics',ChartNoAxesCombined],['users','User management',Users]];
+ const pageTitles={overview:'Operations overview',inspect:'New inspection',history:'Inspection history',models:'AI model registry',analytics:'Quality analytics',users:'User management'};
+ const pageSubtitles={overview:'Monitor inspection throughput, quality outcomes and model readiness.',inspect:'Run U-Net, PatchCore or ResNet18 classification on product images.',history:'Search, audit and export every recorded inspection.',models:'Check which trained artifacts are loaded and ready for inference.',analytics:'Explore KPIs, inspection trends, defect mix, category performance and model statistics.',users:'Manage workspace access, roles and team permissions.'};
+
+ return (
+  <div className="app-shell">
+   <aside className="sidebar">
+    <div className="brand"><div className="brandmark">VI</div><div><b>VisionInspect <i>AI</i></b><small>QUALITY INTELLIGENCE</small></div></div>
+    <div className="workspace"><span className="workspace-icon">M</span><div><b>Manufacturing</b><small>Quality workspace</small></div></div>
+    <div className="nav-label">WORKSPACE</div>
+    <nav>{nav.filter(([id])=>id!=='users'||user?.role==='admin').map(([id,label,Icon])=><button className={page===id?'active':''} onClick={()=>setPage(id)} key={id}><Icon size={17}/><span>{label}</span>{id==='inspect'&&<b className="nav-plus">+</b>}</button>)}</nav>
+    <div className="sidebar-bottom">
+     <div className="system-status"><span className={'pulse '+health}></span><div><b>System {health==='online'?'operational':health}</b><small>API connection</small></div></div>
+     <div className="profile"><div className="avatar">{(user?.full_name||'U').slice(0,1).toUpperCase()}</div><div className="profile-info"><b>{user?.full_name||'User'}</b><small>{pretty(user?.role||'engineer')}</small></div><button title="Sign out" onClick={logout}><LogOut size={16}/></button></div>
+    </div>
+   </aside>
+   <main className="main">
+    <header className="topbar">
+     <div className="topbar-title"><div className="breadcrumbs">Workspace <span>/</span> {pretty(page)}</div><h1>{pageTitles[page]}</h1><p>{pageSubtitles[page]}</p></div>
+     <div className="top-actions"><div className="live-pill"><span className={'pulse '+health}></span>{health==='online'?'All systems live':'API offline'}</div><button className="icon-button" onClick={load} title="Refresh data"><RefreshCw size={17}/></button><div className="top-avatar">{(user?.full_name||'U').slice(0,1).toUpperCase()}</div></div>
+    </header>
+    {error&&<div className="error-banner"><AlertTriangle size={17}/><span>{error}</span><button onClick={()=>setError('')} aria-label="Dismiss error">x</button></div>}
+
+    {page==='overview'&&<>
+     <div className="hero-band">
+      <div className="hero-copy">
+       <span className="hero-kicker"><span className="pulse online"/> Operations brief / {new Date().toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'})}</span>
+       <h2>Good {new Date().getHours()<12?'morning':new Date().getHours()<18?'afternoon':'evening'}, {user?.full_name?.split(' ')[0]||'there'}.</h2>
+       <p>{totalInspections?`${passRate}% of recorded inspections passed quality checks. ${attentionCount} record${attentionCount===1?'':'s'} currently need attention or review.`:'No inspections recorded yet. Open a model workspace and run your first image to populate the quality dashboard.'}</p>
+       <div className="hero-actions"><button className="primary" onClick={()=>setPage('inspect')}><Upload size={16}/> Start inspection</button><button className="hero-link" onClick={()=>setPage('models')}>View model health <ArrowUpRight size={15}/></button></div>
+      </div>
+      <div className="hero-stats">
+       <div><small>Pass rate</small><b>{passRate}%</b></div>
+       <div><small>Needs attention</small><b>{attentionCount}</b></div>
+       <div><small>Models ready</small><b>{readyPipelineCount}/3</b></div>
+      </div>
+     </div>
+     <div className="metric-grid">
+      {[
+       ['Total inspections',totalInspections,ClipboardList,'All recorded inspections',null],
+       ['Accepted products',acceptedCount,CheckCircle2,`${passRate}% pass rate`,passRate],
+       ['Needs attention',attentionCount,AlertTriangle,'Review or rework',attentionShare],
+       ['Rejected products',rejectedCount,ShieldCheck,'Failed quality checks',rejectShare],
+      ].map(([label,val,Icon,sub,pct],i)=><div className={'metric-card metric-'+['blue','green','amber','red'][i]} key={label}><div className="metric-top"><span>{label}</span><div className={'metric-icon tone-'+i}><Icon size={18}/></div></div><div className="metric-value-row"><strong>{val}</strong>{pct!=null&&<span className="metric-share">{pct}%</span>}</div><small>{sub}</small><div className="metric-bar"><i style={{width:`${pct==null?100:Math.max(val>0?6:0,pct)}%`}}/></div></div>)}
+     </div>
+     <div className="dashboard-grid">
+      <section className="surface chart-surface">
+       <div className="section-head"><div><h3>Inspection activity</h3><p>Daily inspection volume and defect findings</p></div><span className="subtle-tag">RECENT ACTIVITY</span></div>
+       {trends.length>1?<div className="chart"><ResponsiveContainer width="100%" height="100%"><AreaChart data={trends} margin={{top:8,right:8,left:-14,bottom:0}}><defs><linearGradient id="inspectionFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#2f4bff" stopOpacity={.22}/><stop offset="100%" stopColor="#2f4bff" stopOpacity={0}/></linearGradient></defs><CartesianGrid strokeDasharray="3 5" vertical={false} stroke="#e9ecf2"/><XAxis dataKey="date" tick={{fontSize:10,fill:'#7b8193'}} axisLine={false} tickLine={false}/><YAxis tick={{fontSize:10,fill:'#7b8193'}} axisLine={false} tickLine={false} allowDecimals={false}/><Tooltip contentStyle={{borderRadius:12,border:'1px solid #e6e8ef',boxShadow:'0 14px 32px rgba(16,24,40,.12)',fontSize:12}} cursor={{stroke:'#dfe4f4'}}/><Area type="monotone" dataKey="inspections" name="Inspections" stroke="#2f4bff" fill="url(#inspectionFill)" strokeWidth={2.5} dot={{r:3,fill:'#2f4bff',stroke:'#fff',strokeWidth:2}} activeDot={{r:5}}/><Area type="monotone" dataKey="defects" name="Defect / review" stroke="#ff6b2c" fill="transparent" strokeWidth={2.2} dot={{r:3,fill:'#ff6b2c',stroke:'#fff',strokeWidth:2}} activeDot={{r:5}}/></AreaChart></ResponsiveContainer></div>:<div className="chart-snapshot">
+        <div className="snapshot-hero"><span>Latest recorded day</span><b>{latestTrend?.date?new Date(latestTrend.date+'T00:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'}):'No data yet'}</b><small>{latestTrend?'A single active day is recorded. The trend line appears once inspections span multiple dates.':'Run your first inspection to populate activity.'}</small></div>
+        <div className="snapshot-meters">
+         <div className="snapshot-meter"><div><span>Inspections</span><b>{latestTrend?.inspections||0}</b></div><div className="snap-track"><i style={{width:`${latestTrend&&latestTrend.inspections?Math.max(6,latestTrend.inspections/trendMax*100):0}%`}}/></div></div>
+         <div className="snapshot-meter orange"><div><span>Defect / review findings</span><b>{latestTrend?.defects||0}</b></div><div className="snap-track"><i style={{width:`${latestTrend&&latestTrend.defects?Math.max(6,latestTrend.defects/trendMax*100):0}%`}}/></div></div>
+        </div>
+       </div>}
+       <div className="chart-legend"><span><i className="legend-teal"/> Inspections</span><span><i className="legend-amber"/> Defect / review findings</span></div>
+      </section>
+      <section className="surface category-surface">
+       <div className="section-head"><div><h3>Product categories</h3><p>Inspection volume by enabled category</p></div><Boxes size={18}/></div>
+       <div className="category-list">{cats.map((c,i)=>{const count=categoryCounts[c]||0;return <div className="category-row" key={c}><span className="category-index">0{i+1}</span><div className="category-info"><div className="category-top"><span>{pretty(c)}</span><b>{count} <small>run{count===1?'':'s'}</small></b></div><div className="category-bar"><i style={{width:`${count?Math.max(6,count/maxCategoryCount*100):0}%`}}/></div></div></div>})}</div>
+      </section>
+     </div>
+     <section className="surface">
+      <div className="section-head"><div><h3>Model workspaces</h3><p>Dedicated workspaces for each independent AI pipeline</p></div><span className="subtle-tag">3 PIPELINES</span></div>
+      <div className="pipeline-cards">
+       {PIPELINES.map(p=>{const Icon=p.icon;const st=overallStatus(p.id);return <button className="pipeline-card" key={p.id} onClick={()=>openPipeline(p.id)}><div className="pipeline-card-top"><span className="pipeline-card-icon"><Icon size={20}/></span><span className="pipeline-card-arrow"><ArrowUpRight size={16}/></span></div><b>{p.label}</b><small>{p.description}</small><em className={st.ok?'tab-status ok':'tab-status missing'}>{st.text}</em></button>})}
+      </div>
+     </section>
+     <section className="surface"><div className="section-head"><div><h3>Recent inspections</h3><p>Latest quality inspection records</p></div><button className="text-action" onClick={()=>setPage('history')}>View all inspections <ArrowUpRight size={15}/></button></div><History rows={history.slice(0,6)}/></section>
+    </>}
+
+    {page==='inspect'&&<>
+     <div className="page-intro"><div><h2>Choose an inspection pipeline</h2><p>Each pipeline is an independent model workspace. Select a tab, pick a product category and upload images.</p></div></div>
+     <div className="pipeline-tabs" role="tablist" aria-label="Inspection pipelines">
+      {PIPELINES.map(p=>{const Icon=p.icon;const st=pipelineStatus(p.id);return <button type="button" role="tab" aria-selected={activeModel===p.id} className={'pipeline-tab '+(activeModel===p.id?'active':'')} key={p.id} onClick={()=>choosePipeline(p.id)}><span className="pipeline-tab-icon"><Icon size={18}/></span><span className="pipeline-tab-copy"><b>{p.label}</b><small>{p.description}</small></span><em className={st.ok?'tab-status ok':'tab-status missing'}>{st.text}</em></button>})}
+     </div>
+     <div className="inspect-layout">
+      <section className="surface upload-surface">
+       <div className="section-head"><div><span className="kicker">IMAGE ACQUISITION</span><h3>{activePipeline.label} inspection</h3><p>{activeModel==='classifier'?'Upload a product image; the ResNet18 classifier automatically predicts its category and defect class.':'Upload one or multiple product images for AI-assisted analysis.'}</p></div><div className="upload-icon">{React.createElement(activePipeline.icon)}</div></div>
+       {activeModel==='classifier'&&!classifierReady?<div className="classifier-empty">
+        <div className="classifier-empty-icon"><Boxes size={26}/></div>
+        <h3>{models?'Defect classification pipeline is not configured':'Checking classifier availability...'}</h3>
+        <p>{models?<>The backend did not find a compatible ResNet18 classifier artifact. U-Net and PatchCore are still available; semantic defect names are never guessed when the classifier is unavailable.</>:'Reading the classifier registry from the backend.'}</p>
+        {classifierInfo?.error&&<div className="classifier-error">{classifierInfo.error}</div>}
+        <div className="classifier-steps"><span>01</span><div><b>Add classifier checkpoint</b><small>Place a ResNet18 checkpoint with fc.weight under trained_models/classifier.</small></div><span>02</span><div><b>Provide the label map</b><small>Embed class_to_idx in the checkpoint or add a labels JSON file.</small></div><span>03</span><div><b>Restart the backend</b><small>The model registry will mark this workspace ready automatically.</small></div></div>
+        <button className="primary" type="button" onClick={()=>choosePipeline('unet')}>Open U-Net segmentation tab</button>
+       </div>:<form className="inspection-form" onSubmit={inspect}>
+        <div className="form-row single-row">
+         {activeModel==='classifier'?<div className="active-model-box"><small>Prediction mode</small><b>Automatic classification</b><span>Category + defect predicted</span></div>:<label>Product category<select name="category" value={category} onChange={e=>setCategory(e.target.value)}>{cats.map(c=><option value={c} key={c}>{pretty(c)}</option>)}</select></label>}
+         <div className="active-model-box"><small>Active model</small><b>{activePipeline.label}</b><span>{activePipeline.summary}</span></div>
+        </div>
+        {activeModel==='classifier'&&classifierReady&&<div className="classifier-ready"><Boxes size={17}/><div><b>{classifierInfo.checkpoint_name}</b><span>{classifierInfo.num_classes} labeled classes / confidence threshold {Math.round(Number(classifierInfo.confidence_threshold)*100)}% / low-confidence results route to manual review</span></div></div>}
+        <label className={'file-drop '+(files.length?'has-files':'')}>
+         <input name="files" type="file" accept="image/png,image/jpeg,image/webp,image/bmp" multiple onChange={pickFiles}/>
+         <div className="file-drop-inner">
+          <div className="upload-cloud"><Upload size={22}/></div>
+          {files.length?<><b>{files.length} image{files.length>1?'s':''} selected</b><span>{files.map(f=>f.name).join(', ')}</span><small>Click to choose a different set of images.</small></>:<><b>Drop product images here or browse files</b><span>PNG, JPG, WEBP or BMP - Multiple files supported</span><small>Camera acquisition can be simulated by capturing an image with your device and selecting it here.</small></>}
+         </div>
+        </label>
+        {previews.length>0&&<div className="selected-files-head"><b>Selected images</b><button type="button" onClick={clearFiles}>Clear all</button></div>}
+        {previews.length>0&&<div className="upload-previews">{previews.map((p,i)=><figure key={p.url} className="upload-preview"><img src={p.url} alt={p.name}/><figcaption>{p.name}{shownResults[i]&&<span> - {pretty(shownResults[i].decision||shownResults[i].inspection_result)}</span>}</figcaption></figure>)}</div>}
+        <div className="form-footer"><div className="secure-note"><ShieldCheck size={16}/> Files are validated before processing</div><button className="primary" disabled={busy||!files.length}>{busy?<><span className="spinner"/> {progress||'Processing...'}</>:<><Activity size={16}/> Run inspection</>}</button></div>
+       </form>}
+       <div className="model-note"><b>Separate model pipelines</b><span>U-Net, PatchCore and the ResNet18 classifier run independently from their own trained artifacts. Classifier labels come from the checkpoint label map; low-confidence predictions are routed to manual review without inventing a semantic defect name.</span></div>
+      </section>
+      <section className="surface guidance">
+       {shownResults.length>0?<div className="results-stack">{shownResults.map((r,idx)=>{
+        const resultLabel=r.inspection_result||(Number(r.defect_area_percent)>0?'Defective':'Normal');
+        const defective=resultLabel==='Defective';
+        const classifier=r.model_id==='classifier';
+        const unet=r.model_id==='unet'||String(r.model||'').toLowerCase().includes('u-net');
+        const cls=r.classification||{};
+        const modelName=classifier?'Defect Classification':unet?'U-Net':'PatchCore';
+        const preview=previews[idx];
+        const conf=Number(cls.confidence??r.anomaly_score??0);
+        const threshold=Number(cls.confidence_threshold??0.6);
+        const predictedClass=cls.class_label?pretty(cls.class_label):null;
+        const predictedCategory=cls.uncertain?null:cls.predicted_category;
+        const candidate=cls.candidate_label?pretty(cls.candidate_label):null;
+        const topK=cls.top_k||[];
+        return <div className="result-card" key={r.id}>
+         <div className="result-head">
+          <div>
+           <div className="result-heading"><CheckCircle2 size={18}/><b>Inspection completed</b></div>
+           <h2 className={defective?'result-bad':'result-good'}>{resultLabel}</h2>
+           <p>{r.filename} / {pretty(r.category)} / {modelName} / {r.model_version}</p>
+          </div>
+          <button type="button" className="ghost-btn" onClick={()=>openProtected(`/reports/inspections/${r.id}.pdf`)}><FileText size={14}/> PDF report</button>
+         </div>
+         {classifier&&<div className="classification-panel">
+          <div className="classification-primary">
+           <span>Predicted class</span>
+           <b className={predictedClass?'':'condition-bad'}>{predictedClass||(cls.uncertain?'Uncertain - manual review':'Not available')}</b>
+           <small>{predictedClass?`Confidence ${(conf*100).toFixed(1)}%${cls.is_normal?' / normal class':' / defect class'}`:candidate?`Top candidate: ${candidate} (${(conf*100).toFixed(1)}%) / below ${(threshold*100).toFixed(0)}% confidence threshold`:`Confidence ${(conf*100).toFixed(1)}%`}</small>
+          </div>
+          {topK.length>0&&<div className="class-probs">
+           {topK.slice(0,5).map(item=><div className="class-prob-row" key={item.label}><span>{pretty(item.label)}</span><div className="prob-track"><i style={{width:`${Math.max(2,Number(item.probability)*100)}%`}}/></div><b>{(Number(item.probability)*100).toFixed(1)}%</b></div>)}
+          </div>}
+          {cls.note&&<p className="classifier-note">{cls.note}</p>}
+         </div>}
+         <div className={'result-gallery '+(classifier?'classifier-gallery':'')}>
+          {preview?<button type="button" className="result-thumb" onClick={()=>window.open(preview.url,'_blank','noopener')} title={preview.name}><img src={preview.url} alt={preview.name}/><span>Original image</span></button>:<AuthImage path={r.artifacts?.original} label="Original image"/>}
+          {!classifier&&(unet?<>
+           {r.artifacts?.mask&&<AuthImage path={r.artifacts.mask} label="Predicted segmentation mask" mask/>}
+           {r.artifacts?.heatmap&&<AuthImage path={r.artifacts.heatmap} label="Segmentation heatmap"/>}
+           {r.artifacts?.overlay&&<AuthImage path={r.artifacts.overlay} label="Overlay"/>}
+          </>:<>
+           {r.artifacts?.overlay&&<AuthImage path={r.artifacts.overlay} label="PatchCore analysis"/>}
+           {r.artifacts?.heatmap&&<AuthImage path={r.artifacts.heatmap} label="Anomaly heatmap"/>}
+           {r.artifacts?.mask&&<AuthImage path={r.artifacts.mask} label={defective?'Defect localization':'Defect localization - No defect detected'} mask/>}
+          </>)}
+         </div>
+         <div className="result-metrics">
+          {classifier?<>
+           <div><small>Classification result</small><b className={defective?'condition-bad':'condition-good'}>{resultLabel}</b></div>
+           <div><small>Predicted class</small><b>{predictedClass||'Uncertain'}</b></div>
+           <div><small>Confidence</small><b>{(conf*100).toFixed(1)}%</b></div>
+           <div><small>Predicted category</small><b>{predictedCategory?pretty(predictedCategory):'Uncertain'}</b></div>
+           <div><small>QC routing</small><b>{pretty(r.qc_decision)}</b></div>
+           <div><small>Inference time</small><b>{Math.round(Number(r.latency_ms||0))} ms</b></div>
+          </>:<>
+           <div><small>Inspection result</small><b className={defective?'condition-bad':'condition-good'}>{resultLabel}</b></div>
+           <div><small>{unet?'Max defect probability':'Anomaly score'}</small><b>{Number(r.anomaly_score).toFixed(4)}</b></div>
+           <div><small>Defect area</small><b>{Number(r.defect_area_percent).toFixed(2)}%</b></div>
+           <div><small>Severity</small><b>{pretty(r.severity)}</b></div>
+           <div><small>Inference time</small><b>{Math.round(Number(r.latency_ms||0))} ms</b></div>
+           <div><small>Regions found</small><b>{(r.regions||[]).length}</b></div>
+          </>}
+         </div>
+         <div className="artifact-actions">
+          {Object.entries(r.artifacts||{}).map(([k,v])=><button key={k} onClick={()=>openProtected(v)}>{pretty(k)}</button>)}
+          {r.qc_decision&&<span className={'decision decision-'+r.qc_decision}>QC routing: {pretty(r.qc_decision)}</span>}
+         </div>
+        </div>
+       })}</div>:<div className="result-placeholder"><div className="upload-cloud"><ImageIcon size={22}/></div><b>Your inspection result will appear here</b><span>Upload an image and run the selected pipeline to see the original image, mask, heatmap, overlay or classifier class probabilities.</span></div>}
+      </section>
+     </div>
+    </>}
+
+    {page==='history'&&<section className="surface"><div className="section-head"><div><h3>Inspection records</h3><p>Search and review previously processed products.</p></div><div className="search-box"><Search size={15}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search records..."/></div></div><History rows={filtered}/></section>}
+
+    {page==='models'&&<section className="surface">
+     <div className="section-head"><div><h3>Model availability</h3><p>Registry status is based on files detected by the backend.</p></div><span className="subtle-tag">7 CATEGORIES / 3 PIPELINES</span></div>
+     <div className="model-summary">
+      <div><b>PatchCore</b><span>Normal-only anomaly detection</span></div>
+      <div><b>U-Net</b><span>Supervised pixel segmentation</span></div>
+      <div><b>ResNet18</b><span>{classifierReady?`${classifierInfo.checkpoint_name} / ${classifierInfo.num_classes} classes`:'Optional defect-type classifier'}</span></div>
+     </div>
+     <div className="table-wrap"><table><thead><tr><th>Product category</th><th>PatchCore memory bank</th><th>U-Net checkpoint</th><th>Classifier</th></tr></thead><tbody>{(models?.categories||[]).map(m=><tr key={m.category}><td><b>{pretty(m.category)}</b></td><td><Status ok={m.patchcore_available}/></td><td><Status ok={m.unet_available}/></td><td><Status ok={m.classifier_available}/>{m.classifier_available&&<small className="table-sub">{m.classifier_classes} classes</small>}</td></tr>)}</tbody></table></div>
+     {classifierReady?<div className="notice notice-good"><CheckCircle2 size={17}/><span>ResNet18 defect classifier is available ({classifierInfo.checkpoint_name}, {classifierInfo.num_classes} classes, label source: {classifierInfo.label_source}). Predictions use the checkpoint label map; confidence below {Math.round(Number(classifierInfo.confidence_threshold)*100)}% or a category mismatch is routed to manual review without assigning a semantic defect label.</span></div>:<div className="notice"><AlertTriangle size={17}/><span>{classifierInfo?.error||'Defect-type classification requires a compatible trained classifier and label map. When those are absent, the system reports classification as unavailable instead of inventing a defect label.'}</span></div>}
+     <div className="model-actions"><button className="primary" onClick={()=>openPipeline('unet')}><ImageIcon size={16}/> U-Net segmentation</button><button className="secondary" onClick={()=>openPipeline('patchcore')}><Activity size={16}/> PatchCore anomaly</button><button className="secondary" onClick={()=>openPipeline('classifier')}><Boxes size={16}/> Defect classification</button></div>
+    </section>}
+
+    {page==='analytics'&&<AdvancedQualityAnalytics onOpenHistory={()=>setPage('history')}/>}
+
+    {page==='users'&&<section className="surface">
+     <div className="section-head"><div><h3>User management</h3><p>Manage workspace accounts and role-based access.</p></div><span className="subtle-tag">ADMINISTRATOR</span></div>
+     <div className="notice"><ShieldCheck size={17}/><span>Role changes are restricted to administrator accounts. Available roles: Administrator, Factory Supervisor and Quality Engineer.</span></div>
+     <div className="table-wrap"><table><thead><tr><th>User</th><th>Email</th><th>Current role</th><th>Change access</th></tr></thead><tbody>{users.map(u=><tr key={u.id}><td><b>{u.full_name}</b></td><td>{u.email}</td><td>{pretty(u.role)}</td><td><select className="role-select" value={u.role} onChange={e=>changeRole(u.id,e.target.value)} disabled={u.id===user?.id}><option value="engineer">Quality Engineer</option><option value="supervisor">Factory Supervisor</option><option value="admin">Administrator</option></select></td></tr>)}</tbody></table></div>
+    </section>}
+
+    <footer className="app-footer"><span>VisionInspect AI {new Date().getFullYear()}</span><span>Manufacturing quality intelligence - Research prototype - Not safety-certified</span></footer>
+   </main>
+  </div>
+ );
+}
+
+function Status({ok}){
+ return <span className={ok?'status-good':'status-missing'}><i/>{ok?'Available':'Missing'}</span>;
+}
+
+function AuthImage({path,label,mask}){
+ const[url,setUrl]=useState('');
+ useEffect(()=>{
+  let active=true;let created='';setUrl('');if(!path)return;
+  api.get(path,{responseType:'blob'}).then(r=>{if(!active)return;created=URL.createObjectURL(r.data);setUrl(created)}).catch(()=>{if(active)setUrl('')});
+  return()=>{active=false;if(created)URL.revokeObjectURL(created)};
+ },[path]);
+ function view(){if(url)window.open(url,'_blank','noopener')}
+ return <button type="button" className={'result-thumb '+(mask?'mask-thumb':'')} onClick={view} disabled={!url} title={label}>{url?<img src={url} alt={label}/>:<span className="thumb-loading">Loading...</span>}<span>{label}</span></button>;
+}
+
+function History({rows}){
+ if(!rows?.length)return <div className="empty-state"><ClipboardList size={28}/><b>No inspection records yet</b><span>Completed inspections will appear here.</span></div>;
+ return <div className="table-wrap"><table>
+  <thead><tr><th>Inspection</th><th>Category</th><th>Model</th><th>Result</th><th>Score</th><th>Area</th><th>Severity</th><th>QC routing</th><th>Timestamp</th></tr></thead>
+  <tbody>{rows.map(r=>{
+   const result=r.inspection_result||(Number(r.defect_area_percent)>0?'Defective':'Normal');
+   const qc=r.qc_decision||r.decision;
+   const classifier=r.model_id==='classifier';
+   const cls=r.classification||{};
+   const stamp=new Date(r.created_at).toLocaleString(undefined,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+   return <tr key={r.id}>
+    <td><b>VI-{String(r.id).padStart(5,'0')}</b><small className="table-sub">{r.filename}</small></td>
+    <td>{pretty(r.category)}</td>
+    <td><span className="model-label">{r.model||pretty(r.model_id)}</span></td>
+    <td><span className={result==='Defective'?'result-pill bad':'result-pill good'}>{result}</span>{classifier&&<small className="table-sub">{r.defect_type?pretty(r.defect_type):'No label / uncertain'}</small>}</td>
+    <td>{classifier?`${(Number(r.anomaly_score)*100).toFixed(1)}%`:Number(r.anomaly_score).toFixed(3)}</td>
+    <td>{classifier?'-':`${Number(r.defect_area_percent).toFixed(2)}%`}</td>
+    <td>{classifier?'-':pretty(r.severity)}</td>
+    <td><span className={'decision decision-'+qc}>{pretty(qc)}</span></td>
+    <td><span className="date-cell" title={new Date(r.created_at).toLocaleString()}><Clock3 size={13}/>{stamp}</span></td>
+   </tr>;
+  })}</tbody>
+ </table></div>;
 }

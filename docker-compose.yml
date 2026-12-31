@@ -1,0 +1,31 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: visioninspect
+      POSTGRES_USER: visioninspect
+      POSTGRES_PASSWORD: change_me
+    volumes: ["postgres_data:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U visioninspect -d visioninspect"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+  backend:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql+psycopg://visioninspect:change_me@db:5432/visioninspect
+      SECRET_KEY: replace-with-a-long-random-secret
+      FRONTEND_ORIGINS: http://localhost:5173
+    ports: ["8000:8000"]
+    depends_on: {db: {condition: service_healthy}}
+    volumes: ["./backend/storage:/app/storage", "./backend/trained_models:/app/trained_models"]
+  frontend:
+    image: node:22-alpine
+    working_dir: /app
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
+    ports: ["5173:5173"]
+    environment: ["VITE_API_URL=http://localhost:8000/api"]
+    volumes: ["./frontend:/app", "/app/node_modules"]
+    depends_on: [backend]
+volumes: {postgres_data: {}}

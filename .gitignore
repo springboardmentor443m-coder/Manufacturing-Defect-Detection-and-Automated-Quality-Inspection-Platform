@@ -1,10 +1,42 @@
-node_modules/
-dist/
-.venv/
-__pycache__/
-*.py[cod]
-.env
-backend/uploads/*
-!backend/uploads/.gitkeep
+# Python virtual environments
+**/.venv/
+**/venv/
 
-.venv312/
+# Node dependencies
+**/node_modules/
+
+# Python caches / build artifacts
+**/__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+**/.pytest_cache/
+
+# Environment files (the *.env.example templates stay tracked)
+.env
+**/.env
+
+# Local databases
+*.db
+*.sqlite
+*.sqlite3
+backend/visioninspect.db
+
+# Runtime uploads and generated inspection artifacts (recreated by the app)
+backend/storage/uploads/*
+backend/storage/artifacts/*
+
+# Duplicate classifier checkpoint folder.
+# Byte-identical copy of backend/trained_models/classifier/resnet18_best.pth
+# and not referenced by the application (classifier root is trained_models/classifier).
+backend/trained_models/resnet18_classifier/
+
+# Frontend build output
+frontend/dist/
+
+# OS / editor clutter
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/

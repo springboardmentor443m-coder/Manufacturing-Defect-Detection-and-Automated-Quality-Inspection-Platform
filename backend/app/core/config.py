@@ -1,13 +1,10 @@
-import os
-from pathlib import Path
-from dotenv import load_dotenv
-
-load_dotenv()
-BASE_DIR = Path(__file__).resolve().parents[2]
-APP_NAME = os.getenv("APP_NAME", "VisionInspect AI")
-DATABASE_URL = os.getenv("DATABASE_URL", "postgresql+psycopg://postgres:postgres@localhost:5432/visioninspect_db")
-SECRET_KEY = os.getenv("SECRET_KEY", "development-only-change-me")
-CORS_ORIGINS = [x.strip() for x in os.getenv("CORS_ORIGINS", "http://localhost:5173").split(",")]
-UPLOAD_DIR = BASE_DIR / os.getenv("UPLOAD_DIR", "uploads")
-MAX_UPLOAD_MB = int(os.getenv("MAX_UPLOAD_MB", "10"))
-UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+from pydantic_settings import BaseSettings, SettingsConfigDict
+class Settings(BaseSettings):
+    app_name:str='VisionInspect AI'; database_url:str='sqlite:///./visioninspect.db'; secret_key:str='CHANGE_ME'
+    access_token_expire_minutes:int=480; frontend_origins:str='http://localhost:5173'; upload_dir:str='storage/uploads'
+    artifact_dir:str='storage/artifacts'; max_upload_mb:int=10; patchcore_root:str='trained_models/patchcore'
+    unet_root:str='trained_models/unet'; classifier_root:str='trained_models/classifier'
+    classifier_confidence_threshold:float=0.6
+    default_model:str='patchcore'; warmup_models:bool=True
+    model_config=SettingsConfigDict(env_file='.env',extra='ignore')
+settings=Settings()

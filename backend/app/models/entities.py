@@ -1,59 +1,20 @@
-from datetime import datetime
 from sqlalchemy import String, Integer, Float, DateTime, ForeignKey, Text, Boolean
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from app.core.database import Base
-
+from datetime import datetime, timezone
+from app.db.database import Base
 class User(Base):
-    __tablename__ = "users"
-    id: Mapped[int] = mapped_column(primary_key=True)
-    full_name: Mapped[str] = mapped_column(String(120))
-    email: Mapped[str] = mapped_column(String(180), unique=True, index=True)
-    password_hash: Mapped[str] = mapped_column(String(255))
-    role: Mapped[str] = mapped_column(String(40), default="quality_engineer")
-    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
-
-class Product(Base):
-    __tablename__ = "products"
-    id: Mapped[int] = mapped_column(primary_key=True)
-    product_code: Mapped[str] = mapped_column(String(80), unique=True, index=True)
-    name: Mapped[str] = mapped_column(String(140))
-    category: Mapped[str] = mapped_column(String(80), index=True)
-    batch_number: Mapped[str | None] = mapped_column(String(80), nullable=True)
-    description: Mapped[str | None] = mapped_column(Text, nullable=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
-
+ __tablename__='users'
+ id:Mapped[int]=mapped_column(primary_key=True); email:Mapped[str]=mapped_column(String(255),unique=True,index=True)
+ full_name:Mapped[str]=mapped_column(String(120)); hashed_password:Mapped[str]=mapped_column(String(255)); role:Mapped[str]=mapped_column(String(30),default='engineer')
+ created_at:Mapped[datetime]=mapped_column(DateTime,default=lambda:datetime.now(timezone.utc))
 class Inspection(Base):
-    __tablename__ = "inspections"
-    id: Mapped[int] = mapped_column(primary_key=True)
-    inspection_code: Mapped[str] = mapped_column(String(40), unique=True, index=True)
-    product_id: Mapped[int | None] = mapped_column(ForeignKey("products.id"), nullable=True)
-    category: Mapped[str] = mapped_column(String(80), index=True)
-    image_path: Mapped[str] = mapped_column(String(500))
-    status: Mapped[str] = mapped_column(String(40), default="pending_ai_integration")
-    decision: Mapped[str] = mapped_column(String(40), default="pending")
-    anomaly_score: Mapped[float | None] = mapped_column(Float, nullable=True)
-    severity_score: Mapped[float | None] = mapped_column(Float, nullable=True)
-    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
-    defects: Mapped[list["Defect"]] = relationship(back_populates="inspection")
-
-class Defect(Base):
-    __tablename__ = "defects"
-    id: Mapped[int] = mapped_column(primary_key=True)
-    inspection_id: Mapped[int] = mapped_column(ForeignKey("inspections.id"))
-    defect_type: Mapped[str] = mapped_column(String(100), default="unclassified")
-    severity: Mapped[str] = mapped_column(String(40), default="pending")
-    confidence: Mapped[float | None] = mapped_column(Float, nullable=True)
-    description: Mapped[str | None] = mapped_column(Text, nullable=True)
-    inspection: Mapped["Inspection"] = relationship(back_populates="defects")
-
-class AuditLog(Base):
-    __tablename__ = "audit_logs"
-    id: Mapped[int] = mapped_column(primary_key=True)
-    actor_email: Mapped[str] = mapped_column(String(180), default="system")
-    action: Mapped[str] = mapped_column(String(120))
-    entity_type: Mapped[str] = mapped_column(String(80))
-    entity_id: Mapped[str | None] = mapped_column(String(80), nullable=True)
-    details: Mapped[str | None] = mapped_column(Text, nullable=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+ __tablename__='inspections'
+ id:Mapped[int]=mapped_column(primary_key=True); user_id:Mapped[int|None]=mapped_column(ForeignKey('users.id'),nullable=True)
+ category:Mapped[str]=mapped_column(String(40)); model_name:Mapped[str]=mapped_column(String(40)); model_version:Mapped[str]=mapped_column(String(100),default='unknown')
+ filename:Mapped[str]=mapped_column(String(255)); original_path:Mapped[str]=mapped_column(Text); heatmap_path:Mapped[str|None]=mapped_column(Text,nullable=True)
+ mask_path:Mapped[str|None]=mapped_column(Text,nullable=True); overlay_path:Mapped[str|None]=mapped_column(Text,nullable=True)
+ anomaly_score:Mapped[float]=mapped_column(Float,default=0); defect_area_percent:Mapped[float]=mapped_column(Float,default=0)
+ severity_score:Mapped[float]=mapped_column(Float,default=0); severity:Mapped[str]=mapped_column(String(30),default='low')
+ decision:Mapped[str]=mapped_column(String(30),default='manual_review'); defect_type:Mapped[str|None]=mapped_column(String(100),nullable=True)
+ latency_ms:Mapped[float]=mapped_column(Float,default=0); status:Mapped[str]=mapped_column(String(30),default='completed')
+ created_at:Mapped[datetime]=mapped_column(DateTime,default=lambda:datetime.now(timezone.utc),index=True)

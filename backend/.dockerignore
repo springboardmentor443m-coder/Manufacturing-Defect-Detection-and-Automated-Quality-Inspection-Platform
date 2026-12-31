@@ -1,0 +1,13 @@
+# Keep the Docker build context small. trained_models/ is intentionally kept
+# because the Dockerfile copies it into the image (Compose bind-mounts over it).
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.env
+*.db
+*.sqlite3
+storage/uploads/
+storage/artifacts/
