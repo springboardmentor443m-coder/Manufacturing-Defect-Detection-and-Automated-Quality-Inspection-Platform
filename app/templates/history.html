@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Inspection History | VisionInspect AI</title>
+
+    <link rel="stylesheet" href="/static/site.css">
+
+    <style>
+        .status-badge {
+            display: inline-block;
+            padding: 6px 11px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .status-pass {
+            background: #e8f7ed;
+            color: #176b35;
+        }
+
+        .status-fail {
+            background: #fdeaea;
+            color: #a32626;
+        }
+
+        .status-pending {
+            background: #fff2d8;
+            color: #805600;
+        }
+
+        .history-summary {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-bottom: 22px;
+        }
+
+        .summary-card {
+            padding: 18px;
+            border: 1px solid #dce3e9;
+            border-radius: 10px;
+            background: #fff;
+        }
+
+        .summary-card h3 {
+            margin: 0 0 8px;
+            font-size: 14px;
+        }
+
+        .summary-card p {
+            margin: 0;
+            font-size: 25px;
+            font-weight: 700;
+        }
+
+        .table-wrap {
+            overflow-x: auto;
+        }
+
+        .data-table {
+            min-width: 950px;
+            width: 100%;
+        }
+
+        .table-link {
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        .table-link:hover {
+            text-decoration: underline;
+        }
+
+        @media (max-width: 700px) {
+            .history-summary {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="app-shell">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+
+        <a class="brand" href="/">
+            VisionInspect <span>AI</span>
+        </a>
+
+        <nav class="side-nav" aria-label="Main navigation">
+
+            <a href="/">Dashboard</a>
+
+            <a href="/inspect">New inspection</a>
+
+            <a class="active"
+               href="/history"
+               aria-current="page">
+                Inspection history
+            </a>
+
+            <a href="/reports">Reports</a>
+
+        </nav>
+
+    </aside>
+
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+
+        <header class="topbar">
+
+            <button
+                class="menu-button"
+                id="menu-button"
+                type="button"
+                aria-label="Toggle navigation"
+                aria-controls="sidebar"
+                aria-expanded="true">
+
+                ☰
+
+            </button>
+
+            <div>
+
+                <p class="eyebrow">
+                    Inspection records
+                </p>
+
+                <h1>Inspection History</h1>
+
+            </div>
+
+        </header>
+
+
+        <section class="page-section">
+
+            <!-- PAGE HEADING -->
+            <div class="section-heading">
+
+                <div>
+
+                    <h2>Recent Inspections</h2>
+
+                    <p>
+                        View inspection results, defect information
+                        and human review decisions.
+                    </p>
+
+                </div>
+
+                <button
+                    class="secondary-button"
+                    id="refresh-history"
+                    type="button">
+
+                    Refresh
+
+                </button>
+
+            </div>
+
+
+            <!-- SUMMARY CARDS -->
+            <div class="history-summary">
+
+                <div class="summary-card">
+
+                    <h3>Total Inspections</h3>
+
+                    <p id="total-count">0</p>
+
+                </div>
+
+
+                <div class="summary-card">
+
+                    <h3>Passed Inspections</h3>
+
+                    <p id="passed-count">0</p>
+
+                </div>
+
+
+                <div class="summary-card">
+
+                    <h3>Failed Inspections</h3>
+
+                    <p id="failed-count">0</p>
+
+                </div>
+
+            </div>
+
+
+            <!-- HISTORY TABLE -->
+            <div class="table-wrap">
+
+                <table class="data-table">
+
+                    <thead>
+
+                        <tr>
+
+                            <th scope="col">Date and Time</th>
+
+                            <th scope="col">Category</th>
+
+                            <th scope="col">Model</th>
+
+                            <th scope="col">Anomaly Score</th>
+
+                            <th scope="col">Quality Status</th>
+
+                            <th scope="col">Human Review</th>
+
+                            <th scope="col">Defect Area</th>
+
+                            <th scope="col">Details</th>
+
+                        </tr>
+
+                    </thead>
+
+
+                    <tbody id="history-rows">
+
+                        <tr>
+
+                            <td colspan="8" class="empty-state">
+
+                                Loading inspection history...
+
+                            </td>
+
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+
+            <!-- MESSAGE -->
+            <p
+                class="page-note"
+                id="history-message"
+                role="status">
+            </p>
+
+        </section>
+
+    </main>
+
+</div>
+
+
+<!-- JAVASCRIPT -->
+<script src="/static/site.js" defer></script>
+
+<script>
+
+    const rowsElement =
+        document.getElementById("history-rows");
+
+    const messageElement =
+        document.getElementById("history-message");
+
+    const refreshButton =
+        document.getElementById("refresh-history");
+
+
+    // DISPLAY VALUE
+    function displayValue(value, fallback = "—") {
+
+        return value === null ||
+               value === undefined ||
+               value === ""
+
+            ? fallback
+
+            : String(value);
+
+    }
+
+
+    // FORMAT DATE
+    function formatDate(value) {
+
+        if (!value) return "—";
+
+        const date = new Date(value);
+
+        return Number.isNaN(date.getTime())
+
+            ? String(value)
+
+            : date.toLocaleString();
+
+    }
+
+
+    // CREATE TABLE CELL
+    function makeCell(text) {
+
+        const cell =
+            document.createElement("td");
+
+        cell.textContent = text;
+
+        return cell;
+
+    }
+
+
+    // CREATE STATUS BADGE
+    function createStatusBadge(status) {
+
+        const badge =
+            document.createElement("span");
+
+        badge.className = "status-badge";
+
+        const value =
+            String(status || "PENDING").toUpperCase();
+
+
+        if (value === "PASS" || value === "ACCEPT") {
+
+            badge.classList.add("status-pass");
+
+            badge.textContent = "PASS";
+
+        }
+
+        else if (value === "FAIL" || value === "REJECT") {
+
+            badge.classList.add("status-fail");
+
+            badge.textContent = "FAIL";
+
+        }
+
+        else {
+
+            badge.classList.add("status-pending");
+
+            badge.textContent = "PENDING";
+
+        }
+
+        return badge;
+
+    }
+
+
+    // GET HUMAN REVIEW STATUS
+    function getHumanReview(record) {
+
+        const review = record.human_review;
+
+        if (!review) {
+
+            return "PENDING";
+
+        }
+
+        return String(
+            review.final_decision || "PENDING"
+        ).toUpperCase();
+
+    }
+
+
+    // GET QUALITY STATUS
+    function getQualityStatus(record) {
+
+        return String(
+            record.quality_status ||
+            record.decision ||
+            "REVIEW"
+        ).toUpperCase();
+
+    }
+
+
+    // LOAD INSPECTION HISTORY
+    async function loadHistory() {
+
+        refreshButton.disabled = true;
+
+        refreshButton.textContent = "Loading...";
+
+        rowsElement.innerHTML = `
+            <tr>
+                <td colspan="8" class="empty-state">
+                    Loading inspection history...
+                </td>
+            </tr>
+        `;
+
+        messageElement.textContent = "";
+
+
+        try {
+
+            const response =
+                await fetch("/inspections");
+
+
+            if (!response.ok) {
+
+                throw new Error(
+                    `History request failed (${response.status})`
+                );
+
+            }
+
+
+            const records =
+                await response.json();
+
+
+            rowsElement.replaceChildren();
+
+
+            if (!Array.isArray(records) || records.length === 0) {
+
+                rowsElement.innerHTML = `
+                    <tr>
+                        <td colspan="8" class="empty-state">
+                            No inspections have been recorded yet.
+                        </td>
+                    </tr>
+                `;
+
+                updateSummary([]);
+
+                return;
+
+            }
+
+
+            // UPDATE SUMMARY
+            updateSummary(records);
+
+
+            // DISPLAY EACH RECORD
+            for (const record of records) {
+
+                const row =
+                    document.createElement("tr");
+
+
+                // DATE
+                row.appendChild(
+                    makeCell(
+                        formatDate(record.created_at)
+                    )
+                );
+
+
+                // CATEGORY
+                row.appendChild(
+                    makeCell(
+                        displayValue(record.category)
+                    )
+                );
+
+
+                // MODEL
+                row.appendChild(
+                    makeCell(
+                        displayValue(record.model)
+                    )
+                );
+
+
+                // ANOMALY SCORE
+                row.appendChild(
+                    makeCell(
+                        record.anomaly_score == null
+
+                            ? "—"
+
+                            : Number(
+                                record.anomaly_score
+                              ).toFixed(4)
+                    )
+                );
+
+
+                // QUALITY STATUS
+                const qualityCell =
+                    document.createElement("td");
+
+                qualityCell.appendChild(
+                    createStatusBadge(
+                        getQualityStatus(record)
+                    )
+                );
+
+                row.appendChild(qualityCell);
+
+
+                // HUMAN REVIEW
+                const reviewCell =
+                    document.createElement("td");
+
+                reviewCell.appendChild(
+                    createStatusBadge(
+                        getHumanReview(record)
+                    )
+                );
+
+                row.appendChild(reviewCell);
+
+
+                // DEFECT AREA
+                row.appendChild(
+                    makeCell(
+                        record.defect_area_percent_of_image == null
+
+                            ? "—"
+
+                            : `${Number(
+                                record.defect_area_percent_of_image
+                              ).toFixed(2)}%`
+                    )
+                );
+
+
+                // DETAILS LINK
+                const detailsCell =
+                    document.createElement("td");
+
+                const detailsLink =
+                    document.createElement("a");
+
+
+                detailsLink.className =
+                    "table-link";
+
+
+                detailsLink.href =
+                    `/history/${encodeURIComponent(
+                        record.inspection_id
+                    )}`;
+
+
+                detailsLink.textContent =
+                    "View Details";
+
+
+                detailsCell.appendChild(detailsLink);
+
+                row.appendChild(detailsCell);
+
+
+                // ADD ROW
+                rowsElement.appendChild(row);
+
+            }
+
+
+        } catch (error) {
+
+            rowsElement.innerHTML = `
+                <tr>
+                    <td colspan="8" class="empty-state">
+                        Could not load inspection history.
+                    </td>
+                </tr>
+            `;
+
+            messageElement.textContent =
+                `${error.message}. Check that the VisionInspect AI server is running.`;
+
+
+        } finally {
+
+            refreshButton.disabled = false;
+
+            refreshButton.textContent = "Refresh";
+
+        }
+
+    }
+
+
+    // UPDATE SUMMARY CARDS
+    function updateSummary(records) {
+
+        let passed = 0;
+
+        let failed = 0;
+
+
+        records.forEach(record => {
+
+            const status =
+                getQualityStatus(record);
+
+
+            if (status === "PASS") {
+
+                passed++;
+
+            }
+
+            else if (status === "FAIL") {
+
+                failed++;
+
+            }
+
+        });
+
+
+        document.getElementById(
+            "total-count"
+        ).textContent = records.length;
+
+
+        document.getElementById(
+            "passed-count"
+        ).textContent = passed;
+
+
+        document.getElementById(
+            "failed-count"
+        ).textContent = failed;
+
+    }
+
+
+    // REFRESH BUTTON
+    refreshButton.addEventListener(
+        "click",
+        loadHistory
+    );
+
+
+    // INITIAL LOAD
+    loadHistory();
+
+</script>
+
+</body>
+</html>

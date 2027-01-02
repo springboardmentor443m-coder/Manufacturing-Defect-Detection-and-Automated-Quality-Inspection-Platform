@@ -1,0 +1,818 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>VisionInspect AI | New Inspection</title>
+
+    <link rel="stylesheet" href="/static/site.css">
+    <script src="/static/site.js" defer></script>
+
+    <style>
+        /* AI RECOMMENDATIONS */
+        .ai-recommendations {
+            margin-top: 20px;
+            padding: 18px;
+            border: 1px solid #dce3e9;
+            border-radius: 10px;
+            background: #fff;
+        }
+
+        .ai-recommendations h2 {
+            margin-top: 0;
+        }
+
+        #recommendations-list {
+            padding-left: 22px;
+        }
+
+        #recommendations-list li {
+            margin-bottom: 10px;
+            line-height: 1.5;
+        }
+
+        .ai-notification-message {
+            margin-top: 12px;
+            padding: 12px;
+            background: #f1f4f8;
+            border-radius: 7px;
+        }
+
+        /* INPUT AND RESULT VERTICAL LAYOUT */
+        .inspection-layout {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            width: 100%;
+        }
+
+        .inspection-input-card,
+        .inspection-result-card {
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        /* INPUT FORM */
+        #inspection-form {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        #inspection-form input,
+        #inspection-form select {
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        /* ALERTS */
+        .alert-box {
+            display: none;
+            padding: 14px 16px;
+            margin: 15px 0;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+        }
+
+        .alert-box.show {
+            display: block;
+        }
+
+        .alert-box.success {
+            background: #e8f7ed;
+            border-color: #a8d9b5;
+            color: #176b35;
+        }
+
+        .alert-box.warning {
+            background: #fff5df;
+            border-color: #eed18b;
+            color: #805600;
+        }
+
+        .alert-box.critical {
+            background: #fdeaea;
+            border-color: #e8aaaa;
+            color: #a32626;
+        }
+
+        /* RESULT SUMMARY */
+        .result-summary {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin: 16px 0;
+        }
+
+        .result-pill {
+            display: inline-block;
+            padding: 9px 13px;
+            border-radius: 7px;
+            background: #f1f4f8;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        /* IMAGE VISUALISATION */
+        .visuals {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 18px;
+            margin-top: 20px;
+        }
+
+        .visual-box {
+            min-width: 0;
+            padding: 14px;
+            border: 1px solid #dce3e9;
+            border-radius: 10px;
+            background: #fff;
+        }
+
+        .visual-box h3 {
+            margin-top: 0;
+        }
+
+        .visual-box img {
+            display: block;
+            width: 100%;
+            max-height: 350px;
+            object-fit: contain;
+            border-radius: 7px;
+        }
+
+        /* NOTIFICATION SECTION */
+        .notifications-section {
+            margin-top: 25px;
+            padding: 18px;
+            border: 1px solid #dce3e9;
+            border-radius: 10px;
+            background: #fff;
+        }
+
+        .notifications-section h2 {
+            margin-top: 0;
+        }
+
+        .notification-description {
+            color: #687386;
+            font-size: 13px;
+        }
+
+        .notice {
+            padding: 12px;
+            border-radius: 7px;
+            background: #f1f4f8;
+            margin-top: 18px;
+        }
+
+        #raw-response {
+            overflow-x: auto;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        @media (max-width: 650px) {
+            .visuals {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+
+        <div class="brand">
+            VisionInspect <span>AI</span>
+        </div>
+
+        <div class="nav-label">Workspace</div>
+
+        <nav aria-label="Main navigation">
+            <a href="/">Dashboard</a>
+
+            <a class="active" href="/inspect" aria-current="page">
+                New inspection
+            </a>
+
+            <a href="/history">Inspection history</a>
+
+            <a href="/reports">Reports</a>
+        </nav>
+
+        <div class="sidebar-note">
+            Local demonstration
+        </div>
+
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <div class="app-main">
+
+        <header class="topbar">
+
+            <button
+                class="menu-toggle"
+                id="menu-toggle"
+                type="button"
+                aria-label="Open navigation"
+                aria-controls="sidebar"
+                aria-expanded="false">
+
+                ☰
+
+            </button>
+
+            <span class="topbar-title">
+                New inspection
+            </span>
+
+            <span class="api-status" id="api-status">
+                Checking API…
+            </span>
+
+        </header>
+
+        <main class="page">
+
+            <!-- PAGE HEADING -->
+            <section class="page-heading">
+
+                <h1>New inspection</h1>
+
+                <p>
+                    Upload one product image and select the matching
+                    category and detection model.
+                </p>
+
+            </section>
+
+            <section class="inspection-layout">
+
+                <!-- INSPECTION INPUT -->
+                <div class="card inspection-input-card">
+
+                    <h2>Inspection Input</h2>
+
+                    <p class="form-help">
+                        Provide the product details and upload an image
+                        to begin defect detection.
+                    </p>
+
+                    <form id="inspection-form">
+
+                        <label for="category">
+                            Product Category
+                        </label>
+
+                        <select id="category" name="category" required>
+                            <option value="bottle">Bottle</option>
+                            <option value="metal_nut">Metal Nut</option>
+                            <option value="tile">Tile</option>
+                        </select>
+
+                        <label for="model">
+                            Detection Model
+                        </label>
+
+                        <select id="model" name="model" required>
+                            <option value="unet">U-Net</option>
+                            <option value="patchcore">PatchCore</option>
+                        </select>
+
+                        <label for="image">
+                            Product Image
+                        </label>
+
+                        <input
+                            id="image"
+                            name="image"
+                            type="file"
+                            accept="image/png,image/jpeg"
+                            required
+                        >
+
+                        <p class="form-help">
+                            Upload a product image similar to the
+                            MVTec AD training images.
+                        </p>
+
+                        <div class="form-actions">
+
+                            <button
+                                class="primary"
+                                id="submit-button"
+                                type="submit">
+
+                                Run Inspection
+
+                            </button>
+
+                        </div>
+
+                    </form>
+
+                </div>
+
+                <!-- INSPECTION RESULT -->
+                <div class="card inspection-result-card">
+
+                    <h2>Inspection Result</h2>
+
+                    <div
+                        class="empty-state"
+                        id="empty-state"
+                        role="status"
+                        aria-live="polite">
+
+                        Your inspection result will appear here
+                        after uploading an image.
+
+                    </div>
+
+                    <div id="result-content" hidden>
+
+                        <!-- RESULT SUMMARY -->
+                        <h3>Result Summary</h3>
+
+                        <div class="result-summary">
+
+                            <span class="result-pill" id="category-model"></span>
+
+                            <span class="result-pill" id="anomaly-score"></span>
+
+                            <span class="result-pill" id="defect-area"></span>
+
+                            <span class="result-pill" id="decision"></span>
+
+                            <span class="result-pill" id="quality-status"></span>
+
+                        </div>
+
+                        <!-- INSPECTION VISUALISATION -->
+                        <h2 style="margin-top:25px">
+                            Inspection Visualisation
+                        </h2>
+
+                        <div class="visuals">
+
+                            <div class="visual-box">
+                                <h3>Original Image</h3>
+                                <img id="original-image" alt="Original inspected image">
+                            </div>
+
+                            <div class="visual-box">
+                                <h3>Relative Anomaly Heatmap</h3>
+                                <img id="heatmap-image" alt="Relative anomaly heatmap">
+
+                                <p class="form-help">
+                                    Colors are normalized within this image.
+                                </p>
+                            </div>
+
+                            <div class="visual-box">
+                                <h3>Predicted Mask</h3>
+                                <img id="mask-image" alt="Predicted defect mask">
+                            </div>
+
+                            <div class="visual-box">
+                                <h3>Defect Overlay</h3>
+                                <img id="overlay-image" alt="Original image with defect overlay">
+                            </div>
+
+                        </div>
+
+                        <!-- AI ALERTS AND NOTIFICATIONS -->
+                        <section class="notifications-section">
+
+                            <h2>AI Alerts & Notifications</h2>
+
+                            <div
+                                id="inspection-alert"
+                                class="alert-box"
+                                role="status"
+                                aria-live="polite">
+                            </div>
+
+                            <div
+                                id="ai-notification"
+                                class="ai-notification-message">
+
+                                AI notification will appear after inspection.
+
+                            </div>
+
+                        </section>
+
+                        <!-- AI RECOMMENDATIONS -->
+                        <section class="ai-recommendations">
+
+                            <h2>AI Recommendations</h2>
+
+                            <p class="notification-description">
+                                Recommendations generated from the inspection analysis.
+                            </p>
+
+                            <ul id="recommendations-list">
+                                <li>Recommendations will appear after inspection.</li>
+                            </ul>
+
+                        </section>
+
+                        <!-- INSPECTION NOTICE -->
+                        <div class="notice">
+
+                            <strong>Important:</strong>
+
+                            Treat this output as a recommendation
+                            for quality inspection. The model result
+                            should be verified before finalizing
+                            production decisions.
+
+                        </div>
+
+                        <!-- FULL RESPONSE -->
+                        <details style="margin-top:18px">
+
+                            <summary>
+                                Full Inspection Response
+                            </summary>
+
+                            <pre id="raw-response"></pre>
+
+                        </details>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+        </main>
+
+    </div>
+
+    <!-- JAVASCRIPT -->
+    <script>
+
+        const form =
+            document.getElementById("inspection-form");
+
+        const emptyState =
+            document.getElementById("empty-state");
+
+        const resultContent =
+            document.getElementById("result-content");
+
+        const submitButton =
+            document.getElementById("submit-button");
+
+        const alertBox =
+            document.getElementById("inspection-alert");
+
+
+        // =================================
+        // DISPLAY ALERT
+        // =================================
+
+        function showAlert(type, message) {
+
+            alertBox.className =
+                `alert-box show ${type}`;
+
+            alertBox.textContent = message;
+
+        }
+
+
+        // =================================
+        // CLEAR PREVIOUS RESULTS
+        // =================================
+
+        function clearResults() {
+
+            resultContent.hidden = true;
+
+            alertBox.className = "alert-box";
+            alertBox.textContent = "";
+
+            document.getElementById("raw-response").textContent = "";
+
+            document.getElementById("ai-notification").textContent =
+                "AI notification will appear after inspection.";
+
+            document.getElementById("recommendations-list").innerHTML =
+                "<li>Recommendations will appear after inspection.</li>";
+
+            [
+                "original-image",
+                "heatmap-image",
+                "mask-image",
+                "overlay-image"
+            ].forEach((id) => {
+
+                const image = document.getElementById(id);
+                image.removeAttribute("src");
+
+            });
+
+        }
+
+
+        // =================================
+        // RUN INSPECTION
+        // =================================
+
+        form.addEventListener("submit", async (event) => {
+
+            event.preventDefault();
+
+            const imageFile =
+                document.getElementById("image").files[0];
+
+            if (!imageFile) {
+
+                emptyState.hidden = false;
+
+                emptyState.textContent =
+                    "Choose an image before running the inspection.";
+
+                return;
+
+            }
+
+            const formData = new FormData();
+
+            formData.append(
+                "category",
+                document.getElementById("category").value
+            );
+
+            formData.append(
+                "model",
+                document.getElementById("model").value
+            );
+
+            formData.append("image", imageFile);
+
+
+            // DISABLE BUTTON
+            submitButton.disabled = true;
+            submitButton.textContent = "Inspecting…";
+
+            emptyState.hidden = false;
+
+            emptyState.textContent =
+                "Running model inference. Please wait…";
+
+            clearResults();
+
+
+            try {
+
+                // SEND REQUEST TO BACKEND
+                const response = await fetch("/inspections", {
+                    method: "POST",
+                    body: formData
+                });
+
+                let body;
+
+                try {
+
+                    body = await response.json();
+
+                } catch {
+
+                    throw new Error(
+                        "The server returned an unreadable response."
+                    );
+
+                }
+
+                if (!response.ok) {
+
+                    const detail =
+                        typeof body.detail === "string"
+                            ? body.detail
+                            : "Inspection failed.";
+
+                    throw new Error(detail);
+
+                }
+
+
+                // =================================
+                // RESULT VALUES
+                // =================================
+
+                const qualityStatus =
+                    String(body.quality_status || "REVIEW").toUpperCase();
+
+                const decision =
+                    String(body.decision || "REVIEW").toUpperCase();
+
+
+                // =================================
+                // DISPLAY SUMMARY
+                // =================================
+
+                document.getElementById("quality-status").textContent =
+                    `Quality Status: ${qualityStatus}`;
+
+                document.getElementById("category-model").textContent =
+                    `${String(body.category || "").replaceAll("_", " ")} · ${body.model || ""}`;
+
+                document.getElementById("anomaly-score").textContent =
+                    `Score: ${Number(body.anomaly_score || 0).toFixed(4)}`;
+
+                document.getElementById("defect-area").textContent =
+                    `Area: ${Number(body.defect_area_percent_of_image || 0).toFixed(2)}%`;
+
+                document.getElementById("decision").textContent =
+                    decision.replaceAll("_", " ");
+
+
+                // =================================
+                // DISPLAY IMAGES
+                // =================================
+
+                const artifacts = body.artifacts || {};
+
+                document.getElementById("original-image").src =
+                    artifacts.original || "";
+
+                document.getElementById("mask-image").src =
+                    artifacts.mask || "";
+
+                document.getElementById("heatmap-image").src =
+                    artifacts.heatmap || "";
+
+                document.getElementById("overlay-image").src =
+                    artifacts.overlay || "";
+
+
+                // =================================
+                // FULL RESPONSE
+                // =================================
+
+                document.getElementById("raw-response").textContent =
+                    JSON.stringify(body, null, 2);
+
+
+                // =================================
+                // GEMINI AI ALERTS
+                // =================================
+
+                const aiInsights = body.ai_insights || {};
+
+                const aiAlert = aiInsights.alert || {};
+
+                const aiNotification =
+                    aiInsights.notification || "";
+
+                const aiRecommendations =
+                    aiInsights.recommendations || [];
+
+
+                // =================================
+                // DISPLAY AI ALERT
+                // Supports both string and object
+                // =================================
+
+                let alertMessage = "";
+                let alertType = "warning";
+
+                if (typeof aiAlert === "string") {
+
+                    alertMessage = aiAlert;
+
+                } else if (
+                    aiAlert &&
+                    typeof aiAlert === "object"
+                ) {
+
+                    alertMessage =
+                        aiAlert.message ||
+                        aiAlert.alert_message ||
+                        "";
+
+                    alertType =
+                        String(aiAlert.type || "warning").toLowerCase();
+
+                }
+
+                // Check top-level alert if nested alert is empty
+                if (!alertMessage && typeof body.alert === "string") {
+
+                    alertMessage = body.alert;
+
+                }
+
+                // Validate alert type
+                if (
+                    !["success", "warning", "critical"].includes(alertType)
+                ) {
+
+                    alertType = "warning";
+
+                }
+
+                if (alertMessage) {
+
+                    showAlert(alertType, alertMessage);
+
+                } else {
+
+                    showAlert(
+                        "warning",
+                        "No AI alert message was received. Check the backend response."
+                    );
+
+                }
+
+
+                // =================================
+                // DISPLAY AI NOTIFICATION
+                // =================================
+
+                document.getElementById("ai-notification").textContent =
+                    typeof aiNotification === "string" && aiNotification.trim()
+                        ? aiNotification
+                        : "AI notification is unavailable. Please check the backend response.";
+
+
+                // =================================
+                // DISPLAY AI RECOMMENDATIONS
+                // =================================
+
+                const recommendationsList =
+                    document.getElementById("recommendations-list");
+
+                recommendationsList.replaceChildren();
+
+                if (
+                    Array.isArray(aiRecommendations) &&
+                    aiRecommendations.length > 0
+                ) {
+
+                    aiRecommendations.forEach((recommendation) => {
+
+                        const li = document.createElement("li");
+
+                        li.textContent = String(recommendation);
+
+                        recommendationsList.appendChild(li);
+
+                    });
+
+                } else {
+
+                    const li = document.createElement("li");
+
+                    li.textContent =
+                        "AI recommendations are unavailable. Please check Gemini connectivity.";
+
+                    recommendationsList.appendChild(li);
+
+                }
+
+
+                // =================================
+                // SHOW RESULT
+                // =================================
+
+                emptyState.hidden = true;
+
+                resultContent.hidden = false;
+
+
+            } catch (error) {
+
+                emptyState.hidden = false;
+
+                emptyState.textContent =
+                    `Inspection failed: ${error.message}`;
+
+                clearResults();
+
+            } finally {
+
+                submitButton.disabled = false;
+
+                submitButton.textContent =
+                    "Run Inspection";
+
+            }
+
+        });
+
+    </script>
+
+</body>
+</html>

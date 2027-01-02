@@ -1,0 +1,5 @@
+Metric,U-Net,PatchCore
+Image AUROC,1.0,1.0
+Image F1,1.0,0.9412
+Dice,0.804281,0.670859
+IoU,0.68565,0.542476

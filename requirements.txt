@@ -1,0 +1,13 @@
+
+fastapi
+uvicorn[standard]
+python-multipart
+pillow
+numpy
+torch
+torchvision
+segmentation-models-pytorch
+anomalib==2.9.1
+reportlab
+python-dotenv
+google-genai

@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VisionInspect AI | Reports</title>
+  <link rel="stylesheet" href="/static/site.css">
+  <script src="/static/site.js" defer></script>
+</head>
+<body>
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">VisionInspect <span>AI</span></div>
+
+    <div class="nav-label">Workspace</div>
+    <nav aria-label="Main navigation">
+      <a href="/">Dashboard</a>
+      <a href="/inspect">New inspection</a>
+      <a href="/history">Inspection history</a>
+      <a class="active" href="/reports" aria-current="page">Reports</a>
+    </nav>
+
+    <div class="sidebar-note">
+      Local demonstration<br>
+      Human review required
+    </div>
+  </aside>
+
+  <div class="app-main">
+    <header class="topbar">
+      <button
+        class="menu-toggle"
+        id="menu-toggle"
+        type="button"
+        aria-label="Toggle navigation"
+        aria-controls="sidebar"
+        aria-expanded="false"
+      >☰</button>
+
+      <span class="topbar-title">Inspection reports</span>
+      <span class="api-status" id="api-status">Checking API…</span>
+    </header>
+
+    <main class="page">
+      <section class="page-heading">
+        <h1>Reports</h1>
+        <p>Review saved inspection activity and export its records.</p>
+      </section>
+
+      <section class="toolbar">
+        <span class="status-text" id="report-status" role="status" aria-live="polite">
+          Loading inspection records…
+        </span>
+
+        <div>
+          <button class="secondary" id="refresh-reports" type="button">
+            Refresh
+          </button>
+          <button class="primary" id="download-csv" type="button" disabled>
+            Download CSV
+          </button>
+        </div>
+      </section>
+
+      <section class="grid grid-3" aria-label="Inspection report summary">
+        <article class="card">
+          <span class="metric-label">Saved inspections</span>
+          <strong class="metric-value" id="total-count">—</strong>
+          <div class="metric-foot">All recorded runs</div>
+        </article>
+
+        <article class="card">
+          <span class="metric-label">Flagged for review</span>
+          <strong class="metric-value" id="flagged-count">—</strong>
+          <div class="metric-foot">Predictions marked as anomalous</div>
+        </article>
+
+        <article class="card">
+          <span class="metric-label">Categories inspected</span>
+          <strong class="metric-value" id="category-count">—</strong>
+          <div class="metric-foot">Distinct product categories in saved records</div>
+        </article>
+      </section>
+
+      <section class="card" style="margin-top: 18px">
+        <div class="section-heading">
+          <div>
+            <h2>Inspection records</h2>
+            <p>Open a record from History to view its images and complete details.</p>
+          </div>
+          <a class="download-link" href="/history">Open history →</a>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th scope="col">Date and time</th>
+                <th scope="col">Category</th>
+                <th scope="col">Model</th>
+                <th scope="col">Anomaly score</th>
+                <th scope="col">Decision</th>
+              </tr>
+            </thead>
+            <tbody id="report-rows">
+              <tr>
+                <td colspan="5" class="empty-state">Loading records…</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <p class="form-help">
+        These figures summarize inspections saved in this local application.
+        They are not the Kaggle model evaluation metrics.
+      </p>
+    </main>
+  </div>
+
+  <script>
+    let inspectionRecords = [];
+
+    const statusElement = document.getElementById("report-status");
+    const rowsElement = document.getElementById("report-rows");
+    const downloadButton = document.getElementById("download-csv");
+
+    function displayValue(value, fallback = "—") {
+      return value === null || value === undefined || value === ""
+        ? fallback
+        : String(value);
+    }
+
+    function formatDate(value) {
+      if (!value) return "—";
+
+      const date = new Date(value);
+
+      return Number.isNaN(date.getTime())
+        ? String(value)
+        : date.toLocaleString();
+    }
+
+    function addCell(row, value) {
+      const cell = document.createElement("td");
+      cell.textContent = value;
+      row.appendChild(cell);
+    }
+
+    async function loadReports() {
+      statusElement.textContent = "Loading inspection records…";
+      rowsElement.innerHTML = `
+        <tr>
+          <td colspan="5" class="empty-state">Loading records…</td>
+        </tr>
+      `;
+      downloadButton.disabled = true;
+
+      try {
+        const response = await fetch("/inspections");
+
+        if (!response.ok) {
+          throw new Error(`Could not load records (${response.status}).`);
+        }
+
+        const records = await response.json();
+
+        if (!Array.isArray(records)) {
+          throw new Error("The inspection history response has an unexpected format.");
+        }
+
+        inspectionRecords = records;
+        rowsElement.replaceChildren();
+
+        document.getElementById("total-count").textContent = records.length;
+        document.getElementById("flagged-count").textContent =
+          records.filter(record => record.anomaly_detected === true).length;
+        document.getElementById("category-count").textContent =
+          new Set(records.map(record => record.category).filter(Boolean)).size;
+
+        if (records.length === 0) {
+          rowsElement.innerHTML = `
+            <tr>
+              <td colspan="5" class="empty-state">
+                No inspection records have been saved yet.
+              </td>
+            </tr>
+          `;
+          statusElement.textContent = "No saved inspection records.";
+          return;
+        }
+
+        for (const record of records) {
+          const row = document.createElement("tr");
+
+          addCell(row, formatDate(record.created_at));
+          addCell(row, displayValue(record.category));
+          addCell(row, displayValue(record.model));
+          addCell(row, displayValue(record.anomaly_score));
+          addCell(row, displayValue(record.decision));
+
+          rowsElement.appendChild(row);
+        }
+
+        statusElement.textContent = `${records.length} saved inspection record(s).`;
+        downloadButton.disabled = false;
+      } catch (error) {
+        inspectionRecords = [];
+        document.getElementById("total-count").textContent = "—";
+        document.getElementById("flagged-count").textContent = "—";
+        document.getElementById("category-count").textContent = "—";
+
+        rowsElement.innerHTML = `
+          <tr>
+            <td colspan="5" class="empty-state">
+              Could not load inspection records.
+            </td>
+          </tr>
+        `;
+        statusElement.textContent =
+          `${error.message} Check that the application server is running.`;
+      }
+    }
+
+    function csvEscape(value) {
+      const text = value === null || value === undefined ? "" : String(value);
+      return `"${text.replaceAll('"', '""')}"`;
+    }
+
+    function downloadCsv() {
+      if (inspectionRecords.length === 0) return;
+
+      const columns = [
+        ["inspection_id", "Inspection ID"],
+        ["created_at", "Date and time"],
+        ["category", "Category"],
+        ["model", "Model"],
+        ["anomaly_score", "Anomaly score"],
+        ["anomaly_detected", "Anomaly detected"],
+        ["defect_area_percent_of_image", "Defect area percent"],
+        ["decision", "Decision"],
+        ["pixel_threshold", "Pixel threshold"]
+      ];
+
+      const lines = [
+        columns.map(([, heading]) => csvEscape(heading)).join(","),
+        ...inspectionRecords.map(record =>
+          columns
+            .map(([key]) => csvEscape(
+              key === "created_at"
+                ? formatDate(record[key])
+                : record[key]
+            ))
+            .join(",")
+        )
+      ];
+
+      const blob = new Blob(
+        ["\uFEFF", lines.join("\r\n")],
+        { type: "text/csv;charset=utf-8" }
+      );
+
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+
+      link.href = url;
+      link.download = "visioninspect_inspection_report.csv";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+
+      URL.revokeObjectURL(url);
+    }
+
+    document
+      .getElementById("refresh-reports")
+      .addEventListener("click", loadReports);
+
+    downloadButton.addEventListener("click", downloadCsv);
+
+    loadReports();
+  </script>
+</body>
+</html>

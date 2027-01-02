@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>Inspection details | VisionInspect AI</title>
+
+  <link rel="stylesheet" href="/static/site.css">
+  <script src="/static/site.js" defer></script>
+  <style>
+  .inspection-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin: 20px 0;
+  }
+
+  .action-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 11px 18px;
+    border: 1.5px solid #168879;
+    border-radius: 8px;
+    background: #f0faf7;
+    color: #168879;
+    font-size: 15px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background 0.2s ease, color 0.2s ease;
+  }
+
+  .action-button:hover {
+    background: #168879;
+    color: white;
+  }
+
+  .certificate-action {
+    margin-top: 18px;
+  }
+
+  @media (max-width: 600px) {
+    .inspection-actions {
+      align-items: flex-start;
+      flex-direction: column;
+    }
+
+    .action-button {
+      width: fit-content;
+      max-width: 100%;
+    }
+  }
+</style>
+</head>
+
+<body>
+<div class="app-shell">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="/">VisionInspect <span>AI</span></a>
+
+    <nav class="side-nav" aria-label="Main navigation">
+      <a href="/">Dashboard</a>
+      <a href="/inspect">New inspection</a>
+      <a href="/history">Inspection history</a>
+      <a href="/reports">Reports</a>
+    </nav>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="main-content">
+
+    <header class="topbar">
+      <button
+        class="menu-button"
+        id="menu-button"
+        type="button"
+        aria-label="Toggle navigation"
+        aria-controls="sidebar"
+        aria-expanded="true">
+        ☰
+      </button>
+
+      <div>
+        <p class="eyebrow">Inspection record</p>
+        <h1>Inspection details</h1>
+      </div>
+    </header>
+
+    <section class="page-section">
+      <!-- INSPECTION ACTION BUTTONS -->
+<div class="inspection-actions">
+
+  <!-- Back button: top left -->
+  <a class="action-button" href="/history">
+    ← Back to history
+  </a>
+
+  <!-- PDF button: top right -->
+  <a class="action-button" id="download-report" href="#">
+    ↓ Download PDF report
+  </a>
+
+</div>
+
+      <!-- LOADING STATUS -->
+      <div id="detail-status" class="status-panel" role="status">
+        Loading inspection...
+      </div>
+
+      <section id="inspection-content" hidden>
+
+        <!-- INSPECTION HEADER -->
+        <div class="section-heading">
+          <div>
+            <h2 id="inspection-title">Inspection</h2>
+            <p id="inspection-date"></p>
+          </div>
+
+          <span class="result-badge" id="inspection-decision">
+          </span>
+        </div>
+
+        <!-- ALERT AND NOTIFICATION PANEL -->
+        <section class="card" id="alert-panel" aria-live="polite">
+
+          <h2>Inspection alerts & notifications</h2>
+
+          <div id="alert-message" class="status-panel">
+            Checking inspection status...
+          </div>
+
+          <p class="form-help" id="alert-description"></p>
+
+        </section>
+
+
+        </section>
+
+<!-- REWORK / REPAIR RECOMMENDATIONS -->
+<section class="card" id="recommendations-panel">
+
+  <h2>Rework / Repair Recommendations</h2>
+
+  <div id="recommendation-status" class="status-panel">
+    Loading recommendations...
+  </div>
+
+  <h3 id="recommendation-title"></h3>
+
+  <ul id="recommendation-list">
+  </ul>
+
+  <p class="form-help" id="recommendation-notice"></p>
+
+</section>
+
+<!-- INSPECTION METRICS -->
+<div class="metric-grid">
+
+          <article class="metric-card">
+            <span>Category</span>
+            <strong id="inspection-category">—</strong>
+          </article>
+
+          <article class="metric-card">
+            <span>Quality status</span>
+            <strong id="inspection-status">—</strong>
+          </article>
+
+          <article class="metric-card">
+            <span>Model</span>
+            <strong id="inspection-model">—</strong>
+          </article>
+
+          <article class="metric-card">
+            <span>Anomaly score</span>
+            <strong id="inspection-score">—</strong>
+          </article>
+
+          <article class="metric-card">
+            <span>Defect area</span>
+            <strong id="inspection-area">—</strong>
+          </article>
+
+          <article class="metric-card">
+            <span>Pixel threshold</span>
+            <strong id="inspection-threshold">—</strong>
+          </article>
+
+        </div>
+
+        <p class="page-note" id="threshold-note"></p>
+
+        <!-- HUMAN REVIEW STATUS -->
+        <section class="card">
+
+          <h2>Human review status</h2>
+
+          <div class="metric-grid">
+
+            <article class="metric-card">
+              <span>Review status</span>
+              <strong id="review-status">Pending</strong>
+            </article>
+
+            <article class="metric-card">
+              <span>Reviewer name</span>
+              <strong id="reviewer-display">—</strong>
+            </article>
+
+            <article class="metric-card">
+              <span>Final decision</span>
+              <strong id="review-decision-display">—</strong>
+            </article>
+
+            <article class="metric-card">
+              <span>Reviewed at</span>
+              <strong id="review-date-display">—</strong>
+            </article>
+
+          </div>
+
+          <p class="form-help" id="review-notes-display">
+            No review has been submitted yet.
+          </p>
+          <!-- DOWNLOAD PASS CERTIFICATE BUTTON -->
+<div>
+  <a
+    class="action-button certificate-action"
+    id="download-certificate"
+    href="#"
+    hidden>
+    ↓ Download PASS certificate
+  </a>
+</div>
+
+        </section>
+
+        <!-- HUMAN REVIEW FORM -->
+        <form id="review-form" class="card">
+
+          <h2>Human review</h2>
+
+          <p class="form-help">
+            Review the inspection result and record the final decision.
+          </p>
+
+          <label for="reviewer-name">
+            Reviewer name
+          </label>
+
+          <input
+            id="reviewer-name"
+            name="reviewer_name"
+            type="text"
+            placeholder="Enter reviewer name"
+            required
+          >
+
+          <label for="final-decision">
+            Final decision
+          </label>
+
+          <select
+            id="final-decision"
+            name="final_decision"
+            required>
+
+            <option value="pass">Confirm PASS</option>
+            <option value="fail">Confirm FAIL</option>
+
+          </select>
+
+          <label for="review-notes">
+            Review notes
+          </label>
+
+          <textarea
+            id="review-notes"
+            name="notes"
+            rows="3"
+            placeholder="Enter review remarks">
+          </textarea>
+
+          <div class="form-actions">
+
+            <button
+              class="primary"
+              id="save-review"
+              type="submit">
+
+              Save review
+
+            </button>
+
+            <span
+              id="review-message"
+              class="status-text"
+              role="status">
+            </span>
+
+          </div>
+
+        </form>
+
+        <!-- INSPECTION IMAGES -->
+        <div class="artifact-grid">
+
+          <article class="artifact-card">
+            <h2>Original image</h2>
+            <img
+              id="original-image"
+              alt="Original inspected image">
+          </article>
+
+          <article class="artifact-card">
+            <h2>Relative anomaly heatmap</h2>
+
+            <img
+              id="heatmap-image"
+              alt="Relative anomaly heatmap">
+
+            <p class="form-help">
+              Colors are normalized within this image.
+            </p>
+          </article>
+
+          <article class="artifact-card">
+            <h2>Defect mask</h2>
+
+            <img
+              id="mask-image"
+              alt="Predicted defect mask">
+          </article>
+
+          <article class="artifact-card">
+            <h2>Overlay</h2>
+
+            <img
+              id="overlay-image"
+              alt="Original image with predicted defect overlay">
+          </article>
+
+        </div>
+
+      </section>
+
+    </section>
+
+  </main>
+
+</div>
+
+
+<!-- JAVASCRIPT -->
+<script>
+
+const statusElement =
+  document.getElementById("detail-status");
+
+const contentElement =
+  document.getElementById("inspection-content");
+
+const reviewForm =
+  document.getElementById("review-form");
+
+const reviewMessage =
+  document.getElementById("review-message");
+
+const saveReviewButton =
+  document.getElementById("save-review");
+
+
+// ========================================
+// COMMON FUNCTIONS
+// ========================================
+
+function showValue(value, fallback = "—") {
+
+  return value === null ||
+         value === undefined ||
+         value === ""
+    ? fallback
+    : String(value);
+
+}
+
+
+function formatDate(value) {
+
+  if (!value) return "—";
+
+  const date = new Date(value);
+
+  return Number.isNaN(date.getTime())
+    ? String(value)
+    : date.toLocaleString();
+
+}
+
+
+function getInspectionId() {
+
+  const parts =
+    window.location.pathname.split("/").filter(Boolean);
+
+  return decodeURIComponent(
+    parts[parts.length - 1] || ""
+  );
+
+}
+
+
+function setArtifactImage(elementId, url, altText) {
+
+  const image =
+    document.getElementById(elementId);
+
+  image.alt = altText;
+
+  if (url) {
+
+    image.src = url;
+
+  } else {
+
+    image.removeAttribute("src");
+
+    image.alt = `${altText} unavailable`;
+
+  }
+
+}
+
+
+// ========================================
+// ALERT AND NOTIFICATION DISPLAY
+// ========================================
+
+function updateAlert(record) {
+
+  // REWORK / REPAIR RECOMMENDATIONS
+
+function updateRecommendations(record) {
+
+  const recommendations = record.recommendations || {};
+
+  const status = document.getElementById(
+    "recommendation-status"
+  );
+
+  const title = document.getElementById(
+    "recommendation-title"
+  );
+
+  const list = document.getElementById(
+    "recommendation-list"
+  );
+
+  const notice = document.getElementById(
+    "recommendation-notice"
+  );
+
+  status.textContent = showValue(
+    recommendations.status,
+    "Recommendations unavailable"
+  );
+
+  title.textContent = showValue(
+    recommendations.title,
+    "No recommendation available"
+  );
+
+  list.replaceChildren();
+
+  const actions = recommendations.recommended_actions || [];
+
+  actions.forEach(action => {
+
+    const item = document.createElement("li");
+
+    item.textContent = action;
+
+    list.appendChild(item);
+
+  });
+
+  notice.textContent = showValue(
+    recommendations.notice,
+    "Human verification is required."
+  );
+
+}
+
+// Display saved recommendations
+updateRecommendations(record);
+
+  const alertMessage =
+    document.getElementById("alert-message");
+
+  const alertDescription =
+    document.getElementById("alert-description");
+
+  const qualityStatus =
+    String(record.quality_status || "").toLowerCase();
+
+  const review =
+    record.human_review || {};
+
+  const reviewed =
+    review.final_decision === "pass" ||
+    review.final_decision === "fail";
+
+  alertMessage.style.borderLeft = "4px solid";
+  alertMessage.style.padding = "12px";
+
+  // FAIL ALERT
+  if (qualityStatus === "fail") {
+
+    alertMessage.textContent =
+      "WARNING: Defect detected during inspection.";
+
+    alertMessage.style.borderLeftColor = "#dc2626";
+
+    alertDescription.textContent =
+      reviewed
+        ? "Human review has been submitted. Check the final review decision below."
+        : "Human review is required. Please examine the inspection images and submit a final decision.";
+
+  }
+
+  // REVIEW PENDING
+  else if (!reviewed) {
+
+    alertMessage.textContent =
+      "Inspection completed. Human review is pending.";
+
+    alertMessage.style.borderLeftColor = "#d97706";
+
+    alertDescription.textContent =
+      "A reviewer should verify the inspection result and record the final decision.";
+
+  }
+
+  // REVIEW COMPLETED
+  else {
+
+    alertMessage.textContent =
+      "Inspection and human review completed.";
+
+    alertMessage.style.borderLeftColor = "#16a34a";
+
+    alertDescription.textContent =
+      `Final human review decision: ${review.final_decision.toUpperCase()}`;
+
+  }
+
+}
+
+
+// ========================================
+// DISPLAY HUMAN REVIEW INFORMATION
+// ========================================
+
+function updateReviewDisplay(record) {
+
+  const review =
+    record.human_review || {};
+
+  const hasReview =
+    review.final_decision === "pass" ||
+    review.final_decision === "fail";
+
+  document.getElementById("review-status").textContent =
+    hasReview ? "Completed" : "Pending";
+
+  document.getElementById("reviewer-display").textContent =
+    showValue(review.reviewer_name);
+
+  document.getElementById("review-decision-display").textContent =
+    hasReview
+      ? review.final_decision.toUpperCase()
+      : "Pending";
+
+  document.getElementById("review-date-display").textContent =
+    formatDate(review.reviewed_at);
+
+  document.getElementById("review-notes-display").textContent =
+    showValue(
+      review.notes,
+      "No review remarks submitted."
+    );
+
+  // Fill the form with existing review information.
+  if (hasReview) {
+
+    document.getElementById("reviewer-name").value =
+      review.reviewer_name || "";
+
+    document.getElementById("final-decision").value =
+      review.final_decision;
+
+    document.getElementById("review-notes").value =
+      review.notes || "";
+
+  }
+
+  // Update certificate availability.
+  const certificateLink =
+    document.getElementById("download-certificate");
+
+  if (hasReview && review.final_decision === "pass") {
+
+    certificateLink.href =
+      `/inspections/${encodeURIComponent(getInspectionId())}/certificate.pdf`;
+
+    certificateLink.hidden = false;
+
+  } else {
+
+    certificateLink.hidden = true;
+
+  }
+
+}
+
+
+// ========================================
+// SAVE HUMAN REVIEW
+// ========================================
+
+reviewForm.addEventListener("submit", async (event) => {
+
+  event.preventDefault();
+
+  const inspectionId = getInspectionId();
+
+  const reviewerName =
+    document.getElementById("reviewer-name").value.trim();
+
+  const finalDecision =
+    document.getElementById("final-decision").value;
+
+  const notes =
+    document.getElementById("review-notes").value.trim();
+
+  if (!inspectionId || !reviewerName) {
+
+    reviewMessage.textContent =
+      "Please enter the reviewer name.";
+
+    return;
+
+  }
+
+  saveReviewButton.disabled = true;
+
+  reviewMessage.textContent =
+    "Saving human review...";
+
+  try {
+
+    const response = await fetch(
+      `/inspections/${encodeURIComponent(inspectionId)}/review`,
+      {
+        method: "POST",
+
+        headers: {
+          "Content-Type": "application/json"
+        },
+
+        body: JSON.stringify({
+
+          reviewer_name: reviewerName,
+
+          final_decision: finalDecision,
+
+          notes: notes
+
+        })
+
+      }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok) {
+
+      throw new Error(
+        result.detail || "Could not save the review."
+      );
+
+    }
+
+    reviewMessage.textContent =
+      "Human review saved successfully.";
+
+    // Reload inspection to show updated review and alert.
+    await loadInspection();
+
+  }
+
+  catch (error) {
+
+    reviewMessage.textContent =
+      error.message;
+
+  }
+
+  finally {
+
+    saveReviewButton.disabled = false;
+
+  }
+
+});
+
+
+// ========================================
+// LOAD INSPECTION DETAILS
+// ========================================
+
+async function loadInspection() {
+
+  const inspectionId = getInspectionId();
+
+  if (!inspectionId) {
+
+    statusElement.textContent =
+      "No inspection ID was provided.";
+
+    return;
+
+  }
+
+  document.getElementById("download-report").href =
+    `/inspections/${encodeURIComponent(inspectionId)}/report.pdf`;
+
+  try {
+
+    const response = await fetch(
+      `/inspections/${encodeURIComponent(inspectionId)}`,
+      {
+        cache: "no-store"
+      }
+    );
+
+    if (!response.ok) {
+
+      throw new Error(
+        response.status === 404
+          ? "Inspection record was not found."
+          : `Could not load inspection (${response.status}).`
+      );
+
+    }
+
+    const record = await response.json();
+
+    // INSPECTION INFORMATION
+
+    document.title =
+      `Inspection ${inspectionId.slice(0, 8)} | VisionInspect AI`;
+
+    document.getElementById("inspection-title").textContent =
+      `Inspection ${inspectionId.slice(0, 8)}`;
+
+    document.getElementById("inspection-date").textContent =
+      formatDate(record.created_at);
+
+    document.getElementById("inspection-category").textContent =
+      showValue(record.category);
+
+    document.getElementById("inspection-status").textContent =
+      showValue(record.quality_status);
+
+    document.getElementById("inspection-model").textContent =
+      showValue(record.model);
+
+    document.getElementById("inspection-score").textContent =
+      showValue(record.anomaly_score);
+
+    document.getElementById("inspection-area").textContent =
+      record.defect_area_percent_of_image == null
+        ? "—"
+        : `${record.defect_area_percent_of_image}%`;
+
+    document.getElementById("inspection-threshold").textContent =
+      showValue(record.pixel_threshold);
+
+    document.getElementById("threshold-note").textContent =
+      showValue(record.threshold_note, "");
+
+
+    // INSPECTION DECISION
+
+    const decisionElement =
+      document.getElementById("inspection-decision");
+
+    decisionElement.textContent =
+      showValue(record.decision);
+
+    // ALERTS
+
+    updateAlert(record);
+
+    // HUMAN REVIEW
+
+    updateReviewDisplay(record);
+
+
+    // INSPECTION ARTIFACTS
+
+    const artifacts = record.artifacts || {};
+
+    setArtifactImage(
+      "original-image",
+      artifacts.original,
+      "Original inspected image"
+    );
+
+    setArtifactImage(
+      "heatmap-image",
+      artifacts.heatmap,
+      "Relative anomaly heatmap"
+    );
+
+    setArtifactImage(
+      "mask-image",
+      artifacts.mask,
+      "Predicted defect mask"
+    );
+
+    setArtifactImage(
+      "overlay-image",
+      artifacts.overlay,
+      "Original image with predicted defect overlay"
+    );
+
+
+    // SHOW CONTENT
+
+    statusElement.hidden = true;
+
+    contentElement.hidden = false;
+
+  }
+
+  catch (error) {
+
+    statusElement.hidden = false;
+
+    statusElement.textContent =
+      `${error.message} Check that the server is running, then return to History and try again.`;
+
+  }
+
+}
+
+
+// ========================================
+// INITIALIZE PAGE
+// ========================================
+
+loadInspection();
+
+</script>
+
+</body>
+</html>

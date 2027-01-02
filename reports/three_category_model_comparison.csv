@@ -1,0 +1,7 @@
+Category,Model,Image AUROC,Image F1,Defect Dice,Defect IoU
+Bottle,U-Net,1.0,1.0,0.804281,0.68565
+Bottle,PatchCore,1.0,0.9412,0.670859,0.542476
+Metal Nut,U-Net,0.9976,0.9444,0.757344,0.658101
+Metal Nut,PatchCore,1.0,0.973,0.636483,0.497748
+Tile,U-Net,1.0,0.9697,0.832164,0.735158
+Tile,PatchCore,1.0,0.9697,0.514842,0.405355

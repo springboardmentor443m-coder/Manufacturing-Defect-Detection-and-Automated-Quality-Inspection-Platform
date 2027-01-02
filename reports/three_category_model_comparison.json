@@ -1,0 +1,50 @@
+[
+  {
+    "Category":"Bottle",
+    "Model":"U-Net",
+    "Image AUROC":1.0,
+    "Image F1":1.0,
+    "Defect Dice":0.804281,
+    "Defect IoU":0.68565
+  },
+  {
+    "Category":"Bottle",
+    "Model":"PatchCore",
+    "Image AUROC":1.0,
+    "Image F1":0.9412,
+    "Defect Dice":0.670859,
+    "Defect IoU":0.542476
+  },
+  {
+    "Category":"Metal Nut",
+    "Model":"U-Net",
+    "Image AUROC":0.9976,
+    "Image F1":0.9444,
+    "Defect Dice":0.757344,
+    "Defect IoU":0.658101
+  },
+  {
+    "Category":"Metal Nut",
+    "Model":"PatchCore",
+    "Image AUROC":1.0,
+    "Image F1":0.973,
+    "Defect Dice":0.636483,
+    "Defect IoU":0.497748
+  },
+  {
+    "Category":"Tile",
+    "Model":"U-Net",
+    "Image AUROC":1.0,
+    "Image F1":0.9697,
+    "Defect Dice":0.832164,
+    "Defect IoU":0.735158
+  },
+  {
+    "Category":"Tile",
+    "Model":"PatchCore",
+    "Image AUROC":1.0,
+    "Image F1":0.9697,
+    "Defect Dice":0.514842,
+    "Defect IoU":0.405355
+  }
+]

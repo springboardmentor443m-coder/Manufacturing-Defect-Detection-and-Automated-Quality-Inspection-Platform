@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VisionInspect AI | Dashboard</title>
+  <link rel="stylesheet" href="/static/site.css">
+  <script src="/static/site.js" defer></script>
+  <style>
+  .notification-wrapper {
+  position: relative;
+  margin-left: 995px;
+  margin-right: 995px;
+  flex-shrink: 0;
+}
+
+  .notification-button {
+    position: relative;
+    border: 1px solid #168879;
+    background: #f0faf7;
+    color: #168879;
+    border-radius: 9px;
+    padding: 9px 13px;
+    cursor: pointer;
+    font-size: 20px;
+  }
+
+  .notification-count {
+    position: absolute;
+    top: -7px;
+    right: -7px;
+    background: #dc2626;
+    color: white;
+    border-radius: 50%;
+    min-width: 19px;
+    height: 19px;
+    font-size: 11px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .notification-panel {
+    position: absolute;
+    top: 48px;
+    right: 0;
+    width: 340px;
+    max-width: calc(100vw - 30px);
+    max-height: 420px;
+    overflow-y: auto;
+    background: white;
+    border: 1px solid #dce7e3;
+    border-radius: 12px;
+    padding: 16px;
+    box-shadow: 0 8px 25px rgba(0,0,0,0.12);
+    z-index: 1000;
+  }
+
+  .notification-panel[hidden] {
+    display: none;
+  }
+
+  .notification-item {
+    padding: 12px 0;
+    border-bottom: 1px solid #e5e7eb;
+  }
+
+  .notification-item:last-child {
+    border-bottom: none;
+  }
+
+  .notification-item p {
+    margin: 5px 0;
+    font-size: 13px;
+  }
+
+  .notification-view {
+    display: inline-block;
+    margin-top: 7px;
+    color: #168879;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .notification-view:hover {
+    text-decoration: underline;
+  }
+
+  .notification-empty {
+    color: #64748b;
+    font-size: 13px;
+    padding: 15px 0;
+  }
+
+  @media (max-width: 480px) {
+    .notification-panel {
+      right: -8px;
+    }
+  }
+</style>
+  <style>
+  .dashboard-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    padding: 11px 17px;
+    border: 1.5px solid #168879;
+    border-radius: 8px;
+    background: #f0faf7;
+    color: #168879;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: 0.2s ease;
+  }
+
+  .dashboard-action:hover {
+    background: #168879;
+    color: white;
+  }
+
+  .dashboard-action .arrow {
+    font-size: 17px;
+  }
+
+  .dashboard-actions {
+    margin-top: 20px;
+  }
+
+  .dashboard-actions + .dashboard-actions {
+    margin-top: 12px;
+  }
+</style>
+</head>
+<body>
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">VisionInspect <span>AI</span></div>
+
+    <div class="nav-label">Workspace</div>
+    <nav aria-label="Main navigation">
+      <a class="active" href="/" aria-current="page">Dashboard</a>
+      <a href="/inspect">New inspection</a>
+      <a href="/history">Inspection history</a>
+      <a href="/reports">Reports</a>
+    </nav>
+
+    <div class="sidebar-note">
+      Local demonstration<br>
+      Human review required
+    </div>
+  </aside>
+
+  <div class="app-main">
+    <header class="topbar">
+      <button
+        class="menu-toggle"
+        id="menu-toggle"
+        type="button"
+        aria-label="Toggle navigation"
+        aria-controls="sidebar"
+        aria-expanded="true"
+      >☰</button>
+
+      <span class="topbar-title">Quality inspection workspace</span>
+
+<div class="notification-wrapper">
+
+  <button
+    type="button"
+    class="notification-button"
+    id="notification-button"
+    aria-label="Open notifications"
+    aria-expanded="false"
+    aria-controls="notification-panel">
+
+    ♧
+
+    <span
+      class="notification-count"
+      id="notification-count"
+      hidden>
+      0
+    </span>
+
+  </button>
+
+  <div
+    class="notification-panel"
+    id="notification-panel"
+    hidden>
+
+    <h3>Notifications</h3>
+
+    <div id="notification-list">
+      <p class="notification-empty">Loading notifications...</p>
+    </div>
+
+  </div>
+
+</div>
+
+<span class="api-status" id="api-status">Checking API…</span>
+      
+    </header>
+
+    <main class="page">
+      <section class="page-heading">
+        <h1>Dashboard</h1>
+        <p>Overview of saved inspections and the local defect detection workflow.</p>
+      </section>
+
+      <section class="grid grid-3" aria-label="Inspection summary">
+        <article class="card">
+          <span class="metric-label">Saved inspections</span>
+          <strong class="metric-value" id="total-count">—</strong>
+          <div class="metric-foot">All recorded runs</div>
+        </article>
+
+        <article class="card">
+          <span class="metric-label">Flagged for review</span>
+          <strong class="metric-value" id="review-count">—</strong>
+          <div class="metric-foot">Predictions that marked a defect</div>
+        </article>
+
+        <article class="card">
+          <span class="metric-label">Categories used</span>
+          <strong class="metric-value" id="category-count">—</strong>
+          <div class="metric-foot">Bottle, Metal Nut, and Tile</div>
+        </article>
+      </section>
+
+      <section class="card" style="margin-top: 18px">
+        <h2>Inspection and analytics pipeline</h2>
+
+        <div class="pipeline">
+          <div class="pipeline-step">
+            <b>1. Image input</b>
+            <span>Manual image upload and category selection.</span>
+          </div>
+
+          <div class="pipeline-step">
+            <b>2. Model inference</b>
+            <span>U-Net segmentation or PatchCore anomaly detection.</span>
+          </div>
+
+          <div class="pipeline-step">
+            <b>3. Defect visualization</b>
+            <span>Original image, predicted mask, and overlay.</span>
+          </div>
+
+          <div class="pipeline-step">
+            <b>4. Quality review</b>
+            <span>Score and defect area are shown for human review.</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="grid grid-2" style="margin-top: 18px">
+        <article class="card">
+          <h2>Start an inspection</h2>
+          <p class="form-help">
+            Choose a product category and model, then upload an image.
+          </p>
+          <div class="dashboard-actions">
+  <a class="dashboard-action" href="/inspect">
+    Open new inspection <span class="arrow">→</span>
+  </a>
+</div>
+
+        <article class="card">
+          <h2>Review saved work</h2>
+          <p class="form-help">
+            Browse previous runs or view the model comparison report.
+          </p>
+          <div class="dashboard-actions">
+  <a class="dashboard-action" href="/history">
+    Open inspection history <span class="arrow">→</span>
+  </a>
+</div>
+
+<div class="dashboard-actions">
+  <a class="dashboard-action" href="/reports">
+    Open reports <span class="arrow">→</span>
+  </a>
+</div>
+        </article>
+      </section>
+
+      <p class="form-help" id="dashboard-message" role="status" aria-live="polite"></p>
+    </main>
+  </div>
+
+  <script>
+    async function loadSummary() {
+      const messageElement = document.getElementById("dashboard-message");
+
+      try {
+        const response = await fetch("/inspections");
+
+        if (!response.ok) {
+          throw new Error("Could not load inspection summary.");
+        }
+
+        const items = await response.json();
+
+        if (!Array.isArray(items)) {
+          throw new Error("The inspection history response has an unexpected format.");
+        }
+
+        document.getElementById("total-count").textContent = items.length;
+
+        document.getElementById("review-count").textContent =
+          items.filter(item => item.anomaly_detected === true).length;
+
+        document.getElementById("category-count").textContent =
+          new Set(items.map(item => item.category).filter(Boolean)).size;
+      } catch (error) {
+        messageElement.textContent = error.message;
+      }
+    }
+
+    loadSummary();
+    // =====================================
+// REAL-TIME NOTIFICATIONS
+// =====================================
+
+const notificationButton =
+  document.getElementById("notification-button");
+
+const notificationPanel =
+  document.getElementById("notification-panel");
+
+const notificationList =
+  document.getElementById("notification-list");
+
+const notificationCount =
+  document.getElementById("notification-count");
+
+
+// OPEN AND CLOSE NOTIFICATION PANEL
+
+notificationButton.addEventListener("click", () => {
+
+  const isHidden = notificationPanel.hidden;
+
+  notificationPanel.hidden = !isHidden;
+
+  notificationButton.setAttribute(
+    "aria-expanded",
+    String(isHidden)
+  );
+
+});
+
+
+// LOAD ALERTS FROM BACKEND
+
+async function loadNotifications() {
+
+  try {
+
+    const response = await fetch("/alerts", {
+      cache: "no-store"
+    });
+
+    if (!response.ok) {
+      throw new Error("Unable to load notifications.");
+    }
+
+    const alerts = await response.json();
+
+    if (!Array.isArray(alerts)) {
+      throw new Error("Invalid notification data.");
+    }
+
+    const unreadAlerts = alerts.filter(
+      alert => alert.is_read === false
+    );
+
+    // UPDATE UNREAD COUNT
+
+    notificationCount.textContent =
+      unreadAlerts.length > 99
+        ? "99+"
+        : unreadAlerts.length;
+
+    notificationCount.hidden =
+      unreadAlerts.length === 0;
+
+    // EMPTY NOTIFICATION LIST
+
+    if (alerts.length === 0) {
+
+      notificationList.innerHTML =
+        '<p class="notification-empty">No notifications available.</p>';
+
+      return;
+
+    }
+
+    // DISPLAY NOTIFICATIONS
+
+    notificationList.replaceChildren();
+
+    alerts.forEach(alert => {
+
+      const item = document.createElement("div");
+      item.className = "notification-item";
+
+      const heading = document.createElement("strong");
+
+      heading.textContent =
+        alert.type === "warning"
+          ? "⚠ Warning"
+          : alert.type === "success"
+            ? "✓ Success"
+            : "Notification";
+
+      const message = document.createElement("p");
+      message.textContent = alert.message;
+
+      const link = document.createElement("a");
+
+      link.className = "notification-view";
+
+      link.href =
+        `/history/${encodeURIComponent(alert.inspection_id)}`;
+
+      link.textContent = "View inspection →";
+
+      const date = document.createElement("small");
+
+      date.style.color = "#64748b";
+
+      date.textContent = alert.created_at
+        ? new Date(alert.created_at).toLocaleString()
+        : "";
+
+      item.appendChild(heading);
+      item.appendChild(message);
+      item.appendChild(date);
+      item.appendChild(document.createElement("br"));
+      item.appendChild(link);
+
+      notificationList.appendChild(item);
+
+    });
+
+  }
+
+  catch (error) {
+
+    notificationList.textContent =
+      error.message;
+
+  }
+
+}
+
+
+// AUTOMATIC REFRESH EVERY 5 SECONDS
+
+loadNotifications();
+
+setInterval(loadNotifications, 5000);
+  </script>
+</body>
+</html>
