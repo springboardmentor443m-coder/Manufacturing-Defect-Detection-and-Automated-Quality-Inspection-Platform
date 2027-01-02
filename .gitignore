@@ -23,3 +23,9 @@ Thumbs.db
 
 # Dataset files (keep locally)
 datasets/
+# Local datasets - do not upload
+classification_dataset/
+classification_split/
+
+# Unused classification checkpoints
+checkpoints/classification/

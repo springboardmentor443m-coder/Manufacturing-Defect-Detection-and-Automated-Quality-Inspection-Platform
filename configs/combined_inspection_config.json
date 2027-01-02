@@ -1,0 +1,212 @@
+{
+  "version": "1.0.0",
+  "calibration_status": "validation_calibrated_with_caveats",
+  "source_split": "classification_split/{category}/val",
+  "independent_test_set_used": false,
+  "scoring_formula": "Each model output is mapped to a normalized defect risk index r_i in [0, 1] using validation-anchored centered piecewise-linear calibration: if x <= t: r = 0.5 * clip((x - low) / (t - low), 0, 1); if x > t: r = 0.5 + 0.5 * clip((x - t) / (high - t), 0, 1). Weighted defect risk R = w_rn * r_rn + w_sg * r_sg + w_pc * r_pc (weights sum to 1, proportional to max(validation_ROC_AUC - 0.5, 0.05)). Final inspection score = round((1 - R) * 100, 2), bounded in [0, 100].",
+  "score_interpretation": "Composite inspection score (0-100%, higher = closer to normal validation reference). This score is NOT a guaranteed probability of product quality. PatchCore anomaly_score is a raw Euclidean feature distance (not a probability).",
+  "decision_policy": {
+    "good_score_min": 65.0,
+    "defective_score_max": 35.0,
+    "uncertain_score_band": [
+      35.0,
+      65.0
+    ],
+    "primary_consensus_min_val_auc": 0.8,
+    "rules": [
+      "Primary consensus models are those with validation ROC-AUC >= 0.80 (all three models still contribute to the final score via their calibrated weights).",
+      "If primary consensus models disagree on GOOD vs DEFECTIVE -> REVIEW REQUIRED.",
+      "If final_score is within [35.0, 65.0] (uncertain evidence zone) -> REVIEW REQUIRED.",
+      "Else if final_score < 35.0 -> DEFECTIVE.",
+      "Else (final_score > 65.0 and primary consensus models agree) -> GOOD."
+    ]
+  },
+  "limitations": [
+    "Validation sample sizes are modest (cable n=56, capsule n=53, hazelnut n=75); thresholds should be re-verified on a larger held-out calibration cohort before production deployment.",
+    "Normal images in classification_split/*/val/good include train_* images from the same pool used to sample the PatchCore memory bank (randomly subsampled to 12,000 vectors). Unseen normal counts (good_*) are small (cable=8, capsule=4, hazelnut=5), so PatchCore AUCs are reported for both pools.",
+    "SegFormer-B2 was trained on synthetic defects and shows weaker real-defect discrimination on cable (val AUC=0.6896) and capsule (val AUC=0.5321) compared to hazelnut (val AUC=0.9369); it therefore carries smaller weights on cable/capsule and is excluded from hard disagreement vetoes there.",
+    "The final score is a heuristic calibrated index combining heterogeneous model outputs, not a calibrated posterior probability."
+  ],
+  "categories": {
+    "cable": {
+      "weights": {
+        "resnet18": 0.42,
+        "segformer_b2": 0.16,
+        "patchcore_resnet18": 0.42
+      },
+      "models": {
+        "resnet18": {
+          "metric": "defective_probability",
+          "low": 0.1,
+          "threshold": 0.5,
+          "high": 0.9,
+          "is_primary_consensus": true,
+          "val_roc_auc": 0.9966
+        },
+        "segformer_b2": {
+          "metric": "defect_pixel_percentage",
+          "mask_threshold": 0.5,
+          "low": 0.0,
+          "threshold": 0.05,
+          "high": 0.3465,
+          "is_primary_consensus": false,
+          "val_roc_auc": 0.6896
+        },
+        "patchcore_resnet18": {
+          "metric": "anomaly_score_top1pct_l2_distance",
+          "is_probability": false,
+          "low": 0.62769,
+          "threshold": 0.663938,
+          "high": 0.821315,
+          "threshold_method": "midpoint between val good max and val defective min",
+          "is_primary_consensus": true,
+          "val_roc_auc_all": 1.0,
+          "val_roc_auc_unseen_good": 1.0
+        }
+      },
+      "validation_performance": {
+        "counts": {
+          "total": 56,
+          "good_total": 42,
+          "good_unseen": 8,
+          "good_train_pool": 34,
+          "defective": 14
+        },
+        "combined_roc_auc": 1.0,
+        "binary_at_50": {
+          "accuracy": 1.0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "three_way_policy": {
+          "good_count": 41,
+          "defective_count": 13,
+          "review_required_count": 2,
+          "auto_decided_count": 54,
+          "auto_decided_accuracy": 1.0
+        }
+      }
+    },
+    "capsule": {
+      "weights": {
+        "resnet18": 0.48,
+        "segformer_b2": 0.06,
+        "patchcore_resnet18": 0.46
+      },
+      "models": {
+        "resnet18": {
+          "metric": "defective_probability",
+          "low": 0.1,
+          "threshold": 0.43,
+          "high": 0.9,
+          "is_primary_consensus": true,
+          "val_roc_auc": 0.9206
+        },
+        "segformer_b2": {
+          "metric": "defect_pixel_percentage",
+          "mask_threshold": 0.5,
+          "low": 0.1282,
+          "threshold": 0.16,
+          "high": 0.7164,
+          "is_primary_consensus": false,
+          "val_roc_auc": 0.5321
+        },
+        "patchcore_resnet18": {
+          "metric": "anomaly_score_top1pct_l2_distance",
+          "is_probability": false,
+          "low": 0.363971,
+          "threshold": 0.45,
+          "high": 0.657174,
+          "threshold_method": "best F1 threshold on all validation samples",
+          "is_primary_consensus": true,
+          "val_roc_auc_all": 0.9054,
+          "val_roc_auc_unseen_good": 0.9531
+        }
+      },
+      "validation_performance": {
+        "counts": {
+          "total": 53,
+          "good_total": 37,
+          "good_unseen": 4,
+          "good_train_pool": 33,
+          "defective": 16
+        },
+        "combined_roc_auc": 0.9561,
+        "binary_at_50": {
+          "accuracy": 0.8868,
+          "precision": 0.8125,
+          "recall": 0.8125,
+          "f1": 0.8125
+        },
+        "three_way_policy": {
+          "good_count": 31,
+          "defective_count": 12,
+          "review_required_count": 10,
+          "auto_decided_count": 43,
+          "auto_decided_accuracy": 0.9535
+        }
+      }
+    },
+    "hazelnut": {
+      "weights": {
+        "resnet18": 0.35,
+        "segformer_b2": 0.3,
+        "patchcore_resnet18": 0.35
+      },
+      "models": {
+        "resnet18": {
+          "metric": "defective_probability",
+          "low": 0.1,
+          "threshold": 0.35,
+          "high": 0.9,
+          "is_primary_consensus": true,
+          "val_roc_auc": 1.0
+        },
+        "segformer_b2": {
+          "metric": "defect_pixel_percentage",
+          "mask_threshold": 0.5,
+          "low": 0.3723,
+          "threshold": 1.05,
+          "high": 1.7665,
+          "is_primary_consensus": true,
+          "val_roc_auc": 0.9369
+        },
+        "patchcore_resnet18": {
+          "metric": "anomaly_score_top1pct_l2_distance",
+          "is_probability": false,
+          "low": 0.65258,
+          "threshold": 0.708267,
+          "high": 0.855303,
+          "threshold_method": "midpoint between val good p95 and val defective min",
+          "is_primary_consensus": true,
+          "val_roc_auc_all": 0.9954,
+          "val_roc_auc_unseen_good": 1.0
+        }
+      },
+      "validation_performance": {
+        "counts": {
+          "total": 75,
+          "good_total": 65,
+          "good_unseen": 5,
+          "good_train_pool": 60,
+          "defective": 10
+        },
+        "combined_roc_auc": 1.0,
+        "binary_at_50": {
+          "accuracy": 1.0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "three_way_policy": {
+          "good_count": 57,
+          "defective_count": 8,
+          "review_required_count": 10,
+          "auto_decided_count": 65,
+          "auto_decided_accuracy": 1.0
+        }
+      }
+    }
+  }
+}
